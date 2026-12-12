@@ -92,7 +92,9 @@ function startPlayers(example = false) {
   choose(players[0]);
 }
 function choose(a) {
+  if (comparing && a === other) other = selected;
   selected = a;
+  configurePair();
   selected.visible = true;
   document.documentElement.style.setProperty("--player", a.color);
   const list = $("roster");
@@ -121,7 +123,9 @@ function choose(a) {
     entry.eye = eye;
     eye.onclick = () => {
       $("solo").checked = false;
-      entry.visible = !entry.visible;
+      const shown = visible(entry);
+      if (comparing) togglePair(false);
+      entry.visible = !shown;
       refresh();
     };
     row.append(pick, eye);
@@ -150,6 +154,7 @@ function refresh() {
   }
 }
 function visible(a) {
+  if (comparing) return a === selected || a === other;
   return $("solo").checked ? a === selected : a.visible;
 }
 function editPlayer(add) {
@@ -185,6 +190,10 @@ function setupPanel() {
       choose(selected);
     };
   for (const id of ["trail", "names", "dim", "solo"]) $(id).onchange = refresh;
+  $("solo").onchange = () => {
+    if (comparing) togglePair(false);
+    else refresh();
+  };
   $("edit").onclick = () => editPlayer(false);
   $("add").onclick = () => editPlayer(true);
   $("cancel").onclick = () => $("editor").close();
@@ -242,7 +251,17 @@ function record(a, p) {
 }
 function highlight() {
   const active = players
-    .filter((a) => visible(a) && positionAt(a))
+    .filter((a) => {
+      const p = positionAt(a);
+      return (
+        visible(a) &&
+        p &&
+        p.x >= crop.x &&
+        p.y >= crop.y &&
+        p.x < crop.x + view.width / crop.z &&
+        p.y < crop.y + view.height / crop.z
+      );
+    })
     .sort((a, b) => Number(a === selected) - Number(b === selected));
   const factor = clamp(view.width / Math.max(1, view.clientWidth), 1, 2.3);
   if ($("dim").checked && active.length) {
@@ -256,6 +275,7 @@ function highlight() {
     ctx.fill("evenodd");
     ctx.restore();
   }
+  pairLink();
   const captions = [];
   for (const a of active) {
     const p = positionAt(a),
@@ -267,8 +287,9 @@ function highlight() {
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     const stroke = (c, w = 2) => {
+      w /= Math.sqrt(crop.z);
       ctx.strokeStyle = "#051617dd";
-      ctx.lineWidth = w + 2.5;
+      ctx.lineWidth = w + 2.5 / crop.z;
       ctx.stroke();
       ctx.strokeStyle = c;
       ctx.lineWidth = w;
@@ -277,6 +298,7 @@ function highlight() {
     const trail = $("trail").value;
     if (trail !== "0") {
       const start = trail === "all" ? 0 : stamp - Number(trail);
+      const locked = $("correct").checked && p.pan?.votes;
       let prev = null,
         dashed = false;
       ctx.beginPath();
@@ -285,9 +307,18 @@ function highlight() {
         stroke(dashed ? "#ffad69" : a.color, focused ? 3 : 2);
         ctx.beginPath();
       };
-      for (const q of a.points) {
-        if (q.t > p.t) break;
-        if (q.t < start) continue;
+      for (const sample of a.points) {
+        if (sample.t > p.t) break;
+        if (sample.t < start || (locked && sample.pan?.id !== p.pan.id))
+          continue;
+        const q = locked
+          ? {
+              x: sample.x + p.pan.x - sample.pan.x,
+              y: sample.y + p.pan.y - sample.pan.y,
+              manual: sample.manual,
+              predicted: sample.predicted,
+            }
+          : sample;
         if (q.manual || !prev) {
           ctx.moveTo(q.x, q.y);
         } else {
@@ -336,8 +367,8 @@ function highlight() {
     stroke(color, focused ? 3.4 : 2.3);
     ctx.setLineDash([]);
     if ($("names").checked) {
-      const size = clamp(13 * factor, 12, 25),
-        tiny = view.clientWidth < 560;
+      const size = clamp(13 * factor, 12, 25) / Math.pow(crop.z, 0.78),
+        tiny = view.clientWidth < 560 && !follow;
       ctx.font = "bold " + size + "px Arial";
       const text =
         (a.number ? "#" + a.number + " " : "") +
@@ -347,16 +378,18 @@ function highlight() {
         (p.predicted ? " ?" : "");
       const w = Math.min(
           view.width,
-          Math.ceil(ctx.measureText(text.trim()).width) + 16,
+          Math.ceil(ctx.measureText(text.trim()).width) + 16 / crop.z,
         ),
-        h = size + 10;
+        h = size + 10 / crop.z;
       const near = active
         .map((b) => positionAt(b))
         .filter(
           (q) => q !== p && Math.abs(q.y - y) < 48 && Math.abs(q.x - x) < 125,
         )
         .sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0];
-      const alignLeft = near ? near.x > x : x < view.width * 0.52;
+      const alignLeft = near
+        ? near.x > x
+        : x < crop.x + (view.width / crop.z) * 0.52;
       let left = clamp(x + (alignLeft ? -w - 25 : 25), 1, view.width - w - 1),
         top = clamp(
           y - h - (a.style === "arrow" ? 45 : 28),
@@ -381,6 +414,8 @@ function highlight() {
           top =
             top > h + 6 ? top - h - 5 : clamp(y + 53, 1, view.height - h - 1);
       }
+      left = clamp(left, crop.x + 1, crop.x + view.width / crop.z - w - 1);
+      top = clamp(top, crop.y + 1, crop.y + view.height / crop.z - h - 1);
       captions.push({
         x: left,
         y: top,
@@ -405,7 +440,12 @@ function highlight() {
     ctx.fillRect(x, y, w, h);
     ctx.fillStyle = "#071719";
     ctx.textBaseline = "middle";
-    ctx.fillText(text, x + 8, y + h / 2 + 1, Math.max(1, w - 16));
+    ctx.fillText(
+      text,
+      x + 8 / crop.z,
+      y + h / 2 + 0.5,
+      Math.max(1, w - 16 / crop.z),
+    );
   }
   ctx.restore();
 }

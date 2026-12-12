@@ -432,3 +432,243 @@ dialog p {
 #roster .person small {
   white-space: nowrap;
 }
+.bench,
+.modes,
+#inkbar,
+.duelHead,
+.moments {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.bench {
+  justify-content: space-between;
+  margin-bottom: 9px;
+  gap: 12px;
+}
+.bench .bar {
+  padding: 0;
+  min-width: 0;
+}
+.modes {
+  flex: none;
+}
+.modes button,
+#inkbar button,
+.moments button {
+  font-size: 13px;
+  height: 36px;
+  padding: 0 10px;
+  background: #13282b;
+  gap: 6px;
+}
+.modes button:hover:enabled,
+.moments button:hover:enabled,
+#inkbar button:hover:enabled {
+  border-color: #a8d6d1;
+}
+.modes button[aria-pressed="true"],
+.moments button[aria-pressed="true"],
+#inkbar button[aria-pressed="true"] {
+  color: #09202a;
+  background: #88ece5;
+}
+#inkbar {
+  padding: 6px 0 12px;
+  flex-wrap: wrap;
+}
+#undoInk {
+  margin-left: auto;
+}
+#inkColor {
+  background: none;
+  border: none;
+  width: 30px;
+  padding: 0;
+  height: 32px;
+  cursor: pointer;
+}
+#doneInk {
+  color: var(--lime);
+}
+#view.sketch {
+  touch-action: none;
+  cursor: crosshair;
+}
+.panOption {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.panOption input {
+  accent-color: var(--lime);
+  width: 17px;
+  height: 17px;
+  cursor: pointer;
+}
+#panState {
+  font: 11px/1.4 var(--mono);
+  color: var(--muted);
+  min-height: 17px;
+  margin-top: 4px;
+}
+#duel {
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+.duelHead {
+  gap: 10px;
+}
+#first {
+  color: var(--player);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.duelHead small,
+.moments span {
+  color: var(--muted);
+  font-size: 12px;
+}
+#opponent {
+  font-size: 15px;
+  max-width: 42%;
+  min-width: 0;
+  border: 1px solid #355457;
+  height: 35px;
+  padding: 0 10px;
+  background: var(--ink);
+}
+#nowGap {
+  margin-left: auto;
+  font: bold 19px var(--mono);
+  white-space: nowrap;
+}
+.graphBox {
+  position: relative;
+  margin: 10px 0;
+  background: linear-gradient(#132b30, #102328);
+  border-radius: 5px;
+}
+#plot {
+  display: block;
+  width: 100%;
+  height: 78px;
+  max-height: none;
+  cursor: pointer;
+}
+#plotHint {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  color: var(--muted);
+  pointer-events: none;
+  text-align: center;
+}
+.moments {
+  flex-wrap: wrap;
+}
+.moments span {
+  margin-left: auto;
+}
+#closest,
+#widest {
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 1230px) {
+  .bench .bar {
+    font-size: 10px;
+  }
+  #count {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .bench {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 5px;
+  }
+  .modes button {
+    flex: 1;
+    padding: 0 4px;
+    font-size: 12px;
+  }
+  .modes {
+    gap: 5px;
+  }
+  .bench {
+    margin-bottom: 6px;
+  }
+  #count {
+    display: block;
+  }
+  .duelHead {
+    gap: 5px;
+    font-size: 13px;
+  }
+  #nowGap {
+    font-size: 14px;
+  }
+  #opponent {
+    font-size: 13px;
+    padding: 0 3px;
+  }
+  .moments button,
+  #inkbar button {
+    font-size: 12px;
+    padding: 0 6px;
+  }
+  .moments span {
+    margin: 0;
+    font-size: 11px;
+  }
+  .moments,
+  #inkbar {
+    gap: 4px;
+  }
+  .moments button {
+    flex: 1;
+  }
+  #plot {
+    height: 68px;
+  }
+}
+@media (max-width: 370px) {
+  .modes button svg,
+  #repeat svg {
+    display: none;
+  }
+  .moments button,
+  #inkbar button {
+    font-size: 11px;
+    padding: 0 4px;
+  }
+}
+#chartRange {
+  font: 12px var(--mono);
+  color: var(--muted);
+  margin-right: 4px;
+}
+@media (max-width: 700px) {
+  .modes button svg {
+    display: none;
+  }
+  #chartRange {
+    order: 3;
+    margin: 0;
+  }
+  .moments span {
+    flex-basis: 100%;
+    order: 4;
+  }
+}
+@media (min-width: 701px) and (max-width: 1170px) {
+  .bench .bar {
+    max-width: 160px;
+  }
+  .modes button {
+    padding: 0 7px;
+  }
+}

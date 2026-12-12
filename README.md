@@ -49,21 +49,29 @@ An independent portfolio project by Porter Robertson, built with AI assistance. 
 4. Use **Use camera** or **Share tab** for footage you have permission to share. Keep the tracker visible. Tap a helmet in the preview to begin. The app asks for video only and neither uploads nor records the feed. **End live feed** releases the source. Save the CSV before switching clips.
 5. To correct a track, select its player and tap the right helmet. This replaces that player’s later points. **Clear** removes the selected path. **Example** restores the four initial marks.
 
+### Compare two routes
+
+1. Starting from **Example**, turn on **Matchup**, **Follow** and **Track live**. Follow keeps the selected player or pair in view. Use the menu below the film to change opponents.
+2. Click **Widest** after the play and choose **Loop 1s** to replay the moment. Click the chart to jump to any other point. The graph shows helmet separation in source video pixels. **Closest** and **Widest** skip estimated positions. Players at different depths can look close together on screen.
+3. Use **Draw** to pause a clip and add an arrow, oval or freehand line to the current frame. **Save frame** downloads a local PNG of the view, with the chart in Matchup mode. A live feed supports stills, while drawing and seeking require a clip.
+
 ### How it works
 
 The app starts the example at 1.50 seconds with four hand-marked helmet centers. All subsequent positions come from the decoded pixels and frame timestamps. The sample labels use visible jerseys and the [SMU roster](https://smumustangs.com/sports/football/roster/2025), [Louisville roster](https://gocards.com/sports/football/roster/2025) and [official play log](https://smumustangs.com/sports/football/stats/2025/louisville/boxscore/13991). Kevin Jennings threw the touchdown to Knight on the far side. Brinson runs the near route. Uploaded footage has no automatic player identification.
 
 The matcher combines a center-weighted patch, helmet brightness, shoulder and torso colors, recent motion and the initial reference. When a dark helmet and light jersey pass behind a nearby player moving in the same direction, that other track can constrain the search. Weak matches hold the reference fixed. For about half a second the algorithm can project motion and search for a reappearance. Large timestamp gaps or extended losses require another mark. Similar uniforms, dropped frames, crowding and cuts can still cause identity switches. Check the selected player in the magnified view.
 
-Orange dashes show estimates. After reacquisition, the app interpolates between the surrounding observations for review. The CSV distinguishes manual marks, tracked points, predictions, interpolations and reacquisitions. Estimated rows have blank match errors. Positions use pixels in the source frame and times are in seconds from the clip or live preview start. Camera motion affects every trail. The app does not measure yards or identify a play call.
+Orange dashes show estimates. After reacquisition, the app interpolates between the surrounding observations for review. The CSV distinguishes manual marks, tracked points, predictions, interpolations and reacquisitions. Estimated rows have blank match errors. Positions use pixels in the source frame and times are in seconds from the clip or live preview start.
+
+**Follow camera pan** shifts the older points of a trail to account for camera movement. Each frame contributes up to 24 textured patches. The algorithm averages the displacements of patches that agree across multiple columns. Weak agreement breaks the trail into segments. Toggle the correction off to see the original path. This estimates translation only. Zoom, perspective and moving foreground objects can distort the result. CSV positions and simultaneous helmet gaps stay in the original video coordinates. The app does not measure yards or identify a play call.
 
 Serve this folder over HTTPS or a loopback address such as http://localhost:8000 with `python3 -m http.server 8000 --bind 127.0.0.1`. Live options depend on browser support and permissions. Protected video may be blocked.
 
 ### Check the example
 
-Run `node test-track.cjs` with Node and FFmpeg installed. Three four-player tests check the overlap, recovery and manually reviewed positions at four frames, with all frames, with five omitted and with nine omitted. A separate single-player test starts at one second and checks 20 approximate Brinson helmet centers at 30 fps, then skips frames to exercise 15 and 10 fps. All checks cover one play. The browser never loads the test labels.
+Run `node test-track.cjs` with Node and FFmpeg installed. Three four-player tests check the overlap, recovery and manually reviewed positions at four frames, with all frames, with five omitted and with nine omitted. Each run checks cumulative camera movement and verifies a reset on a cut to a blank frame. A separate single-player test starts at one second and checks 20 approximate Brinson helmet centers at 30 fps, then skips frames to exercise 15 and 10 fps. All checks cover one play. The browser never loads the test labels.
 
-Chromium tests covered local video, roster changes, review, highlights, CSV export and simulated live inputs including the example replayed through a canvas stream. Physical cameras and third-party broadcasts were not tested.
+Chromium tests covered local video, roster changes, review, highlights, matchup replay, zoom, drawing, PNG and CSV export and simulated live inputs including the example replayed through a canvas stream. Physical cameras and third-party broadcasts were not tested.
 
 ### Film credit
 

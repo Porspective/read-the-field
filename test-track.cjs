@@ -2,6 +2,7 @@
 // Used only in this offline test. The site never loads the labels.
 const assert = require("node:assert/strict");
 const { spawn } = require("node:child_process");
+const PanMeter = require("./motion.js");
 const Track = require("./tracker.js");
 const labels = [
   [682, 215],
@@ -45,6 +46,21 @@ const crossings = [
 }));
 function testCrossing(run) {
   if (i < 45 || run.skip.includes(i)) return;
+  if (i === 45) run.pan = new PanMeter(w, h);
+  const shift = run.pan.read(frame, i / 30);
+  if (i === 134) {
+    // Approximate screen displacement in this clip, not a field calibration.
+    assert.equal(shift.segment, 0);
+    assert(
+      shift.votes >= 4 &&
+        Math.abs(shift.x - 173) < 15 &&
+        Math.abs(shift.y - 93) < 15,
+      "Unexpected background shift " + JSON.stringify(shift),
+    );
+    const cut = run.pan.read(Buffer.alloc(frame.length), 4.5);
+    assert(cut.segment > shift.segment);
+    assert.deepEqual([cut.x, cut.y, cut.votes], [0, 0, 0]);
+  }
   if (i === 45) {
     run.tracks = [
       [642, 228],

@@ -89,11 +89,19 @@ function controls() {
   $("clear").hidden = endedFeed;
   $("clear").disabled = !selected.points.length;
   $("name").classList.toggle("onair", !!stream);
+  studioControls();
 }
 function draw() {
+  crop = reframe();
+  ctx.save();
+  ctx.scale(crop.z, crop.z);
+  ctx.translate(-crop.x, -crop.y);
   ctx.drawImage(raw, 0, 0);
   highlight();
+  drawInk();
+  ctx.restore();
   inspectTrack();
+  frameInfo();
   if (!stream && !endedFeed) $("time").value = stamp;
   $("clock").textContent = (stream ? "LIVE • " : "") + stamp.toFixed(2) + " s";
   controls();
@@ -103,7 +111,9 @@ function capture(t) {
   source.drawImage(v, 0, 0, raw.width, raw.height);
 }
 function mark(x, y) {
-  markHelmet(selected, x, y, pixels());
+  const img = pixels();
+  markHelmet(selected, x, y, img);
+  cameraStart(img);
   if (stream || mode !== "idle") {
     if (mode !== "track") {
       for (const a of players) if (a !== selected) a.model = null;
@@ -142,6 +152,7 @@ function release() {
 function endFeed(message) {
   if (!stream) return;
   release();
+  resetStudio();
   endedFeed = true;
   source.clearRect(0, 0, raw.width, raw.height);
   ctx.clearRect(0, 0, view.width, view.height);
@@ -155,6 +166,7 @@ function endFeed(message) {
 }
 function resetSource(name) {
   release();
+  resetStudio();
   endedFeed = false;
   origin = null;
   stamp = 0;
@@ -263,6 +275,10 @@ async function openFilm(file) {
       }
     };
     v.onended = () => {
+      if (id === session && mode === "repeat") {
+        run("repeat");
+        return;
+      }
       if (id === session && mode !== "idle")
         pause(
           players.some((a) => a.lost)
@@ -365,6 +381,7 @@ function loop(n) {
         const img = pixels();
         // Process the unobscured bright helmets before looking for dark helmets
         // that might be behind them. All players read the same raw video frame.
+        const camera = cameraFrame(img, t);
         const peers = [];
         const active = players
           .filter((a) => a.model)
@@ -378,6 +395,7 @@ function loop(n) {
             a.model = null;
             a.lost = true;
           } else if (p) {
+            p.pan = camera;
             record(a, p);
             if (!p.predicted) peers.push(a.model);
           }
@@ -386,6 +404,9 @@ function loop(n) {
           pause("Lost the match. Tap a helmet to mark it again.");
         else if (t >= limit - 0.001)
           pause("Segment complete. Check the marks before continuing.");
+      } else if (mode === "repeat" && t >= loopBounds.end - 0.001) {
+        run("repeat");
+        return;
       } else if (mode === "review" && t >= limit - 0.001)
         pause("Review finished.");
       draw();
@@ -397,7 +418,10 @@ function loop(n) {
 }
 async function run(action, seconds = Infinity) {
   if (!ready || stream || v.seeking) return;
-  if (action === "review" || (atFinish() && action === "track")) {
+  if (inking) setDrawing(false);
+  if (action === "repeat") {
+    if (!loopBounds || !(await move(loopBounds.start))) return;
+  } else if (action === "review" || (atFinish() && action === "track")) {
     const starts = players
       .filter((a) => a.points.length)
       .map((a) => a.points[0].t);
@@ -420,6 +444,7 @@ async function run(action, seconds = Infinity) {
       )
         anchor(a, p, img);
     }
+    cameraStart(img);
     limit = stamp + seconds;
   } else if (action === "review")
     limit = Math.max(...players.map((a) => a.points.at(-1)?.t ?? 0));
@@ -427,11 +452,13 @@ async function run(action, seconds = Infinity) {
   const n = ++cycle;
   v.playbackRate = +$("rate").value;
   note(
-    action === "track"
-      ? "Tracking live. Dashed orange marks are estimates. Select a player and tap to correct."
-      : action === "review"
-        ? "Reviewing saved positions. Tap the player to restart here."
-        : "Playing film. Tap a helmet to track it.",
+    action === "repeat"
+      ? "Looping the matchup. Select Loop again to stop."
+      : action === "track"
+        ? "Tracking live. Dashed orange marks are estimates. Select a player and tap to correct."
+        : action === "review"
+          ? "Reviewing saved positions. Tap the player to restart here."
+          : "Playing film. Tap a helmet to track it.",
   );
   controls();
   loop(n);
@@ -443,16 +470,12 @@ async function run(action, seconds = Infinity) {
   }
 }
 view.onclick = (e) => {
-  if (!ready || v.seeking) return;
-  const r = view.getBoundingClientRect();
-  mark(
-    ((e.clientX - r.left) * view.width) / r.width,
-    ((e.clientY - r.top) * view.height) / r.height,
-  );
+  if (!ready || v.seeking || inking) return;
+  mark(...inkPoint(e));
 };
 view.onkeydown = (e) => {
   const p = current();
-  if (ready && p && e.key.startsWith("Arrow")) {
+  if (ready && !inking && p && e.key.startsWith("Arrow")) {
     e.preventDefault();
     mark(
       p.x + (e.key === "ArrowRight") - (e.key === "ArrowLeft"),
@@ -542,5 +565,6 @@ window.addEventListener("pagehide", () => {
   if (stream) endFeed();
   else if (ready) pause("Paused.");
 });
+setupStudio();
 setupPanel();
 sample();
