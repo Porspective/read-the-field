@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Read the Field • Porter Robertson</title>
+    <meta
+      name="description"
+      content="Guess who caught the pass. Explore all 42 penalty-free completions from the 2017 Chiefs-Patriots opener and see how often a simple rule works."
+    />
+    <meta property="og:title" content="Read the Field | Who caught the pass?" />
+    <meta
+      property="og:description"
+      content="One game, 42 completions. Can the gap to the nearest defender tell us who got the ball?"
+    />
+    <meta
+      property="og:image"
+      content="https://porspective.github.io/read-the-field/cover.png"
+    />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --bg: #08171a;
+        --fg: #f8f6e7;
+        --green: #daff59;
+        --blue: #73dbe3;
+        --line: #30474a;
+        --dim: #b0c5c4;
+        --mono: ui-monospace, Menlo, Consolas, monospace;
+      }
+      body {
+        margin: 0 auto;
+        padding: 0 5%;
+        max-width: 1320px;
+        color: var(--fg);
+        background: var(--bg);
+        font:
+          16px/1.45 -apple-system,
+          BlinkMacSystemFont,
+          "Helvetica Neue",
+          Arial,
+          sans-serif;
+      }
+      header,
+      footer,
+      .bar,
+      .line,
+      .controls,
+      .total,
+      .legend {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      header {
+        border-bottom: 1px solid var(--line);
+        padding: 20px 0;
+      }
+      header b {
+        font-size: 21px;
+        letter-spacing: -0.7px;
+        display: flex;
+        align-items: center;
+        gap: 11px;
+      }
+      header i {
+        height: 22px;
+        width: 27px;
+        background: repeating-linear-gradient(
+          90deg,
+          var(--green) 0 6px,
+          transparent 6px 10px
+        );
+        transform: skewX(-20deg);
+      }
+      header a,
+      footer a,
+      details a {
+        color: inherit;
+        text-underline-offset: 4px;
+      }
+      .small,
+      select,
+      footer,
+      summary,
+      .legend,
+      .bar,
+      .eyebrow {
+        font: 600 12px/1.45 var(--mono);
+        letter-spacing: 1px;
+        text-transform: uppercase;
+      }
+      header .small,
+      footer,
+      .legend,
+      .muted {
+        color: var(--dim);
+      }
+      main {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6%;
+        padding: 35px 0;
+        align-items: center;
+      }
+      .eyebrow {
+        color: var(--green);
+      }
+      h1 {
+        font-size: clamp(48px, 5.2vw, 79px);
+        line-height: 0.98;
+        letter-spacing: -0.063em;
+        margin: 14px 0 16px;
+      }
+      p {
+        margin: 0 0 18px;
+        color: var(--dim);
+        max-width: 58ch;
+      }
+      .board {
+        max-width: 100%;
+      }
+      .bar {
+        margin: 0 0 10px;
+        letter-spacing: 0.4px;
+      }
+      svg {
+        width: 100%;
+        display: block;
+        border-radius: 8px;
+      }
+      #defense {
+        border: 0;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        color: var(--blue);
+        font-size: 13px;
+        padding: 10px 0 0;
+      }
+      .legend {
+        margin-top: 12px;
+        font-size: 11px;
+        letter-spacing: 0;
+        gap: 5px;
+      }
+      .legend b {
+        color: var(--green);
+      }
+      .legend i {
+        font-style: normal;
+        color: var(--blue);
+      }
+      button,
+      select {
+        padding: 12px 14px;
+        font-size: 15px;
+        background: transparent;
+        color: inherit;
+        border: 1px solid #4c6364;
+        border-radius: 7px;
+        cursor: pointer;
+        font-weight: 600;
+      }
+      button:hover,
+      select:hover {
+        background: #173435;
+      }
+      button:focus-visible,
+      select:focus-visible,
+      a:focus-visible,
+      summary:focus-visible {
+        outline: 3px solid var(--blue);
+        outline-offset: 3px;
+      }
+      button.main {
+        background: var(--green);
+        color: #0d2424;
+        border-color: var(--green);
+      }
+      button.main:hover {
+        background: #efffa8;
+      }
+      .line {
+        font-size: 11px;
+        margin: 18px 0 8px;
+        color: var(--dim);
+      }
+      .option {
+        display: flex;
+        align-items: center;
+        text-align: left;
+        gap: 12px;
+        width: 100%;
+        margin: 7px 0;
+        padding: 9px 12px;
+        font-size: 16px;
+      }
+      .option b {
+        font: 700 15px/30px var(--mono);
+        text-align: center;
+        color: var(--bg);
+        background: var(--fg);
+        border-radius: 50%;
+        width: 30px;
+        flex-shrink: 0;
+      }
+      .option span {
+        margin-left: auto;
+        font: 600 14px var(--mono);
+        white-space: nowrap;
+      }
+      .option.chosen {
+        border-color: var(--blue);
+        color: var(--blue);
+      }
+      .option.caught {
+        color: var(--green);
+        border-color: var(--green);
+        background: #18332e;
+      }
+      .option.caught b {
+        background: var(--green);
+      }
+      .controls {
+        margin-top: 14px;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .controls button {
+        flex-grow: 1;
+      }
+      select {
+        font-size: 12px;
+        letter-spacing: 0;
+        max-width: 100%;
+      }
+      option {
+        color: #0b1d1d;
+        background: white;
+      }
+      #result {
+        border-left: 3px solid var(--green);
+        margin-top: 16px;
+        padding: 0 0 0 13px;
+        color: var(--dim);
+        font-size: 15px;
+      }
+      #result:empty {
+        display: none;
+      }
+      #result strong {
+        display: block;
+        color: var(--fg);
+        font-size: 17px;
+      }
+      .total {
+        border-block: 1px solid var(--line);
+        padding: 24px 0;
+        gap: 4%;
+      }
+      .total div:first-child {
+        max-width: 360px;
+      }
+      .total h2 {
+        letter-spacing: -0.8px;
+        line-height: 1.1;
+        margin: 0 0 8px;
+      }
+      .total p {
+        font-size: 14px;
+        margin: 0;
+      }
+      .total span {
+        display: block;
+        font-weight: 800;
+        font-size: clamp(32px, 4vw, 56px);
+        letter-spacing: -2px;
+        color: var(--green);
+      }
+      details {
+        padding: 18px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      summary {
+        cursor: pointer;
+      }
+      details p {
+        max-width: 86ch;
+        margin: 16px 0 8px;
+      }
+      footer {
+        margin: 22px 0 35px;
+        font-size: 11px;
+      }
+      @media (max-width: 800px) {
+        .wide {
+          display: none;
+        }
+        body {
+          max-width: 580px;
+          padding-inline: 4%;
+        }
+        header {
+          padding: 12px 0;
+        }
+        header b {
+          font-size: 18px;
+        }
+        header .small {
+          font-size: 10px;
+          letter-spacing: 0;
+        }
+        main {
+          display: flex;
+          flex-direction: column;
+          align-items: stretch;
+          gap: 0;
+          padding: 18px 0 22px;
+        }
+        article {
+          display: contents;
+        }
+        .intro {
+          order: -1;
+        }
+        h1 {
+          font-size: clamp(32px, 8.3vw, 44px);
+          margin: 6px 0 10px;
+        }
+        .intro p {
+          font-size: 14px;
+          margin-bottom: 12px;
+        }
+        .eyebrow,
+        .bar,
+        .legend,
+        .small {
+          font-size: 10px;
+          letter-spacing: 0.2px;
+        }
+        .bar {
+          margin-bottom: 6px;
+        }
+        .legend {
+          margin: 6px 0;
+        }
+        .line {
+          margin: 12px 0 6px;
+        }
+        .option {
+          padding: 7px 10px;
+          margin: 5px 0;
+          font-size: 15px;
+        }
+        .option span {
+          font-size: 13px;
+        }
+        .option b {
+          font-size: 13px;
+          line-height: 27px;
+          width: 27px;
+        }
+        .controls {
+          gap: 5px;
+        }
+        .controls button,
+        select {
+          font-size: 12px;
+          padding: 11px 9px;
+        }
+        .total {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 12px;
+        }
+        .total div:first-child {
+          grid-column: 1/-1;
+        }
+        .total .small {
+          font-size: 10px;
+        }
+        footer {
+          font-size: 10px;
+          letter-spacing: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <b><i></i> Read the Field</b><span class="small">Porter Robertson</span>
+    </header>
+    <main>
+      <section class="board">
+        <div class="bar"><span id="match"></span><span>Offense →</span></div>
+        <svg
+          id="field"
+          role="img"
+          aria-label="Positions at release, with a one-second trail behind each receiving candidate"
+        ></svg>
+        <button id="defense" aria-pressed="false">
+          Bring defenders to front
+        </button>
+        <div class="legend">
+          <b>● Receivers</b><i>× Defense</i><span>○ Line</span><span>■ QB</span
+          ><span>Trail = 1 sec</span>
+        </div>
+      </section>
+      <article>
+        <div class="intro">
+          <div class="eyebrow">
+            Kansas City at New England &nbsp; / &nbsp; Sep 7, 2017
+          </div>
+          <h1>
+            Who caught<br class="wide" />
+            the pass?
+          </h1>
+          <p id="question"></p>
+        </div>
+        <div>
+          <div class="small line">
+            <span>Choose a player</span><span>Nearest defender</span>
+          </div>
+          <div id="options"></div>
+        </div>
+        <div id="result" role="status"></div>
+        <div class="controls">
+          <select aria-label="Choose a completion" id="play"></select>
+          <button id="reveal">Reveal</button>
+          <button class="main" id="next">Next play →</button>
+        </div>
+      </article>
+    </main>
+    <section class="total">
+      <div>
+        <h2>What if you always picked the biggest gap?</h2>
+        <p>
+          I compared the five backs, receivers and tight ends at the moment of
+          release.
+        </p>
+      </div>
+      <div><span>21/42</span><b class="small">All catches*</b></div>
+      <div><span>21/37</span><b class="small">Short*</b></div>
+      <div><span>0/5</span><b class="small">Deep*</b></div>
+    </section>
+    <details>
+      <summary>How I calculated this</summary>
+      <p>
+        * Only completed passes with no penalty flag in this game. I kept three
+        shovel passes and excluded two flagged completions. Short and deep come
+        from the official play descriptions. Five deep catches are too few to
+        draw a general conclusion.
+      </p>
+      <p>
+        For each play, I took the release frame and measured the straight-line
+        distance from each of five offensive skill players to all eleven
+        defenders. The rule picks the player with the largest minimum distance.
+        I checked that choice against the catcher in the play log. This
+        comparison covers one game. This is a simple distance rule and uses no
+        trained model.
+      </p>
+      <p>
+        The chart plots all 22 players at release, with the offense facing
+        right. Each vertical stripe spans five yards. Some markers overlap in
+        tight coverage. A player can be blocking or behind the line of
+        scrimmage. The rule knows nothing about route assignments, pressure or
+        where the ball could go. Matching the catcher is different from
+        identifying the best throw.
+      </p>
+      <p>
+        Source:
+        <a
+          href="https://github.com/nfl-football-ops/Big-Data-Bowl/tree/master/Data"
+          >NFL Big Data Bowl sample</a
+        >, game 2017090700. Independent analysis, unaffiliated with the NFL.
+        Built with AI assistance.
+      </p>
+    </details>
+    <footer>
+      <span>Porter Robertson &nbsp; / &nbsp; 01</span
+      ><a href="https://github.com/Porspective/read-the-field"
+        >Explore the Python code ↗</a
+      >
+    </footer>
+    <script>
+      const cards = DATA_PLACEHOLDER;
+      const $ = (id) => document.getElementById(id);
+      let item,
+        shown = false,
+        front = false;
+      $("defense").onclick = () => {
+        front = !front;
+        $("defense").setAttribute("aria-pressed", String(front));
+        $("defense").textContent = front
+          ? "Bring receivers to front"
+          : "Bring defenders to front";
+        draw();
+      };
+      function draw() {
+        const c = item;
+        const w = 650;
+        let s = '<rect width="650" height="790" fill="#11463d"/>';
+        for (let x = 0; x < w; x += 70) {
+          s +=
+            '<rect x="' +
+            x +
+            '" y="22" width="70" height="746" fill="' +
+            (x % 140 ? "#144e43" : "#10483d") +
+            '"/><path d="M' +
+            x +
+            ' 22v746" stroke="#ffffff" opacity=".16"/>';
+          for (let j = 0; j < 5; j++)
+            for (let y of [34, 350, 438, 744])
+              s +=
+                '<path d="M' +
+                (x + 14 * j) +
+                " " +
+                y +
+                'v11" stroke="#ffffff" opacity=".35" stroke-width="2"/>';
+        }
+        s +=
+          '<path d="M0 22H650M0 768H650" stroke="#dae9d9" stroke-width="3"/>';
+        const paths = c.options
+          .map(
+            (r, i) =>
+              '<polyline points="' +
+              r.trail.map((p) => p.join(",")).join(" ") +
+              '" stroke="#dcff5b" stroke-width="6" opacity=".8" fill="none" stroke-linecap="round"/>',
+          )
+          .join("");
+        s += paths;
+        let defenders = "";
+        for (const [x, y, t] of c.dots) {
+          const symbol =
+            t === "D"
+              ? '<path d="M' +
+                (x - 9) +
+                " " +
+                (y - 9) +
+                'l18 18m0 -18l-18 18" stroke="#82f6ff" stroke-width="6" stroke-linecap="round"/>'
+              : t === "Q"
+                ? '<rect x="' +
+                  (x - 11) +
+                  '" y="' +
+                  (y - 11) +
+                  '" width="22" height="22" fill="#fff9dc"/>'
+                : '<circle cx="' +
+                  x +
+                  '" cy="' +
+                  y +
+                  '" r="9" stroke="#fff9dc" stroke-width="3" fill="none"/>';
+          if (t === "D") defenders += symbol;
+          else s += symbol;
+        }
+        if (!front) s += defenders;
+        c.options.forEach((r, i) => {
+          const [x, y] = r.trail.at(-1);
+          if (shown && i === c.caught)
+            s +=
+              '<circle cx="' +
+              x +
+              '" cy="' +
+              y +
+              '" r="30" fill="none" stroke="#fff" stroke-width="4"/>';
+          s +=
+            '<circle cx="' +
+            x +
+            '" cy="' +
+            y +
+            '" r="19" fill="#d9ff58" stroke="#0c191c" stroke-width="3"/><text x="' +
+            x +
+            '" y="' +
+            (y + 7) +
+            '" font-family="Arial" font-size="20" font-weight="bold" text-anchor="middle" fill="#071b1d">' +
+            r.n +
+            "</text>";
+        });
+        if (front) s += defenders;
+        $("field").setAttribute("viewBox", "0 0 650 790");
+        $("field").innerHTML = s;
+      }
+      function reveal(i) {
+        shown = true;
+        draw();
+        const c = item,
+          actual = c.options[c.caught],
+          picked = c.options[i];
+        [...$("options").children].forEach((b, j) => {
+          b.className =
+            "option" + (j === c.caught ? " caught" : j === i ? " chosen" : "");
+        });
+        const verdict = picked
+          ? i === c.caught
+            ? "You got it. "
+            : "You picked " + picked.name + ". "
+          : "";
+        $("result").innerHTML =
+          "<strong>" +
+          verdict +
+          actual.name +
+          " caught it.</strong>" +
+          c.yards +
+          " yards" +
+          (c.td ? " for a touchdown" : "") +
+          ". " +
+          (c.caught === 0
+            ? "The biggest gap matched."
+            : c.options[0].name + " had the biggest gap.") +
+          " " +
+          (c.id === "3725"
+            ? "Hunt moved 7.88 yards in the last second before release. Hill moved 0.88."
+            : "") +
+          " <small>Play " +
+          c.id +
+          "</small>";
+        $("reveal").textContent = "Reset";
+      }
+      function load(id) {
+        shown = false;
+        item = cards.find((p) => p.id === id) || cards[0];
+        const c = item;
+        $("play").value = c.id;
+        $("result").textContent = "";
+        $("reveal").textContent = "Reveal";
+        $("match").textContent = c.team + " • Q" + c.q + " • " + c.clock;
+        $("question").textContent =
+          "When " +
+          c.qb +
+          " let go of the ball, " +
+          c.options[0].name +
+          " had the biggest gap to a defender. Did he catch it?";
+        $("options").replaceChildren();
+        c.options.forEach((r, i) => {
+          const b = document.createElement("button");
+          b.className = "option";
+          b.innerHTML =
+            "<b>" +
+            r.n +
+            "</b>" +
+            r.name +
+            "<span>" +
+            r.gap.toFixed(2) +
+            " yd</span>";
+          b.onclick = () => reveal(i);
+          $("options").append(b);
+        });
+        draw();
+      }
+      cards.forEach((c, i) =>
+        $("play").add(new Option("Play " + (i + 1) + " / 42", c.id)),
+      );
+      $("play").onchange = (e) => load(e.target.value);
+      $("next").onclick = () =>
+        load(cards[(cards.indexOf(item) + 1) % cards.length].id);
+      $("reveal").onclick = () => (shown ? load(item.id) : reveal(null));
+      load("3725");
+    </script>
+  </body>
+</html>
