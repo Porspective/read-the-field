@@ -385,7 +385,7 @@ const FilmRead = (function () {
     }
     ctx.restore();
   }
-  function bug(top, bottom, actual) {
+  function bug(top, bottom, actual, upper = false) {
     if (!shown || inking) return;
     ctx.save();
     const scale = Math.min(
@@ -398,7 +398,7 @@ const FilmRead = (function () {
     ctx.scale(scale, scale);
     ctx.translate(
       compact ? 7 : 14,
-      view.height / scale - h - (compact ? 6 : 13),
+      upper ? (compact ? 6 : 13) : view.height / scale - h - (compact ? 6 : 13),
     );
     ctx.font = "700 " + (compact ? 14 : 21) + "px Arial";
     const width = Math.min(
@@ -426,6 +426,7 @@ const FilmRead = (function () {
     const result = sample
       ? spot === 3
       : !!active?.actual && stamp + 0.001 >= active.end;
+    const auto = !active && !sample ? AutoFilm.detail() : null;
     let title, desc;
     if (sample) {
       const label = ["PRE-SNAP", "SNAP", "RELEASE", "RESULT"][spot];
@@ -470,10 +471,24 @@ const FilmRead = (function () {
         (r.mine ? guess + " · " : "") +
         r.detail;
     } else {
-      title = pins.length ? "Before the first prediction" : "Predict this play";
-      desc = pins.length
-        ? "Select a marker to jump to a read."
-        : "Set the situation below to pin your read to this frame.";
+      if (auto) {
+        title = auto.title;
+        desc = auto.desc;
+        if (auto.body)
+          bug(
+            auto.badge,
+            auto.body,
+            !!auto.result,
+            auto.badge !== "EST. ALIGNMENT",
+          );
+      } else {
+        title = pins.length
+          ? "Before the first prediction"
+          : "Predict this play";
+        desc = pins.length
+          ? "Select a marker to jump to a read."
+          : "Set the situation below to pin your read to this frame.";
+      }
     }
     const canLog = active && stamp - active.t >= 0.05 && !active.actual;
     const state = [
@@ -489,7 +504,7 @@ const FilmRead = (function () {
     last = state;
     byId("cueTitle").textContent = title;
     byId("cueDetail").textContent = desc;
-    byId("overlayToggle").hidden = !sample && !active;
+    byId("overlayToggle").hidden = !sample && !active && !auto?.body;
     byId("verdict").hidden = !active;
     for (const id of ["wasRun", "wasPass"]) {
       byId(id).disabled = !canLog;

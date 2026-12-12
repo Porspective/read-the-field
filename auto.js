@@ -1,0 +1,551 @@
+"use strict";
+// Video analysis runs on the undecorated frame. Each reply belongs to one source
+// and one capture timestamp, even if the decoder advances during inference.
+const AutoFilm = (() => {
+  const get = (id) => document.getElementById(id);
+  let detector,
+    library,
+    pass = 0,
+    enabled = false,
+    busy = false,
+    ocr = false,
+    scans = 0,
+    reads = [],
+    lastScan = -1,
+    lastOCR = -1,
+    curated = false;
+  let init = false,
+    pendingScan = false,
+    demo = false,
+    lastGroup = null,
+    stable = 0,
+    epoch = 0;
+  function stop() {
+    pass++;
+    epoch++;
+    enabled = init = pendingScan = busy = ocr = false;
+    reads = [];
+    lastGroup = null;
+    stable = scans = 0;
+    lastScan = lastOCR = -10;
+    get("scanner").hidden = true;
+    if (detector) detector.terminate();
+    detector = null;
+  }
+  function sources() {
+    if (!library)
+      library = Promise.all(
+        ["snaps.json?v=1", "results.json"].map(async (f) => {
+          const r = await fetch(f);
+          if (!r.ok) throw Error("No play archive");
+          return r.json();
+        }),
+      )
+        .then(([data, scores]) => ({
+          teams: data.teams,
+          model: Scout.archive(data, scores),
+        }))
+        .catch((e) => {
+          library = null;
+          throw e;
+        });
+    return library;
+  }
+  const text = (id, value) => {
+    if (get(id).textContent !== value) get(id).textContent = value;
+  };
+  function status(value) {
+    text("scanning", value);
+  }
+  function describe() {
+    get("scanner").hidden = false;
+    get("switchScan").setAttribute("aria-pressed", String(enabled));
+    text("switchScan", curated ? "Try Auto" : enabled ? "Auto on" : "Auto off");
+    get("rescan").hidden = curated || !enabled;
+    get("scanInfo").hidden = curated || !enabled;
+  }
+  function open(example = false, unmarked = false) {
+    stop();
+    curated = example;
+    demo = unmarked;
+    enabled = !curated;
+    describe();
+    if (curated) {
+      status("Guided example · Try Auto to analyze the raw video.");
+      return;
+    }
+    text("visionStats", "Looking for players");
+    text("scoreStats", "Reading scoreboard");
+    status("Scanning on this device…");
+    init = !count();
+    scan(true);
+  }
+  function cancelStart() {
+    init = false;
+  }
+  function currentAuto() {
+    return enabled && !curated;
+  }
+  function change() {
+    if (curated) {
+      openFilm(null, true);
+      return;
+    }
+    if (enabled) {
+      stop();
+      describe();
+      status("Automatic scans paused. Your tracks are still available.");
+      if (ready) draw();
+      return;
+    }
+    open(false, demo);
+  }
+  function watch() {
+    if (
+      !currentAuto() ||
+      !ready ||
+      v.seeking ||
+      endedFeed ||
+      mode === "review" ||
+      mode === "repeat" ||
+      scoutOpen()
+    )
+      return;
+    if (pendingScan || (!stream && mode === "idle")) return;
+    if (stamp < lastScan - 0.1) {
+      lastScan = lastOCR = -10;
+      epoch++;
+      lastGroup = null;
+    }
+    if (stamp - lastScan >= 0.32 && !busy) scan(false);
+  }
+  function scoutOpen() {
+    return get("scout").open || get("editor").open;
+  }
+  function sampleData() {
+    const img = pixels(),
+      w = raw.width,
+      h = raw.height;
+    return {
+      img,
+      w,
+      h,
+      field: Vision.terrain(img, w, h),
+      time: stamp,
+      token: pass,
+      epoch,
+      cycle,
+    };
+  }
+  function infer(frame, tiles) {
+    return new Promise((resolve, reject) => {
+      const worker = (detector ??= new Worker("detector.js?v=8"));
+      const timer = setTimeout(() => {
+        worker.terminate();
+        if (detector === worker) detector = null;
+        reject(Error("Model timed out"));
+      }, 24000);
+      worker.onmessage = ({ data }) => {
+        clearTimeout(timer);
+        if (data.error) reject(Error(data.error));
+        else resolve(data.boxes);
+      };
+      worker.onerror = () => {
+        clearTimeout(timer);
+        worker.terminate();
+        if (detector === worker) detector = null;
+        reject(Error("Worker unavailable"));
+      };
+      worker.postMessage({ frame, tiles }, [frame]);
+    });
+  }
+  async function scan(first, rescan = false) {
+    if (!enabled || !ready || busy || v.seeking) return;
+    busy = true;
+    const s = sampleData();
+    lastScan = s.time;
+    const isNew = () => s.token === pass && s.epoch === epoch && ready;
+    let incoming;
+    if (!ocr && (first || stamp - lastOCR >= 2.1)) {
+      ocr = true;
+      lastOCR = stamp;
+      const bands = ScoreReader.bands(raw);
+      incoming = Promise.race([
+        ScoreReader.read(bands),
+        new Promise((_, reject) =>
+          setTimeout(() => reject(Error("Text timeout")), 16000),
+        ),
+      ])
+        .then((x) => ({ text: x }))
+        .catch(() => ({ failed: true }))
+        .finally(() => {
+          if (s.token === pass) ocr = false;
+        });
+    }
+    const db = sources().catch(() => null);
+    let group = [],
+      failure = false;
+    try {
+      if (s.field) {
+        const frame = await createImageBitmap(raw);
+        if (!isNew()) {
+          frame.close();
+          if (s.token === pass) busy = false;
+          return;
+        }
+        const boxes = await infer(frame, s.field.tiles);
+        if (!isNew()) {
+          if (s.token === pass) busy = false;
+          return;
+        }
+        group = Vision.onField(boxes, s.img, s.w, s.h, s.field);
+      }
+    } catch (e) {
+      failure = true;
+      console.warn("Player detection unavailable", String(e));
+    }
+    if (s.token === pass) busy = false;
+    if (!isNew()) return;
+    const candidates = Vision.heads(group),
+      alignment = Vision.alignment(group);
+    const scene = group.length >= 3;
+    const settled =
+      scene &&
+      lastGroup &&
+      group.filter((b) =>
+        lastGroup.some((a) => Math.hypot(a.x - b.x, a.y - b.y) < b.h * 0.18),
+      ).length >= Math.max(3, group.length * 0.48);
+    stable = settled ? stable + 1 : 0;
+    const lineup = scene && (first || !lastGroup || stable === 1);
+    lastGroup = scene ? group : null;
+    scans++;
+    const predictedFormation = !!alignment && alignment.backs.length > 1;
+    const gun = predictedFormation ? 1 : -1;
+    const validTime = () =>
+      stream
+        ? stamp - s.time < 0.43
+        : stamp >= s.time - 0.001 && stamp - s.time < 0.43;
+    if (!failure && validTime() && s.cycle === cycle && scene && !scoutOpen()) {
+      if (
+        !count() &&
+        players.length === 1 &&
+        !players[0].edited &&
+        candidates.length >= 2 &&
+        !inking
+      )
+        seed(s, candidates);
+      else {
+        if (mode === "track") reconcile(s, group);
+        if (
+          !inking &&
+          (rescan || settled || (group.length >= 5 && stamp - s.time < 0.24))
+        )
+          refill(s, candidates, rescan);
+      }
+    }
+    text(
+      "visionStats",
+      failure
+        ? "Detector unavailable"
+        : scene
+          ? group.length + " field candidates"
+          : "Waiting for a wider field view",
+    );
+    status(
+      failure
+        ? "Manual tracking available"
+        : !scene
+          ? "Looking for the field…"
+          : players.some((a) => a.auto)
+            ? players.filter((a) => positionAt(a)).length +
+              (players.filter((a) => positionAt(a)).length === 1
+                ? " active track · "
+                : " active tracks · ") +
+              scans +
+              (scans === 1 ? " scan" : " scans")
+            : "Scan complete",
+    );
+    const lib = await db;
+    if (!isNew()) return;
+    const r = incoming && (await incoming);
+    if (!isNew()) return;
+    const board = r?.text && lib ? Scout.parse(r.text, lib.teams) : null;
+    if (r) {
+      const teams = board ? Object.keys(board.teamScores) : [];
+      text(
+        "scoreStats",
+        r.failed
+          ? "Text reader unavailable"
+          : board?.down
+            ? [
+                ...teams,
+                board.q ? "Q" + board.q : "",
+                ["", "1st", "2nd", "3rd", "4th"][board.down] +
+                  " & " +
+                  board.yards,
+              ]
+                .filter(Boolean)
+                .join(" · ")
+            : "No readable down",
+      );
+    }
+    if (!lib) text("scoreStats", "Play archive unavailable");
+    const credible = board?.down && board.yards;
+    if (lib && (credible || (lineup && predictedFormation))) {
+      const g = lineup ? gun : -1;
+      const guess = lib.model.read(credible ? board : null, g);
+      if (guess) {
+        const previous = reads.findLast((x) => x.t <= s.time + 0.01);
+        // A single misread of a team, the quarter or clock must not restart
+        // the comparison timer. Keep a strong read through brief OCR dropouts.
+        const sig = credible ? [board.down, board.yards].join("/") : "shape";
+        if (
+          !previous ||
+          s.time - previous.t > 16 ||
+          (previous.sig !== sig &&
+            credible &&
+            (!previous.board || s.time - previous.t > 8)) ||
+          (guess.idx != null && previous.guess.idx == null)
+        ) {
+          reads.push({
+            t: s.time,
+            guess,
+            sig,
+            board: !!credible,
+            gun: g,
+            model: lib.model,
+          });
+          reads.sort((a, b) => a.t - b.t);
+        }
+      }
+    }
+    if (!isNew()) return;
+    draw();
+    if (first && init) {
+      init = false;
+      if (
+        !stream &&
+        mode === "idle" &&
+        s.cycle === cycle &&
+        !scoutOpen() &&
+        !inking &&
+        Math.abs(stamp - s.time) < 0.001 &&
+        !atFinish()
+      ) {
+        if (players.some(canTrack)) run("track");
+        else run("play");
+      }
+    }
+  }
+  function seed(s, boxes) {
+    if (!enabled || !ready || v.seeking) return;
+    const img = stream || stamp !== s.time ? pixels() : s.img;
+    const found = boxes.map((b, i) => {
+      const a = player("Track " + (i + 1), "", "", "", i);
+      a.auto = { height: b.h, rgb: b.rgb };
+      a.style = "ring";
+      const head = headOf(b);
+      markHelmet(a, head.x, head.y, img);
+      const p = a.points[0];
+      p.segmentStart = true;
+      p.manual = false;
+      p.detected = true;
+      p.error = null;
+      return a;
+    });
+    players = found;
+    choose(players[0]);
+    if (stream || mode === "play") {
+      cameraStart(img);
+      limit = Infinity;
+      mode = "track";
+    }
+    note("Tracks are numbered by detection. Tap a helmet to correct a track.");
+  }
+  function headOf(b) {
+    return { x: b.cx, y: b.cy };
+  }
+  // Reuse a vacant numbered slot only after a gap. A new segment is a
+  // separate detection and makes no assertion about the previous identity.
+  function refill(s, boxes, explicit) {
+    const slots = players.filter(
+      (a) =>
+        a.auto &&
+        !a.edited &&
+        a.points.length &&
+        (explicit || (a.lost && stamp - a.points.at(-1).t > 1.2)) &&
+        a.points.at(-1).t <= stamp + 0.001,
+    );
+    if (!slots.length) return;
+    const occupied = players
+      .filter((a) => !slots.includes(a))
+      .map((a) => positionAt(a, s.time))
+      .filter(Boolean);
+    const img = pixels();
+    let changed = false;
+    for (const b of boxes) {
+      if (!slots.length) break;
+      if (occupied.some((p) => Math.hypot(p.x - b.cx, p.y - b.cy) < b.h * 0.45))
+        continue;
+      const a = slots.shift();
+      a.auto = { height: b.h, rgb: b.rgb };
+      markHelmet(a, b.cx, b.cy, img);
+      Object.assign(a.points.at(-1), {
+        manual: false,
+        segmentStart: true,
+        detected: true,
+        error: null,
+      });
+      changed = true;
+    }
+    if (changed) {
+      if (stream || mode === "play") {
+        cameraStart(img);
+        limit = Infinity;
+        mode = "track";
+      }
+      note(
+        "New detections start separate paths. A track number can follow a different player after a gap.",
+      );
+    }
+  }
+  function reconcile(s, boxes) {
+    // Compare the detection to the track at the same media time. Only correct
+    // small offsets when height, jersey color and position all agree.
+    const pairs = [];
+    for (const a of players) {
+      if (!a.auto || !a.model) continue;
+      const p = positionAt(a, s.time);
+      if (!p || p.predicted) continue;
+      for (const b of boxes) {
+        if (b.score < 0.38 || Math.abs(Math.log(b.h / a.auto.height)) > 0.48)
+          continue;
+        const color = Math.hypot(...b.rgb.map((x, i) => x - a.auto.rgb[i]));
+        const h = headOf(b),
+          dx = h.x - p.x,
+          dy = h.y - p.y,
+          dist = Math.hypot(dx, dy);
+        if (color > 105 || dist > Math.min(28, 0.53 * b.h)) continue;
+        pairs.push({ b, a, dx, dy, dist, cost: dist / b.h + color / 320 });
+      }
+    }
+    const taken = new Set(),
+      matched = new Set();
+    for (const item of pairs.sort((a, b) => a.cost - b.cost)) {
+      const { a, b, dx, dy, dist } = item;
+      if (matched.has(a) || taken.has(b)) continue;
+      matched.add(a);
+      taken.add(b);
+      if (
+        dist < b.h * 0.2 ||
+        pairs.some((k) => k !== item && k.a === a && k.cost - item.cost < 0.13)
+      )
+        continue;
+      const p = positionAt(a);
+      if (!p || p.predicted || p.manual || stamp - s.time > 0.48) continue;
+      const point = {
+        ...p,
+        x: clamp(Math.round(p.x + dx * 0.65), 10, raw.width - 11),
+        y: clamp(Math.round(p.y + dy * 0.65), 10, raw.height - 11),
+        detected: true,
+        error: null,
+      };
+      a.points[a.points.length - 1] = point;
+      anchor(a, point, pixels());
+    }
+    for (const a of players) {
+      if (!a.auto || !a.model) continue;
+      const p = positionAt(a, s.time);
+      if (!p || matched.has(a) || p.predicted) {
+        a.auto.empty = a.auto.unverified = 0;
+        continue;
+      }
+      // If the track follows a field marking, the supposed torso will
+      // be almost entirely turf. Check beyond the helmet patch as well.
+      const nearby = boxes.some(
+        (b) => Math.hypot(p.x - b.cx, p.y - b.cy) < 0.58 * b.h,
+      );
+      let grass = 0;
+      const d = Math.max(2, a.auto.height * 0.09);
+      for (let i = -1; i <= 1; i++)
+        for (let j = -1; j <= 1; j++)
+          grass += s.field.green(p.x + d * i, p.y + d * j);
+      let turf = 0;
+      for (let i = -2; i <= 2; i++)
+        for (let j = 2; j <= 6; j++)
+          turf += s.field.green(p.x + d * i, p.y + d * j);
+      a.auto.empty =
+        !nearby && (grass >= 8 || turf >= 18) ? (a.auto.empty || 0) + 1 : 0;
+      a.auto.unverified = nearby ? 0 : (a.auto.unverified || 0) + 1;
+      if (a.auto.empty >= 2 || a.auto.unverified >= 4) {
+        a.lost = true;
+        a.model = null;
+      }
+    }
+  }
+  function read(t) {
+    if (!enabled) return null;
+    const cue = reads.findLast((r) => r.t <= t + 0.001);
+    if (!cue || t - cue.t > 16) return null;
+    const { guess: g, gun, model } = cue;
+    const kind = g.p >= 0.5 ? "Dropback" : "Run",
+      pct = Math.round(100 * Math.max(g.p, 1 - g.p));
+    const inference = gun === 1 && cue.board ? " · shotgun look" : "";
+    const title = g.label + inference;
+    const prediction = kind + " " + pct + "%" + (g.area ? " · " + g.area : "");
+    if (g.idx != null && t - cue.t >= 5) {
+      const result = model.outcome(g.idx);
+      return {
+        title: "Possible match · " + g.label,
+        badge: "POSSIBLE GAME LOG",
+        body: result.kind + " · " + (result.kind === kind ? "Hit" : "Miss"),
+        desc: result.detail + " · Predicted " + prediction,
+        result: true,
+      };
+    }
+    return {
+      title,
+      badge: cue.board ? "SCOREBOARD" : "EST. ALIGNMENT",
+      body: prediction,
+      desc: g.basis + (g.idx != null ? " · Check at +5 s" : ""),
+    };
+  }
+  function detail() {
+    return !enabled
+      ? null
+      : read(stamp) || {
+          title: "Automatic read",
+          desc: "Looking for a down and distance or a clear backfield.",
+        };
+  }
+  get("switchScan").onclick = change;
+  get("rescan").onclick = () => {
+    if (pendingScan) return;
+    pendingScan = true;
+    const token = pass;
+    if (!stream) pause("Scanning this frame…");
+    epoch++;
+    lastGroup = null;
+    status("Scanning this frame…");
+    const retry = () => {
+      if (token !== pass) return;
+      if (busy || ocr || v.seeking) {
+        setTimeout(retry, 60);
+        return;
+      }
+      pendingScan = false;
+      scan(true, true);
+    };
+    retry();
+  };
+  return {
+    stop,
+    open,
+    watch,
+    cancelStart,
+    detail,
+    currentAuto,
+    read,
+    isExample: () => demo,
+  };
+})();

@@ -112,7 +112,8 @@ function choose(a) {
       eye = document.createElement("button");
     pick.setAttribute("aria-pressed", String(entry === a));
     pick.innerHTML = "<b></b><span></span>";
-    pick.children[0].textContent = entry.number || "–";
+    pick.children[0].textContent =
+      entry.number || (entry.auto ? "T" + (players.indexOf(entry) + 1) : "–");
     pick.children[1].textContent = entry.name;
     pick.title = entry.name;
     entry.status = document.createElement("small");
@@ -216,6 +217,7 @@ function setupPanel() {
       return;
     }
     const a = creating ? player(name, "", "", "", players.length) : selected;
+    a.edited = true;
     a.name = name;
     for (const id of ["number", "position", "team"])
       a[id] = $(id).value.trim().toUpperCase();
@@ -302,7 +304,12 @@ function highlight() {
     };
     const trail = $("trail").value;
     if (trail !== "0") {
-      const start = trail === "all" ? 0 : stamp - Number(trail);
+      const first =
+        a.points.findLast((q) => q.segmentStart && q.t <= p.t)?.t || 0;
+      const start = Math.max(
+        first,
+        trail === "all" ? 0 : stamp - Number(trail),
+      );
       const locked = $("correct").checked && p.pan?.votes;
       let prev = null,
         dashed = false;
@@ -324,7 +331,7 @@ function highlight() {
               predicted: sample.predicted,
             }
           : sample;
-        if (q.manual || !prev) {
+        if (sample.segmentStart || q.manual || !prev) {
           ctx.moveTo(q.x, q.y);
         } else {
           const guessed = !!(q.predicted || prev.predicted);
@@ -462,19 +469,21 @@ function inspectTrack() {
   const status = (a, q) =>
     q?.predicted
       ? "Estimated"
-      : q?.manual
-        ? "Marked"
-        : q?.recovered
-          ? "Reacquired"
-          : q
-            ? "Matched"
-            : a.lost
-              ? "Lost"
-              : a.points.length
-                ? stamp < a.points[0].t
-                  ? "At " + a.points[0].t.toFixed(1) + "s"
-                  : "Off track"
-                : "Tap helmet";
+      : q?.detected
+        ? "Detected"
+        : q?.manual
+          ? "Marked"
+          : q?.recovered
+            ? "Reacquired"
+            : q
+              ? "Matched"
+              : a.lost
+                ? "Lost"
+                : a.points.length
+                  ? stamp < a.points[0].t
+                    ? "At " + a.points[0].t.toFixed(1) + "s"
+                    : "Off track"
+                  : "Tap helmet";
   for (const entry of players) {
     const text = [entry.team, entry.position, status(entry, positionAt(entry))]
       .filter(Boolean)
@@ -509,7 +518,8 @@ function inspectTrack() {
         next = pts[i + 1];
       if (q.predicted) estimates++;
       g.fillStyle = q.predicted ? "#ffad69" : a.color;
-      const span = next && !next.manual ? next.t - q.t : 0.01;
+      const span =
+        next && !next.manual && !next.segmentStart ? next.t - q.t : 0.01;
       g.fillRect(q.t * sx, 0, Math.max(3, span * sx + 1), hist.height);
     }
     g.fillStyle = "#08171a";

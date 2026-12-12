@@ -890,3 +890,65 @@ dialog p {
     font-size: 13px;
   }
 }
+#scanner,
+#scanInfo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#scanner {
+  margin: 0 0 10px;
+  padding: 0 0 9px;
+  border-bottom: 1px solid var(--line);
+}
+#scanning {
+  font-size: 14px;
+  color: #d4e1df;
+  line-height: 1.3;
+}
+#switchScan,
+#rescan {
+  background: var(--lime);
+  color: #08171a;
+  height: 36px;
+  gap: 6px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+#switchScan[aria-pressed="true"] {
+  background: #73e7de;
+}
+#rescan {
+  margin-left: auto;
+  background: #13282b;
+  color: #eef8f3;
+}
+#scanInfo {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  color: #b7cacb;
+  font: 12px/1.35 var(--mono);
+  margin-top: 10px;
+  gap: 6px;
+}
+#scoreStats {
+  color: #90d5d2;
+}
+@media (max-width: 700px) {
+  #scanner {
+    gap: 7px;
+    margin: 3px 0 8px;
+    padding-bottom: 7px;
+  }
+  #scanning {
+    font-size: 12px;
+  }
+  #switchScan,
+  #rescan {
+    font-size: 13px;
+    padding: 0 8px;
+  }
+  #scanInfo {
+    font-size: 11px;
+  }
+}

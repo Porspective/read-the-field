@@ -348,7 +348,7 @@ function downloadFrame() {
   const w = (exportView.width = Math.max(960, view.width)),
     h = Math.round((view.height * w) / view.width);
   const withGraph = comparing && chartSeries().length > 1;
-  const sampleClip = !$("story").hidden;
+  const sampleClip = !$("story").hidden || AutoFilm.isExample();
   exportView.height = h + 78 + (withGraph ? 167 : 0) + (sampleClip ? 48 : 0);
   g.fillStyle = "#08171a";
   g.fillRect(0, 0, w, exportView.height);

@@ -121,6 +121,8 @@ function capture(t) {
   source.drawImage(v, 0, 0, raw.width, raw.height);
 }
 function mark(x, y) {
+  AutoFilm.cancelStart();
+  selected.auto = null;
   const img = pixels();
   markHelmet(selected, x, y, img);
   cameraStart(img);
@@ -144,6 +146,7 @@ function pause(message) {
   controls();
 }
 function release() {
+  AutoFilm.stop();
   cycle++;
   session++;
   request++;
@@ -241,7 +244,7 @@ async function move(t) {
     return false;
   }
 }
-async function openFilm(file) {
+async function openFilm(file, unmarked = false) {
   resetSource(file ? file.name : "SMU vs Louisville • 2025");
   const id = session;
   try {
@@ -266,7 +269,7 @@ async function openFilm(file) {
         return;
       }
       $("time").max = Math.max(0, v.duration - 0.002);
-      if (!file) {
+      if (!file && !unmarked) {
         try {
           await seek(1.5);
           if (id !== session) return;
@@ -280,15 +283,17 @@ async function openFilm(file) {
         }
       }
       if (id !== session) return;
-      await FilmRead.open(file);
+      await FilmRead.open(file || (unmarked ? clip : null));
       if (id !== session) return;
       ready = true;
       capture(v.currentTime);
-      if (file) {
-        note("Tap a helmet or play the clip to find a starting point.");
+      if (file || unmarked) {
+        note("Analyzing the opening frame. Playback will start automatically.");
+        AutoFilm.open(false, unmarked);
         draw();
       } else {
         draw();
+        AutoFilm.open(true);
         note("Press play to test the read. Player tracking starts at 1.50 s.");
       }
     };
@@ -365,8 +370,9 @@ async function connect(camera) {
     ready = true;
     capture(0);
     draw();
-    note("Live preview. Tap a player to start tracking.");
+    note("Live preview. Looking for players…");
     loop(++cycle);
+    AutoFilm.open(false);
   };
   v.srcObject = feed;
   v.playbackRate = 1;
@@ -410,6 +416,7 @@ function loop(n) {
         return;
       }
       capture(t);
+      AutoFilm.watch();
       if (mode === "track" && preRoll()) {
         draw();
         loop(n);
@@ -438,9 +445,12 @@ function loop(n) {
             if (!p.predicted) peers.push(a.model);
           }
         }
-        if (!players.some((a) => a.model))
-          pause("Lost the match. Tap a helmet to mark it again.");
-        else if (t >= limit - 0.001)
+        if (!players.some((a) => a.model)) {
+          if (AutoFilm.currentAuto()) {
+            mode = stream ? "idle" : "play";
+            note("Lost the group. Rescan or tap to correct.");
+          } else pause("Lost the match. Tap a helmet to mark it again.");
+        } else if (t >= limit - 0.001)
           pause("Segment complete. Check the marks before continuing.");
       } else if (mode === "repeat" && t >= loopBounds.end - 0.001) {
         run("repeat");
@@ -465,6 +475,14 @@ async function run(action, seconds = Infinity) {
       .map((a) => a.points[0].t);
     if (!starts.length || !(await move(Math.min(...starts)))) return;
   } else if (atFinish() && !(await move(0))) return;
+  if (
+    action === "play" &&
+    AutoFilm.currentAuto() &&
+    players.some(canTrack) &&
+    players.some((a) => a.auto) &&
+    !players.some((a) => a.points.at(-1)?.t > stamp + 0.01)
+  )
+    action = "track";
   if (
     action === "play" &&
     preRoll() &&
@@ -547,6 +565,8 @@ $("back").onclick = () => move(stamp - 1 / 30);
 $("forward").onclick = () => move(stamp + 1 / 30);
 $("clear").onclick = () => {
   if (!stream) pause();
+  selected.auto = null;
+  selected.edited = true;
   selected.points = [];
   selected.model = null;
   selected.lost = false;
@@ -582,15 +602,19 @@ $("download").onclick = () => {
           ((p.x * width) / raw.width).toFixed(1),
           ((p.y * height) / raw.height).toFixed(1),
           p.error?.toFixed(2) ?? "",
-          p.manual
-            ? "manual"
-            : p.interpolated
-              ? "interpolated"
-              : p.predicted
-                ? "predicted"
-                : p.recovered
-                  ? "reacquired"
-                  : "tracked",
+          p.segmentStart
+            ? "new detection"
+            : p.detected
+              ? "detected"
+              : p.manual
+                ? "manual"
+                : p.interpolated
+                  ? "interpolated"
+                  : p.predicted
+                    ? "predicted"
+                    : p.recovered
+                      ? "reacquired"
+                      : "tracked",
           ...[entry.name, entry.number, entry.position, entry.team].map(safe),
         ].join(","),
       );
@@ -614,4 +638,4 @@ window.addEventListener("pagehide", () => {
 });
 setupStudio();
 setupPanel();
-sample();
+openFilm(null, new URLSearchParams(location.search).get("auto") === "1");

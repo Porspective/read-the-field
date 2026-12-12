@@ -521,7 +521,7 @@
         }
       }
     </style>
-    <link href="analysis.css?v=7" rel="stylesheet" />
+    <link href="analysis.css?v=8" rel="stylesheet" />
   </head>
   <body>
     <header>
@@ -536,7 +536,10 @@
       <div class="row">
         <div>
           <h1>Break down a play<span>.</span></h1>
-          <p>See the prediction before the snap, then follow the play.</p>
+          <p>
+            Open a clip or share a feed to scan for players and read the
+            scoreboard.
+          </p>
         </div>
         <div class="sources">
           <label class="load"
@@ -561,6 +564,20 @@
       </div>
       <div class="workspace">
         <section>
+          <div id="scanner" hidden>
+            <button id="switchScan" aria-pressed="false">
+              <svg viewBox="0 0 24 24">
+                <path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6M6 12h12" /></svg
+              >Auto scan
+            </button>
+            <span id="scanning" role="status">Looking for players…</span>
+            <button
+              id="rescan"
+              title="Start fresh paths for automatic tracks at the current frame"
+            >
+              Rescan
+            </button>
+          </div>
           <div class="bench">
             <div class="modes">
               <button
@@ -680,6 +697,9 @@
               ><button id="undoCue">Undo</button>
             </div>
           </section>
+          <div id="scanInfo" hidden>
+            <span id="visionStats"></span><span id="scoreStats"></span>
+          </div>
           <details id="scout">
             <summary id="boardTitle">Predict from earlier plays</summary>
             <div id="collegeRead" hidden>
@@ -972,14 +992,38 @@
         >
       </p>
       <details>
-        <summary>Live video, privacy and tracking limits</summary>
+        <summary>Automatic analysis, privacy and tracking limits</summary>
+        <p>
+          Opening a video, camera or shared tab starts Auto. Try Auto runs the
+          raw example without saved labels. The browser downloads the detector,
+          English text reader and play data on first use. Frames stay on your
+          device. Turn Auto off to pause detection, or tap a player to correct a
+          track.
+        </p>
+        <p>
+          The scanner picks up to six likely players on green turf. After a gap
+          or Rescan, a numbered track can follow a new player. Edit a player or
+          correct a mark to keep that slot. A backfield pair behind a cluster
+          can suggest shotgun. Officials, sideline staff, camera cuts, a moving
+          formation and obscured players can fool these estimates.
+        </p>
+        <p>
+          The text reader scans the top and bottom of the image. A readable down
+          and distance or a possible shotgun look can trigger an NFL tendency.
+          The numbers describe similar plays from 2023–24. They are not an
+          accuracy score. With a unique match to both team codes, scores,
+          quarter, game clock, down and distance, a 2024 or 2025 snap uses
+          earlier seasons only. After five seconds, you can compare with the
+          possible game log. Names come from that record, not jersey
+          recognition. Check the match before relying on it.
+        </p>
         <p>
           Choose Use camera or Share tab and allow video access. Select a tab
           playing footage you have permission to share. Keep this tracker
-          visible alongside it. Tap the player in the preview to start. End live
-          feed releases the source and keeps the points for CSV export. The app
-          requests no audio and does not record video. Some browsers or
-          protected streams may block sharing.
+          visible alongside it. Auto starts with the preview. Tap a player to
+          correct a mark. End live feed releases the source and keeps the points
+          for CSV export. The app requests no audio and does not record video.
+          Some browsers or protected streams may block sharing.
         </p>
         <p>
           Select a row to edit its marker, color and position. Use the eye to
@@ -1045,10 +1089,15 @@
       <a href="https://github.com/Porspective/read-the-field">Code</a>
     </footer>
     <script src="tracker.js?v=4"></script>
-    <script src="players.js?v=7"></script>
+    <script src="players.js?v=8"></script>
     <script src="motion.js?v=5"></script>
-    <script src="studio.js?v=7"></script>
-    <script src="calls.js?v=2"></script>
-    <script src="film.js?v=7"></script>
+    <script src="studio.js?v=8"></script>
+    <script src="calls.js?v=8"></script>
+    <script src="forecast.js?v=1"></script>
+    <script src="vision.js?v=8"></script>
+    <script src="scout.js?v=8"></script>
+    <script src="read-score.js?v=8"></script>
+    <script src="auto.js?v=8"></script>
+    <script src="film.js?v=8"></script>
   </body>
 </html>
