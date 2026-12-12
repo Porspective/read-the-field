@@ -1,0 +1,486 @@
+"use strict";
+const palette = {
+  Lime: "#daff59",
+  Coral: "#ff8580",
+  Cyan: "#65ecff",
+  Gold: "#ffcd56",
+  Purple: "#c6acff",
+  White: "#fffef4",
+};
+let players = [],
+  selected,
+  creating = false;
+function player(
+  name,
+  number = "",
+  position = "",
+  team = "",
+  index = 0,
+  small = false,
+) {
+  return {
+    name,
+    number,
+    position,
+    team,
+    small,
+    color: Object.values(palette)[index % 6],
+    style: "ring",
+    visible: true,
+    points: [],
+    model: null,
+    lost: false,
+  };
+}
+function positionAt(a, t = stamp) {
+  const list = a.points;
+  let lo = 0,
+    hi = list.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (list[mid].t <= t + 0.001) lo = mid + 1;
+    else hi = mid;
+  }
+  const p = list[lo - 1];
+  return p && t - p.t < 0.055 ? p : null;
+}
+function markHelmet(a, x, y, img) {
+  const p = {
+    x: clamp(Math.round(x), 10, raw.width - 11),
+    y: clamp(Math.round(y), 10, raw.height - 11),
+    t: stamp,
+    error: 0,
+    manual: true,
+  };
+  a.points = a.points.filter((q) => q.t < stamp - 0.001);
+  a.points.push(p);
+  a.visible = true;
+  anchor(a, p, img);
+}
+function anchor(a, p, img) {
+  a.lost = false;
+  a.model = new FeatureTrack(
+    img,
+    raw.width,
+    raw.height,
+    p.x,
+    p.y,
+    p.t,
+    a.small,
+  );
+}
+function startPlayers(example = false) {
+  players = example
+    ? [
+        player("Romello Brinson", "3", "WR", "SMU", 0),
+        player("Jabari Mack", "4", "DB", "LOU", 1),
+        player("Yamir Knight", "8", "WR", "SMU", 2, true),
+        player("Kevin Jennings", "7", "QB", "SMU", 3),
+      ]
+    : [player("Player 1")];
+  $("story").hidden = !example;
+  if (example) {
+    const img = pixels();
+    [
+      [642, 228],
+      [619, 227],
+      [573, 151],
+      [791, 168],
+    ].forEach(([x, y], i) => markHelmet(players[i], x, y, img));
+  }
+  $("solo").checked = false;
+  choose(players[0]);
+}
+function choose(a) {
+  selected = a;
+  selected.visible = true;
+  document.documentElement.style.setProperty("--player", a.color);
+  const list = $("roster");
+  list.replaceChildren();
+  for (const entry of players) {
+    const row = document.createElement("div");
+    row.className = "person" + (entry === a ? " selected" : "");
+    row.style.setProperty("--player", entry.color);
+    const pick = document.createElement("button"),
+      eye = document.createElement("button");
+    pick.setAttribute("aria-pressed", String(entry === a));
+    pick.innerHTML = "<b></b><span></span>";
+    pick.children[0].textContent = entry.number || "–";
+    pick.children[1].textContent = entry.name;
+    pick.title = entry.name;
+    entry.status = document.createElement("small");
+    pick.children[1].append(entry.status);
+    pick.onclick = () => {
+      choose(entry);
+      entry.button.focus({ preventScroll: true });
+    };
+    entry.button = pick;
+    eye.className = "visibility";
+    eye.innerHTML =
+      '<svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/></svg>';
+    entry.eye = eye;
+    eye.onclick = () => {
+      $("solo").checked = false;
+      entry.visible = !entry.visible;
+      refresh();
+    };
+    row.append(pick, eye);
+    list.append(row);
+  }
+  $("add").disabled = players.length >= 6;
+  $("add").title = players.length >= 6 ? "Six players maximum" : "Add a player";
+  for (const b of document.querySelectorAll("#colors button"))
+    b.setAttribute("aria-pressed", String(b.dataset.color === a.color));
+  for (const b of document.querySelectorAll("#styles button"))
+    b.setAttribute("aria-pressed", String(b.dataset.style === a.style));
+  refresh();
+}
+function refresh() {
+  for (const a of players) {
+    const shown = visible(a);
+    a.eye.setAttribute("aria-pressed", String(shown));
+    a.eye.title = (shown ? "Hide " : "Show ") + a.name;
+    a.eye.setAttribute("aria-label", a.eye.title);
+    a.eye.querySelector(".slash").style.display = shown ? "none" : "";
+  }
+  if (ready) draw();
+  else {
+    controls();
+    inspectTrack();
+  }
+}
+function visible(a) {
+  return $("solo").checked ? a === selected : a.visible;
+}
+function editPlayer(add) {
+  if (!stream && mode !== "idle") pause("Paused for player details.");
+  creating = add;
+  const a = add ? player("") : selected;
+  $("formTitle").textContent = add ? "Add player" : "Edit player";
+  $("playerName").value = a.name;
+  for (const id of ["number", "position", "team"]) $(id).value = a[id];
+  $("profile").value = a.small ? "small" : "auto";
+  $("remove").hidden = add || players.length === 1;
+  $("formHint").textContent = add
+    ? "After saving, tap this player’s helmet on the film."
+    : "A new profile takes effect on the next mark. Removing a player also deletes their path.";
+  $("editor").showModal();
+}
+function setupPanel() {
+  for (const [name, color] of Object.entries(palette)) {
+    const b = document.createElement("button");
+    b.title = name;
+    b.setAttribute("aria-label", name);
+    b.dataset.color = color;
+    b.style.setProperty("--swatch", color);
+    b.onclick = () => {
+      selected.color = color;
+      choose(selected);
+    };
+    $("colors").append(b);
+  }
+  for (const b of document.querySelectorAll("#styles button"))
+    b.onclick = () => {
+      selected.style = b.dataset.style;
+      choose(selected);
+    };
+  for (const id of ["trail", "names", "dim", "solo"]) $(id).onchange = refresh;
+  $("edit").onclick = () => editPlayer(false);
+  $("add").onclick = () => editPlayer(true);
+  $("cancel").onclick = () => $("editor").close();
+  $("remove").onclick = () => {
+    if (players.length <= 1 || creating) return;
+    players.splice(players.indexOf(selected), 1);
+    $("editor").close();
+    choose(players[0]);
+  };
+  $("playerForm").onsubmit = (e) => {
+    e.preventDefault();
+    const name = $("playerName").value.trim();
+    if (!name) {
+      $("playerName").focus();
+      return;
+    }
+    const a = creating ? player(name, "", "", "", players.length) : selected;
+    a.name = name;
+    for (const id of ["number", "position", "team"])
+      a[id] = $(id).value.trim().toUpperCase();
+    a.small = $("profile").value === "small";
+    if (creating) players.push(a);
+    $("editor").close();
+    choose(a);
+    if (creating) note("Tap " + name + "’s helmet to start a new path.");
+  };
+  $("history").onclick = (e) => {
+    if (!ready || stream) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    move((v.duration * (e.clientX - r.left)) / r.width);
+  };
+  $("gap").onclick = () => {
+    const gaps = selected.points.filter(
+      (p, i, pts) => p.predicted && !pts[i - 1]?.predicted,
+    );
+    const gap = gaps.find((p) => p.t > stamp + 0.01) || gaps[0];
+    if (gap) move(gap.t);
+  };
+}
+function record(a, p) {
+  const pts = a.points;
+  // Review can use both sides of the gap. Keep these rows explicitly estimated.
+  if (p.recovered) {
+    const prev = pts.findLast((q) => !q.predicted);
+    if (prev)
+      for (let i = pts.length - 1; pts[i]?.predicted; i--) {
+        const q = pts[i],
+          f = (q.t - prev.t) / (p.t - prev.t);
+        q.x = Math.round(prev.x + f * (p.x - prev.x));
+        q.y = Math.round(prev.y + f * (p.y - prev.y));
+        q.interpolated = true;
+      }
+  }
+  pts.push(p);
+}
+function highlight() {
+  const active = players
+    .filter((a) => visible(a) && positionAt(a))
+    .sort((a, b) => Number(a === selected) - Number(b === selected));
+  const factor = clamp(view.width / Math.max(1, view.clientWidth), 1, 2.3);
+  if ($("dim").checked && active.length) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, view.width, view.height);
+    const p = positionAt(selected);
+    if (p && visible(selected))
+      ctx.ellipse(p.x, p.y + 15, 40, 60, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(2,10,12,.55)";
+    ctx.fill("evenodd");
+    ctx.restore();
+  }
+  const captions = [];
+  for (const a of active) {
+    const p = positionAt(a),
+      { x, y } = p,
+      r = (a.small ? 10 : 14) + 3 * (factor - 1),
+      focused = a === selected;
+    const color = p.predicted ? "#ffad69" : a.color;
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    const stroke = (c, w = 2) => {
+      ctx.strokeStyle = "#051617dd";
+      ctx.lineWidth = w + 2.5;
+      ctx.stroke();
+      ctx.strokeStyle = c;
+      ctx.lineWidth = w;
+      ctx.stroke();
+    };
+    const trail = $("trail").value;
+    if (trail !== "0") {
+      const start = trail === "all" ? 0 : stamp - Number(trail);
+      let prev = null,
+        dashed = false;
+      ctx.beginPath();
+      const flush = () => {
+        ctx.setLineDash(dashed ? [5, 5] : []);
+        stroke(dashed ? "#ffad69" : a.color, focused ? 3 : 2);
+        ctx.beginPath();
+      };
+      for (const q of a.points) {
+        if (q.t > p.t) break;
+        if (q.t < start) continue;
+        if (q.manual || !prev) {
+          ctx.moveTo(q.x, q.y);
+        } else {
+          const guessed = !!(q.predicted || prev.predicted);
+          if (guessed !== dashed) {
+            flush();
+            dashed = guessed;
+            ctx.moveTo(prev.x, prev.y);
+          }
+          ctx.lineTo(q.x, q.y);
+        }
+        prev = q;
+      }
+      flush();
+    }
+    ctx.setLineDash(p.predicted ? [5, 5] : []);
+    ctx.beginPath();
+    if (a.style === "box") {
+      for (const i of [-1, 1])
+        for (const j of [-1, 1]) {
+          const xx = x + i * (r + 3),
+            yy = y + 14 + j * (r + 17);
+          ctx.moveTo(xx - 9 * i, yy);
+          ctx.lineTo(xx, yy);
+          ctx.lineTo(xx, yy - 11 * j);
+        }
+    } else if (a.style === "arrow") {
+      for (const off of [10, 20]) {
+        ctx.moveTo(x - 10, y - off - 10);
+        ctx.lineTo(x, y - off);
+        ctx.lineTo(x + 10, y - off - 10);
+      }
+    } else if (a.style === "spot") {
+      ctx.ellipse(
+        x,
+        y + (a.small ? 27 : 49),
+        r * 1.65,
+        r * 0.48,
+        0,
+        0,
+        Math.PI * 2,
+      );
+      ctx.fillStyle = color + "55";
+      ctx.fill();
+    } else ctx.arc(x, y, r, 0, 2 * Math.PI);
+    stroke(color, focused ? 3.4 : 2.3);
+    ctx.setLineDash([]);
+    if ($("names").checked) {
+      const size = clamp(13 * factor, 12, 25),
+        tiny = view.clientWidth < 560;
+      ctx.font = "bold " + size + "px Arial";
+      const text =
+        (a.number ? "#" + a.number + " " : "") +
+        (tiny && !focused && a.number
+          ? ""
+          : a.name.split(/\s+/).at(-1).slice(0, 14)) +
+        (p.predicted ? " ?" : "");
+      const w = Math.min(
+          view.width,
+          Math.ceil(ctx.measureText(text.trim()).width) + 16,
+        ),
+        h = size + 10;
+      const near = active
+        .map((b) => positionAt(b))
+        .filter(
+          (q) => q !== p && Math.abs(q.y - y) < 48 && Math.abs(q.x - x) < 125,
+        )
+        .sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0];
+      const alignLeft = near ? near.x > x : x < view.width * 0.52;
+      let left = clamp(x + (alignLeft ? -w - 25 : 25), 1, view.width - w - 1),
+        top = clamp(
+          y - h - (a.style === "arrow" ? 45 : 28),
+          1,
+          view.height - h - 1,
+        );
+      for (
+        let attempt = 0;
+        attempt < 8 &&
+        captions.some(
+          (c) =>
+            left < c.x + c.w + 4 &&
+            left + w + 4 > c.x &&
+            top < c.y + c.h + 4 &&
+            top + h + 4 > c.y,
+        );
+        attempt++
+      ) {
+        if (attempt === 0)
+          left = clamp(x + (left < x ? 25 : -w - 25), 1, view.width - w - 1);
+        else
+          top =
+            top > h + 6 ? top - h - 5 : clamp(y + 53, 1, view.height - h - 1);
+      }
+      captions.push({
+        x: left,
+        y: top,
+        w,
+        h,
+        color,
+        text: text.trim(),
+        font: ctx.font,
+      });
+      ctx.beginPath();
+      ctx.moveTo(x, y - (a.style === "arrow" ? 30 : r));
+      ctx.lineTo(clamp(x, left + 5, left + w - 5), top + h / 2);
+      stroke(color, 1.6);
+    }
+    ctx.restore();
+  }
+  // Keep route trails behind every nameplate, including during a crossing.
+  ctx.save();
+  for (const { x, y, w, h, color, text, font } of captions) {
+    ctx.font = font;
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = "#071719";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, x + 8, y + h / 2 + 1, Math.max(1, w - 16));
+  }
+  ctx.restore();
+}
+function inspectTrack() {
+  const a = selected,
+    p = positionAt(a),
+    pts = a.points;
+  const scale = width / Math.max(raw.width, 1);
+  const status = (a, q) =>
+    q?.predicted
+      ? "Estimated"
+      : q?.manual
+        ? "Marked"
+        : q?.recovered
+          ? "Reacquired"
+          : q
+            ? "Matched"
+            : a.lost
+              ? "Lost"
+              : a.points.length
+                ? "Off track"
+                : "Tap helmet";
+  for (const entry of players) {
+    const text = [entry.team, entry.position, status(entry, positionAt(entry))]
+      .filter(Boolean)
+      .join(" · ");
+    if (entry.status.textContent !== text) entry.status.textContent = text;
+  }
+  $("focusName").textContent = a.name;
+  $("state").textContent = status(a, p);
+  $("state").style.color = p?.predicted ? "#ffad69" : "";
+  const lens = $("lens").getContext("2d");
+  lens.clearRect(0, 0, 240, 166);
+  if (ready && p) {
+    lens.drawImage(raw, p.x - 48, p.y - 22, 96, 66, 0, 0, 240, 166);
+    lens.beginPath();
+    lens.arc(120, 55, 18, 0, Math.PI * 2);
+    lens.setLineDash(p.predicted ? [5, 4] : []);
+    lens.lineWidth = 2;
+    lens.strokeStyle = p.predicted ? "#ffad69" : a.color;
+    lens.stroke();
+  }
+  const hist = $("history"),
+    g = hist.getContext("2d"),
+    duration = stream || endedFeed ? Math.max(stamp, 1) : v.duration;
+  g.clearRect(0, 0, hist.width, hist.height);
+  const seekable = ready && !stream;
+  hist.classList.toggle("seek", seekable);
+  let estimates = 0;
+  if (duration > 0) {
+    const sx = hist.width / duration;
+    for (let i = 0; i < pts.length; i++) {
+      const q = pts[i],
+        next = pts[i + 1];
+      if (q.predicted) estimates++;
+      g.fillStyle = q.predicted ? "#ffad69" : a.color;
+      const span = next && !next.manual ? next.t - q.t : 0.01;
+      g.fillRect(q.t * sx, 0, Math.max(3, span * sx + 1), hist.height);
+    }
+    g.fillStyle = "#08171a";
+    g.fillRect(stamp * sx - 5, 0, 10, hist.height);
+    g.fillStyle = "#fff";
+    g.fillRect(stamp * sx - 2, 0, 4, hist.height);
+  }
+  $("gap").disabled = !seekable || !estimates;
+  $("gap").hidden = !!stream || endedFeed;
+  $("readouts").textContent =
+    (p
+      ? Math.round(p.x * scale) +
+        ", " +
+        Math.round((p.y * height) / raw.height) +
+        " px · "
+      : "") +
+    pts.length +
+    (pts.length === 1 ? " pt · " : " pts · ") +
+    estimates +
+    " estimated";
+}

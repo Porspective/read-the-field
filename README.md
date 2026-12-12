@@ -39,23 +39,31 @@ Use analyze.py for the data logic and layout.html for the interface. The build c
 
 An independent portfolio project by Porter Robertson, built with AI assistance. No NFL affiliation.
 
-## Follow a player in real game film
+## Break down a play in real game film
 
-[Open the film tracker](https://porspective.github.io/read-the-field/film.html). The video tab is a separate experiment using a college play. It does not supply the NFL statistics above.
+[Open the film tracker](https://porspective.github.io/read-the-field/film.html). This is a separate experiment. The video does not supply the NFL statistics above.
 
-1. Choose **Track live** on the sample to follow the marked receiver continuously. For a local file, tap a helmet and start tracking, or tap during playback. **Track 2s** pauses for a spot check. Continuing from that frame preserves motion history.
-2. For live video, choose **Use camera** or **Share tab** and select footage you have permission to share. Tap a player in the preview. Keep the tracker visible. The browser handles video permission. The app requests no audio and neither uploads nor records the feed. **End live feed** releases the source and clears the preview. Export your points before changing sources.
-3. If the ring slips, tap the player again. For recorded clips you can scrub back, re-mark the helmet to replace subsequent positions and review at half or quarter speed. The CSV includes source-pixel coordinates and labels manual corrections. Live times are relative to the start of the preview.
+1. Choose **Track live** to follow four players on SMU’s touchdown against Louisville. Select **Jabari Mack** and choose **Next estimate** after playback. Watch where the defender disappears behind Romello Brinson. Use **Review** at quarter speed to check how the marker recovers.
+2. Pick **Yamir Knight** and **Solo** to see the scoring route. Choose a ring, box, arrow or spotlight, adjust the trail or dim the field around the selected player. The eye toggles a single overlay. Hidden players still track.
+3. On your own clip, tap a helmet and use **Edit player** for the name, number, position and team. Use **Add player** to mark up to six people. For the best start, mark them all on the same paused frame. The distant profile looks for a tiny light helmet above a saturated red or blue jersey.
+4. Use **Use camera** or **Share tab** for footage you have permission to share. Keep the tracker visible. Tap a helmet in the preview to begin. The app asks for video only and neither uploads nor records the feed. **End live feed** releases the source. Save the CSV before switching clips.
+5. To correct a track, select its player and tap the right helmet. This replaces that player’s later points. **Clear** removes the selected path. **Example** restores the four initial marks.
 
-The code compares center-weighted RGB patches around a motion prediction. It uses elapsed frame time, a coarse search with local refinement, and a blend of the initial and updated references. Orange marks a weaker match. A large frame gap or poor match can interrupt tracking. A similar-looking helmet can still fool it. This follows one image feature. Pans, zooms, cuts and occlusion matter. It cannot infer identity, yardage, assignments or play calls.
+### How it works
+
+The app starts the example at 1.50 seconds with four hand-marked helmet centers. All subsequent positions come from the decoded pixels and frame timestamps. The sample labels use visible jerseys and the [SMU roster](https://smumustangs.com/sports/football/roster/2025), [Louisville roster](https://gocards.com/sports/football/roster/2025) and [official play log](https://smumustangs.com/sports/football/stats/2025/louisville/boxscore/13991). Kevin Jennings threw the touchdown to Knight on the far side. Brinson runs the near route. Uploaded footage has no automatic player identification.
+
+The matcher combines a center-weighted patch, helmet brightness, shoulder and torso colors, recent motion and the initial reference. When a dark helmet and light jersey pass behind a nearby player moving in the same direction, that other track can constrain the search. Weak matches hold the reference fixed. For about half a second the algorithm can project motion and search for a reappearance. Large timestamp gaps or extended losses require another mark. Similar uniforms, dropped frames, crowding and cuts can still cause identity switches. Check the selected player in the magnified view.
+
+Orange dashes show estimates. After reacquisition, the app interpolates between the surrounding observations for review. The CSV distinguishes manual marks, tracked points, predictions, interpolations and reacquisitions. Estimated rows have blank match errors. Positions use pixels in the source frame and times are in seconds from the clip or live preview start. Camera motion affects every trail. The app does not measure yards or identify a play call.
 
 Serve this folder over HTTPS or a loopback address such as http://localhost:8000 with `python3 -m http.server 8000 --bind 127.0.0.1`. Live options depend on browser support and permissions. Protected video may be blocked.
 
 ### Check the example
 
-Run `node test-track.cjs` with Node and FFmpeg installed. The test starts at one second and checks the receiver against approximate manual helmet centers on the bundled 1152 × 450 clip. At 30 fps the largest discrepancy across 20 checks was 6.3 pixels. The script also skips frames to exercise 15 and 10 fps. These checks cover one play. Only the first point is supplied to the tracker. The browser never loads the test labels.
+Run `node test-track.cjs` with Node and FFmpeg installed. Two four-player tests check the overlap, recovery and manually reviewed positions at four frames, once with all frames and once with nine omitted. A separate single-player test starts at one second and checks 20 approximate Brinson helmet centers at 30 fps, then skips frames to exercise 15 and 10 fps. All checks cover one play. The browser never loads the test labels.
 
-Browser checks in Chromium covered ordinary playback, a local file, pause and resume, CSV export and simulated live inputs including the example replayed through a canvas stream. Physical cameras and third-party broadcasts were not tested.
+Chromium tests covered local video, roster changes, review, highlights, CSV export and simulated live inputs including the example replayed through a canvas stream. Physical cameras and third-party broadcasts were not tested.
 
 ### Film credit
 

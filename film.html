@@ -521,6 +521,7 @@
         }
       }
     </style>
+    <link href="analysis.css?v=3" rel="stylesheet" />
   </head>
   <body>
     <header>
@@ -533,8 +534,8 @@
     <main>
       <div class="row">
         <div>
-          <h1>Follow a player<span>.</span></h1>
-          <p>Tap a helmet. Your video stays on this device.</p>
+          <h1>Break down a play<span>.</span></h1>
+          <p>Pick a player to highlight. Tap a helmet to correct the track.</p>
         </div>
         <div class="sources">
           <label class="load"
@@ -557,95 +558,239 @@
           <button id="end" hidden>End live feed</button>
         </div>
       </div>
-      <div class="bar">
-        <span id="name">SMU vs Louisville • 2025 • Sample film</span
-        ><span id="count"></span>
+      <div class="workspace">
+        <section>
+          <div class="bar">
+            <span id="name">SMU vs Louisville • 2025 • Sample film</span
+            ><span id="count"></span>
+          </div>
+          <video
+            muted
+            playsinline
+            id="movie"
+            preload="auto"
+            crossorigin="anonymous"
+          ></video>
+          <div class="stage">
+            <canvas
+              id="view"
+              width="1152"
+              height="450"
+              tabindex="0"
+              aria-label="Game film. Tap a helmet or use the arrow keys to adjust the current marker."
+            ></canvas>
+          </div>
+          <div class="time">
+            <button id="play" aria-label="Play film" title="Play film"></button>
+            <button
+              id="back"
+              aria-label="Back 1/30 second"
+              title="Back 1/30 second"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M5 5v14M18 5 8 12l10 7z" />
+              </svg>
+            </button>
+            <button
+              id="forward"
+              aria-label="Forward 1/30 second"
+              title="Forward 1/30 second"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M19 5v14M6 5l10 7-10 7z" />
+              </svg>
+            </button>
+            <input
+              id="time"
+              type="range"
+              aria-label="Video position"
+              min="0"
+              max="4.45"
+              step=".001"
+              value="1"
+            />
+            <span id="clock">1.00 s</span>
+            <select id="rate" aria-label="Playback speed">
+              <option value="1">1×</option>
+              <option value="0.5">½×</option>
+              <option value="0.25">¼×</option>
+            </select>
+          </div>
+          <div class="action">
+            <div class="tools">
+              <button id="track" class="primary" disabled>Track live</button>
+              <button id="short" disabled>Track 2s</button>
+              <button id="go" disabled>
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M3 4v6h6M3 10a9 9 0 1 1 1 7" /></svg
+                >Review
+              </button>
+            </div>
+            <div class="tools secondary">
+              <button id="sample">
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                  <path
+                    d="M2 4h20v16H2zM6 4v16M18 4v16M2 9h4m-4 6h4M18 9h4m-4 6h4"
+                  /></svg
+                >Example
+              </button>
+              <button id="clear">
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                  <path
+                    d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7"
+                  /></svg
+                >Clear
+              </button>
+              <button id="download" disabled>
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M3 18v3h18v-3M12 3v13m-5-5 5 5 5-5" /></svg
+                >Save CSV
+              </button>
+            </div>
+          </div>
+          <div id="status" role="status">Preparing example…</div>
+          <section class="scope">
+            <div class="lens">
+              <canvas
+                width="240"
+                height="166"
+                id="lens"
+                aria-label="Enlarged view of selected player"
+              ></canvas>
+            </div>
+            <div class="scopeBody">
+              <div class="scopeTitle">
+                <strong id="focusName"></strong><span id="state"></span>
+              </div>
+              <div class="readouts" id="readouts"></div>
+              <canvas
+                id="history"
+                height="38"
+                width="1200"
+                aria-label="Tracking history. Orange marks estimates. Click to seek in recorded film."
+              ></canvas>
+              <div class="key">
+                <span><i></i>Matched</span><span><i></i>Estimated</span
+                ><button id="gap">Next estimate ↗</button>
+              </div>
+            </div>
+          </section>
+        </section>
+        <aside>
+          <div class="sectionTitle">
+            <h2>Players</h2>
+            <button id="add">＋ Add player</button>
+          </div>
+          <div id="roster"></div>
+          <div class="sectionTitle">
+            <h2>Highlights</h2>
+            <button id="edit">Edit player</button>
+          </div>
+          <div class="settings">
+            <div
+              class="choices"
+              id="styles"
+              aria-label="Marker for selected player"
+            >
+              <button data-style="ring">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /></svg
+                >Ring
+              </button>
+              <button data-style="box">
+                <svg viewBox="0 0 24 24">
+                  <path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5" /></svg
+                >Box
+              </button>
+              <button data-style="arrow">
+                <svg viewBox="0 0 24 24">
+                  <path d="M5 5l7 7 7-7M5 12l7 7 7-7" /></svg
+                >Arrow
+              </button>
+              <button data-style="spot">
+                <svg viewBox="0 0 24 24">
+                  <ellipse cx="12" cy="17" rx="9" ry="4" />
+                  <path d="M10 3L4 16M14 3l6 13" /></svg
+                >Spot
+              </button>
+            </div>
+            <div id="colors" class="choices"></div>
+            <div class="switches">
+              <label><input type="checkbox" id="solo" />Solo</label>
+              <label><input type="checkbox" id="names" checked />Labels</label>
+              <label><input type="checkbox" id="dim" />Dim field</label>
+            </div>
+            <label class="trail"
+              >Route trail<select id="trail">
+                <option value="0">Off</option>
+                <option value="0.6">Last 0.6s</option>
+                <option value="2">Last 2s</option>
+                <option value="all" selected>Full route</option>
+              </select></label
+            >
+          </div>
+        </aside>
       </div>
-      <video
-        muted
-        playsinline
-        id="movie"
-        preload="auto"
-        crossorigin="anonymous"
-      ></video>
-      <div class="stage">
-        <canvas
-          id="view"
-          width="1152"
-          height="450"
-          tabindex="0"
-          aria-label="Game film. Tap a helmet or use the arrow keys to adjust the current marker."
-        ></canvas>
-      </div>
-      <div class="time">
-        <button id="play" aria-label="Play film" title="Play film"></button>
-        <button
-          id="back"
-          aria-label="Back 1/30 second"
-          title="Back 1/30 second"
+      <dialog id="editor">
+        <form id="playerForm">
+          <h2 id="formTitle">Edit player</h2>
+          <label
+            >Player name<input
+              id="playerName"
+              required
+              maxlength="35"
+              autocomplete="off"
+          /></label>
+          <div class="fields">
+            <label
+              >Number<input
+                id="number"
+                inputmode="numeric"
+                maxlength="2"
+                pattern="[0-9]{1,2}" /></label
+            ><label
+              >Position<input
+                id="position"
+                placeholder="WR"
+                maxlength="6" /></label
+            ><label
+              >Team<input id="team" placeholder="SMU" maxlength="12"
+            /></label>
+          </div>
+          <label
+            >Tracking profile<select id="profile">
+              <option value="auto">Standard helmet</option>
+              <option value="small">
+                Distant white helmet, colored jersey
+              </option>
+            </select></label
+          >
+          <p id="formHint">
+            Tap the helmet on the film to set a starting mark.
+          </p>
+          <div class="buttons">
+            <button type="button" id="remove">Remove</button
+            ><button type="button" id="cancel">Cancel</button
+            ><button type="submit" id="save">Save</button>
+          </div>
+        </form>
+      </dialog>
+      <p id="story" hidden>
+        <strong>3rd &amp; 6 · Q4 · 9:42</strong> &nbsp; Kevin Jennings finds
+        Yamir Knight in the far corner for a six-yard touchdown. Near the
+        camera, watch Jabari Mack disappear behind Romello Brinson.
+        <a
+          href="https://smumustangs.com/sports/football/stats/2025/louisville/boxscore/13991"
+          >Play log</a
         >
-          <svg aria-hidden="true" viewBox="0 0 24 24">
-            <path d="M5 5v14M18 5 8 12l10 7z" />
-          </svg>
-        </button>
-        <button
-          id="forward"
-          aria-label="Forward 1/30 second"
-          title="Forward 1/30 second"
+        ·
+        <a href="https://smumustangs.com/sports/football/roster/2025"
+          >SMU roster</a
         >
-          <svg aria-hidden="true" viewBox="0 0 24 24">
-            <path d="M19 5v14M6 5l10 7-10 7z" />
-          </svg>
-        </button>
-        <input
-          id="time"
-          type="range"
-          aria-label="Video position"
-          min="0"
-          max="4.45"
-          step=".001"
-          value="1"
-        />
-        <span id="clock">1.00 s</span>
-        <select id="rate" aria-label="Playback speed">
-          <option value="1">1×</option>
-          <option value="0.5">½×</option>
-          <option value="0.25">¼×</option>
-        </select>
-      </div>
-      <div class="action">
-        <div class="tools">
-          <button id="track" class="primary" disabled>Track live</button>
-          <button id="short" disabled>Track 2s</button>
-          <button id="go" disabled>
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-              <path d="M3 4v6h6M3 10a9 9 0 1 1 1 7" /></svg
-            >Review
-          </button>
-        </div>
-        <div class="tools secondary">
-          <button id="sample">
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-              <path
-                d="M2 4h20v16H2zM6 4v16M18 4v16M2 9h4m-4 6h4M18 9h4m-4 6h4"
-              /></svg
-            >Example
-          </button>
-          <button id="clear">
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-              <path
-                d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7"
-              /></svg
-            >Clear
-          </button>
-          <button id="download" disabled>
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-              <path d="M3 18v3h18v-3M12 3v13m-5-5 5 5 5-5" /></svg
-            >Save CSV
-          </button>
-        </div>
-      </div>
-      <div id="status" role="status">Preparing example…</div>
+        ·
+        <a href="https://gocards.com/sports/football/roster/2025"
+          >Louisville roster</a
+        >
+      </p>
       <details>
         <summary>Live video, privacy and tracking limits</summary>
         <p>
@@ -657,27 +802,35 @@
           protected streams may block sharing.
         </p>
         <p>
-          This is a single-player tracker. A click marks the center of a small
-          color patch. The code compares that patch with nearby pixels at the
-          available video frame rate, uses recent motion to guide the search and
-          adapts the reference as it goes. You can shift the crosshair with the
-          arrow keys. Re-mark a player at any point to replace the rest of that
-          track, then run again.
+          Select a row to edit its marker, color and position. Use the eye to
+          hide a player or Solo to isolate the selection. Tap a helmet to mark
+          or correct the selected player. For a new track, choose Add player
+          first. Corrections replace that player’s later points. Use Clear for
+          just the selected path or Example to reload the original four marks.
+          The sample names come from visible jerseys, the game log and rosters.
+          Other videos start with blank player details.
         </p>
         <p>
-          The line shows motion within the image. Camera pans and zooms move the
-          line too. It cannot measure field yards, read jersey numbers, identify
-          players or infer plays. Crossings, cuts and blurry footage can throw
-          it off. Check the ring against the helmet. A low match warning flags
-          some failures, but a similar-looking helmet can fool it. Use a wide
-          shot where the helmet is clearly visible.
+          The tracker compares the helmet with the starting patch, recent
+          frames, shoulder colors and predicted motion. Dashed marks show
+          estimates during a brief gap. Once the player is visible again the
+          tracker searches for a match and connects the two observations for
+          review. Select Next estimate to check a gap. A long gap needs a new
+          tap. The distant profile is for a small white helmet over a strongly
+          colored jersey.
+        </p>
+        <p>
+          All distances and positions are in the video image. Panning and zoom
+          affect them. Identical uniforms, blur and cuts can still fool the
+          tracker. Verify the labels before using a trace. Video stays on this
+          device.
         </p>
         <p>
           CSV data uses seconds and coordinates in the original video's pixels
           from the top left. Match error measures weighted color differences.
-          Orange indicates a weaker match. It is not a calibrated probability.
-          The NFL diagrams on the other tab come from a separate game and
-          dataset.
+          Estimates have no measured error. Match error is not a calibrated
+          probability. The NFL diagrams on the other tab come from a separate
+          game and dataset.
         </p>
       </details>
     </main>
@@ -691,7 +844,8 @@
       >. No team affiliation.
       <a href="https://github.com/Porspective/read-the-field">Code</a>
     </footer>
-    <script src="tracker.js?v=2"></script>
-    <script src="film.js?v=2"></script>
+    <script src="tracker.js?v=3"></script>
+    <script src="players.js?v=3"></script>
+    <script src="film.js?v=3"></script>
   </body>
 </html>

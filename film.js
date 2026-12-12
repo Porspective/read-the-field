@@ -7,10 +7,7 @@ const raw = document.createElement("canvas"),
   source = raw.getContext("2d", { willReadFrequently: true });
 const note = (s) => ($("status").textContent = s);
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(n, hi));
-let demoMark = false;
-let points = [],
-  model = null,
-  stamp = 0,
+let stamp = 0,
   mode = "idle",
   limit = Infinity;
 let ready = false,
@@ -26,14 +23,26 @@ let origin = null,
 const pixels = () => source.getImageData(0, 0, raw.width, raw.height).data;
 const sample = () => openFilm(null);
 function current() {
-  if (!model && stamp > points.at(-1)?.t) return null;
-  const p = points.findLast((p) => p.t <= stamp + 0.001);
-  return p && stamp - p.t < 0.055 ? p : null;
+  return positionAt(selected);
+}
+function canTrack(a) {
+  const p = positionAt(a);
+  return (
+    p &&
+    (!p.predicted || a.model?.lastSeen === p.t) &&
+    (!a.lost || p.t >= stamp - 0.001)
+  );
+}
+function count() {
+  return players.reduce((sum, a) => sum + a.points.length, 0);
 }
 function atFinish() {
   return v.ended || stamp >= v.duration - 0.003;
 }
 function controls() {
+  const total = count(),
+    has = players.some(canTrack),
+    paths = players.some((a) => a.points.length > 1);
   const live = !!stream || endedFeed,
     playing = mode !== "idle",
     tracking = mode === "track",
@@ -49,85 +58,42 @@ function controls() {
     ? live
       ? "Stop tracking"
       : "Pause tracking"
-    : atEnd && points.length
+    : atEnd && total
       ? "Track again"
       : "Track live";
   $("track").disabled =
-    !active ||
-    (!tracking && (live || (!current() && !(atEnd && points.length))));
-  $("short").disabled = !active || !current() || playing || atEnd;
+    !active || (!tracking && (live || (!has && !(atEnd && total))));
+  $("short").disabled = !active || !has || playing || atEnd;
   $("track").classList.toggle("playing", tracking);
   $("play").classList.toggle("playing", playing);
-  $("count").textContent = tracking
-    ? "Tracking • " + points.length + " pts"
-    : mode === "review"
-      ? "Review"
-      : stream
-        ? "Live"
-        : points.length > 1
-          ? points.length + " points"
-          : points.length
-            ? "Marked"
-            : "";
+  $("count").textContent =
+    total && !paths
+      ? total + (total === 1 ? " mark" : " marks")
+      : tracking
+        ? "Tracking · " + players.filter((a) => a.model).length + " active"
+        : mode === "review"
+          ? "Review"
+          : stream
+            ? "Live"
+            : total
+              ? total + " points"
+              : "";
+  $("add").disabled = !active || players.length >= 6;
+  $("edit").disabled = !active;
   $("play").title = playing ? "Pause" : atEnd ? "Replay film" : "Play film";
   $("play").setAttribute("aria-label", $("play").title);
   for (const id of ["back", "forward", "time", "play", "rate"])
     $(id).disabled = !active;
-  $("go").disabled = !active || points.length < 2;
-  $("download").disabled = points.length < 2;
+  $("go").disabled = !active || !paths;
+  $("download").disabled = !paths;
   $("clear").hidden = endedFeed;
-  $("clear").disabled = !points.length;
+  $("clear").disabled = !selected.points.length;
   $("name").classList.toggle("onair", !!stream);
 }
 function draw() {
   ctx.drawImage(raw, 0, 0);
-  const last = current();
-  if (last) {
-    const end = points.lastIndexOf(last);
-    ctx.beginPath();
-    for (let i = Math.max(0, end - 150); i <= end; i++) {
-      const p = points[i];
-      if (p.manual || i === end - 150) ctx.moveTo(p.x, p.y);
-      else ctx.lineTo(p.x, p.y);
-    }
-    ctx.strokeStyle = "#08171a";
-    ctx.lineWidth = 5;
-    ctx.stroke();
-    ctx.strokeStyle = "#daff59";
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
-    ctx.beginPath();
-    const factor = clamp(view.width / Math.max(1, view.clientWidth), 1, 2.2);
-    const radius = 16 + 6 * (factor - 1);
-    ctx.arc(last.x, last.y, radius, 0, Math.PI * 2);
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = "#08171a";
-    ctx.stroke();
-    ctx.strokeStyle = last.error > 35 ? "#ff936e" : "#daff59";
-    ctx.lineWidth = 2 + factor;
-    ctx.stroke();
-    if (demoMark && mode === "idle" && points.length === 1 && last.manual) {
-      ctx.save();
-      ctx.translate(last.x, last.y - radius);
-      ctx.scale(factor, factor);
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(0, -19);
-      ctx.lineTo(18, -37);
-      ctx.lineTo(34, -37);
-      ctx.strokeStyle = "#08171a";
-      ctx.lineWidth = 4;
-      ctx.stroke();
-      ctx.strokeStyle = ctx.fillStyle = "#daff59";
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.fillRect(33, -50, 91, 26);
-      ctx.fillStyle = "#08171a";
-      ctx.font = "bold 14px monospace";
-      ctx.fillText("RECEIVER", 45, -32);
-      ctx.restore();
-    }
-  }
+  highlight();
+  inspectTrack();
   if (!stream && !endedFeed) $("time").value = stamp;
   $("clock").textContent = (stream ? "LIVE • " : "") + stamp.toFixed(2) + " s";
   controls();
@@ -136,28 +102,17 @@ function capture(t) {
   stamp = t;
   source.drawImage(v, 0, 0, raw.width, raw.height);
 }
-function anchor(p) {
-  model = new FeatureTrack(pixels(), raw.width, raw.height, p.x, p.y, p.t);
-}
-function mark(x, y, example = false) {
-  demoMark = example;
-  const p = {
-    x: clamp(Math.round(x), 10, raw.width - 11),
-    y: clamp(Math.round(y), 10, raw.height - 11),
-    t: stamp,
-    error: 0,
-    manual: true,
-  };
-  points = points.filter((q) => q.t < stamp - 0.001);
-  points.push(p);
-  anchor(p);
+function mark(x, y) {
+  markHelmet(selected, x, y, pixels());
   if (stream || mode !== "idle") {
-    if (mode !== "track") limit = Infinity;
+    if (mode !== "track") {
+      for (const a of players) if (a !== selected) a.model = null;
+      limit = Infinity;
+    }
     mode = "track";
-    note("Tracking live. Tap the player again to correct the ring.");
-  } else
-    note("Helmet marked. Choose Track live or adjust with the arrow keys.");
-  draw();
+    note("Tracking " + selected.name + ". Tap again to correct.");
+  } else note(selected.name + " marked. Track live to continue.");
+  refresh();
 }
 function pause(message) {
   mode = "idle";
@@ -191,6 +146,7 @@ function endFeed(message) {
   source.clearRect(0, 0, raw.width, raw.height);
   ctx.clearRect(0, 0, view.width, view.height);
   $("clock").textContent = stamp.toFixed(2) + " s";
+  inspectTrack();
   $("name").title = $("name").textContent = "Live feed ended";
   note(
     message || "Feed ended. Save your points before opening another source.",
@@ -200,14 +156,13 @@ function endFeed(message) {
 function resetSource(name) {
   release();
   endedFeed = false;
-  points = [];
-  model = null;
   origin = null;
   stamp = 0;
   $("name").title = $("name").textContent = name;
   $("clock").textContent = "0.00 s";
   view.width = 1152;
   view.height = 450;
+  startPlayers();
   note("Preparing video…");
   controls();
 }
@@ -248,9 +203,11 @@ async function move(t) {
     capture(v.currentTime);
     draw();
     note(
-      current()
-        ? "Resume tracking or tap the player to correct the ring."
-        : "Tap the player to start a new track here.",
+      current()?.predicted
+        ? "Estimated position. Tap the visible helmet to correct it, or use Review to see the recovery."
+        : current()
+          ? "Resume tracking or tap the player to correct the ring."
+          : "Tap the player to start a new track here.",
     );
     return true;
   } catch {
@@ -285,7 +242,7 @@ async function openFilm(file) {
       $("time").max = Math.max(0, v.duration - 0.002);
       if (!file) {
         try {
-          await seek(1);
+          await seek(1.5);
         } catch {
           if (id === session)
             note("Could not load the example. Try a local clip.");
@@ -299,15 +256,19 @@ async function openFilm(file) {
         note("Tap a helmet or play the clip to find a starting point.");
         draw();
       } else {
-        mark(682, 215, true);
+        startPlayers(true);
         note(
-          "Choose Track live to follow the receiver through the catch, or tap a different helmet.",
+          "Track all four players, or select a name and turn on Solo to study one route.",
         );
       }
     };
     v.onended = () => {
       if (id === session && mode !== "idle")
-        pause("Film ended. Review your track or play again.");
+        pause(
+          players.some((a) => a.lost)
+            ? "Film ended. Check the players marked Lost and re-mark them where they dropped out."
+            : "Film ended. Review the tracks or play again.",
+        );
     };
     v.src = url;
     v.load();
@@ -401,16 +362,31 @@ function loop(n) {
     if (t > stamp + 0.001) {
       capture(t);
       if (mode === "track") {
-        const p = model.step(pixels(), t);
-        if (p?.lost) {
-          model = null;
-          pause("Lost the match. Tap the player again to resume.");
-        } else if (p) {
-          points.push(p);
-          if (t >= limit - 0.001)
-            pause("Segment complete. Check the ring, then continue tracking.");
+        const img = pixels();
+        // Process the unobscured bright helmets before looking for dark helmets
+        // that might be behind them. All players read the same raw video frame.
+        const peers = [];
+        const active = players
+          .filter((a) => a.model)
+          .sort(
+            (a, b) =>
+              Number(a.model.identity.dark) - Number(b.model.identity.dark),
+          );
+        for (const a of active) {
+          const p = a.model.step(img, t, peers);
+          if (p?.lost) {
+            a.model = null;
+            a.lost = true;
+          } else if (p) {
+            record(a, p);
+            if (!p.predicted) peers.push(a.model);
+          }
         }
-      } else if (mode === "review" && t >= points.at(-1).t - 0.001)
+        if (!players.some((a) => a.model))
+          pause("Lost the match. Tap a helmet to mark it again.");
+        else if (t >= limit - 0.001)
+          pause("Segment complete. Check the marks before continuing.");
+      } else if (mode === "review" && t >= limit - 0.001)
         pause("Review finished.");
       draw();
     }
@@ -422,23 +398,37 @@ function loop(n) {
 async function run(action, seconds = Infinity) {
   if (!ready || stream || v.seeking) return;
   if (action === "review" || (atFinish() && action === "track")) {
-    if (!points.length || !(await move(points[0].t))) return;
+    const starts = players
+      .filter((a) => a.points.length)
+      .map((a) => a.points[0].t);
+    if (!starts.length || !(await move(Math.min(...starts)))) return;
   } else if (atFinish() && !(await move(0))) return;
   if (action === "track") {
-    demoMark = false;
-    const p = current();
-    if (!p) return;
-    points.length = points.lastIndexOf(p) + 1;
-    if (!model || model.lastSeen !== p.t || model.x !== p.x || model.y !== p.y)
-      anchor(p);
+    if (!players.some(canTrack)) return;
+    const img = pixels();
+    for (const a of players) {
+      if (!canTrack(a)) {
+        a.model = null;
+        continue;
+      }
+      const p = positionAt(a);
+      a.points.length = a.points.lastIndexOf(p) + 1;
+      if (
+        !a.model ||
+        a.model.lastSeen !== p.t ||
+        (!p.predicted && (a.model.x !== p.x || a.model.y !== p.y))
+      )
+        anchor(a, p, img);
+    }
     limit = stamp + seconds;
-  }
+  } else if (action === "review")
+    limit = Math.max(...players.map((a) => a.points.at(-1)?.t ?? 0));
   mode = action;
   const n = ++cycle;
   v.playbackRate = +$("rate").value;
   note(
     action === "track"
-      ? "Tracking live. Tap to correct the ring if it slips."
+      ? "Tracking live. Dashed orange marks are estimates. Select a player and tap to correct."
       : action === "review"
         ? "Reviewing saved positions. Tap the player to restart here."
         : "Playing film. Tap a helmet to track it.",
@@ -486,9 +476,12 @@ $("rate").onchange = () => {
 $("back").onclick = () => move(stamp - 1 / 30);
 $("forward").onclick = () => move(stamp + 1 / 30);
 $("clear").onclick = () => {
-  pause("Marks cleared. Tap a player to start again.");
-  points = [];
-  model = null;
+  if (!stream) pause();
+  selected.points = [];
+  selected.model = null;
+  selected.lost = false;
+  if (!players.some((a) => a.model)) pause();
+  note("Cleared " + selected.name + ". Tap a helmet to re-mark this player.");
   draw();
 };
 $("play").onclick = () =>
@@ -506,18 +499,33 @@ $("track").onclick = () =>
 $("short").onclick = () => run("track", 2);
 $("go").onclick = () => run("review");
 $("download").onclick = () => {
+  const safe = (s) =>
+    '"' + (/^[=+@-]/.test(s) ? "'" : "") + s.replaceAll('"', '""') + '"';
   const rows = [
-    "seconds,x_px,y_px,match_error,source",
-    ...points.map((p) =>
-      [
-        p.t.toFixed(4),
-        ((p.x * width) / raw.width).toFixed(1),
-        ((p.y * height) / raw.height).toFixed(1),
-        p.error.toFixed(2),
-        p.manual ? "manual" : "tracked",
-      ].join(","),
-    ),
+    "seconds,x_px,y_px,match_error,source,player,number,position,team",
   ];
+  for (const entry of players) {
+    for (const p of entry.points) {
+      rows.push(
+        [
+          p.t.toFixed(4),
+          ((p.x * width) / raw.width).toFixed(1),
+          ((p.y * height) / raw.height).toFixed(1),
+          p.error?.toFixed(2) ?? "",
+          p.manual
+            ? "manual"
+            : p.interpolated
+              ? "interpolated"
+              : p.predicted
+                ? "predicted"
+                : p.recovered
+                  ? "reacquired"
+                  : "tracked",
+          ...[entry.name, entry.number, entry.position, entry.team].map(safe),
+        ].join(","),
+      );
+    }
+  }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(
     new Blob([rows.join("\n")], { type: "text/csv" }),
@@ -534,4 +542,5 @@ window.addEventListener("pagehide", () => {
   if (stream) endFeed();
   else if (ready) pause("Paused.");
 });
+setupPanel();
 sample();

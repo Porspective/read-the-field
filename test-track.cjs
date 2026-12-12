@@ -32,7 +32,73 @@ const w = 1152,
 let pos = 0,
   i = 0;
 const runs = [1, 2, 3].map((stride) => ({ stride, worst: 0, checks: 0 }));
+// Each run starts with only four clicks. No later labels enter the tracker.
+// Compare a continuous pass with a pass missing frames around the collision.
+const crossings = [[], [46, 50, 57, 59, 63, 66, 69, 80, 99]].map((skip) => ({
+  skip,
+  gaps: 0,
+  recovered: false,
+}));
+function testCrossing(run) {
+  if (i < 45 || run.skip.includes(i)) return;
+  if (i === 45) {
+    run.tracks = [
+      [642, 228],
+      [619, 227],
+      [573, 151, true],
+      [791, 168],
+    ].map(([x, y, distant]) => new Track(frame, w, h, x, y, 1.5, distant));
+    return;
+  }
+  const visible = [];
+  const matches = run.tracks.map((m) => {
+    const p = m.step(frame, Math.round((i / 30) * 1000) / 1000, visible);
+    assert(p && !p.lost, "Unresolved overlap at " + i);
+    if (!p.predicted) visible.push(m);
+    else assert.equal(p.error, null);
+    return p;
+  });
+  const defense = matches[1];
+  if (i >= 55 && i <= 67 && defense.predicted) run.gaps++;
+  if (i >= 65 && i <= 75 && defense.recovered) run.recovered = true;
+  const checks = {
+    80: [
+      [466, 245],
+      [485, 244],
+      [415, 165],
+      [870, 182],
+    ],
+    90: [
+      [409, 252],
+      [429, 254],
+      [397, 166],
+      [878, 187],
+    ],
+    120: [
+      [355, 268],
+      [380, 278],
+      [427, 193],
+      [1015, 222],
+    ],
+    134: [
+      [416, 280],
+      [431, 285],
+      [470, 214],
+      [1122, 249],
+    ],
+  };
+  if (checks[i])
+    checks[i].forEach(([x, y], idx) => {
+      const p = matches[idx];
+      assert(
+        Math.hypot(p.x - x, p.y - y) < 13,
+        "Player " + idx + " drift at frame " + i + " to " + [p.x, p.y],
+      );
+    });
+}
 function check() {
+  for (const run of crossings) testCrossing(run);
+
   if (i < 30) return;
   for (const run of runs) {
     if (i === 30) {
@@ -83,6 +149,17 @@ ff.on("close", (code) => {
   assert.equal(code, 0);
   assert.equal(pos, 0);
   assert.equal(i, 135);
+  for (const run of crossings) {
+    assert(
+      run.gaps > 2 && run.recovered,
+      "Expected estimates followed by a measured match",
+    );
+    console.log(
+      "4 tracks, " +
+        run.skip.length +
+        " frames skipped, defender reacquired after overlap.",
+    );
+  }
   for (const { stride, checks, worst, model } of runs) {
     assert.equal(checks, Math.floor(20 / stride));
     assert.equal(model.step(frame, model.time), null);
