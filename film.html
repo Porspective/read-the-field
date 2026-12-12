@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      property="og:title"
+      content="Track a player in real football film | Read the Field"
+    />
+    <title>Game film | Read the Field</title>
+    <meta
+      name="description"
+      content="Pick a player in a real football clip and track their movement in your browser. Bring your own film or try a college touchdown."
+    />
+    <meta
+      property="og:image"
+      content="https://porspective.github.io/read-the-field/film-cover.jpg"
+    />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0 auto;
+        background: #08171a;
+        color: #f8f6e7;
+        max-width: 1250px;
+        padding: 0 4%;
+        font:
+          16px/1.4 -apple-system,
+          BlinkMacSystemFont,
+          Arial,
+          sans-serif;
+      }
+      a {
+        color: #82e9ed;
+      }
+      header,
+      nav,
+      .row,
+      .tools,
+      .time {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      header,
+      .row {
+        justify-content: space-between;
+      }
+      header {
+        border-bottom: 1px solid #365051;
+        padding: 20px 0;
+      }
+      header b {
+        font-size: 22px;
+        letter-spacing: -1px;
+      }
+      header b:before {
+        content: "///";
+        color: #daff59;
+        letter-spacing: 0;
+        padding-right: 10px;
+        font-style: italic;
+        font-weight: 900;
+      }
+      nav a {
+        color: #fff;
+        text-decoration: none;
+        font-size: 14px;
+        padding: 6px 10px;
+      }
+      nav a[aria-current] {
+        background: #153d38;
+        color: #daff59;
+        border-radius: 5px;
+      }
+      h1 {
+        font-size: clamp(34px, 4.8vw, 62px);
+        margin: 0;
+        line-height: 1.06;
+        letter-spacing: -0.06em;
+      }
+      p {
+        color: #bbceca;
+        margin: 10px 0 18px;
+      }
+      main > .row {
+        margin-top: 24px;
+      }
+      button,
+      .load,
+      select {
+        border: 1px solid #476362;
+        padding: 11px 14px;
+        font: 600 15px/1.3 inherit;
+        font-size: 15px;
+        font-weight: 600;
+        border-radius: 7px;
+        background: #102729;
+        color: #fff;
+        cursor: pointer;
+      }
+      button:disabled {
+        cursor: default;
+        opacity: 0.45;
+      }
+      button:hover:enabled,
+      .load:hover {
+        border-color: #daff59;
+      }
+      .primary {
+        color: #08171a;
+        background: #daff59;
+      }
+      input {
+        accent-color: #daff59;
+      }
+      button:focus-visible,
+      .load:focus-within,
+      select:focus-visible,
+      canvas:focus-visible {
+        outline: 3px solid #82e9ed;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: auto;
+        cursor: crosshair;
+        background: #112e2b;
+        max-height: 65vh;
+        object-fit: contain;
+        max-height: none;
+        border-radius: 8px;
+      }
+      #file,
+      video {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .time {
+        margin: 10px 0;
+        gap: 6px;
+      }
+      .time input {
+        flex: 1;
+        min-width: 90px;
+      }
+      .time button {
+        padding: 7px 13px;
+      }
+      .time span,
+      small,
+      .eyebrow {
+        font:
+          600 12px/1.5 Menlo,
+          Consolas,
+          monospace;
+        letter-spacing: 0.4px;
+      }
+      .eyebrow {
+        color: #daff59;
+        text-transform: uppercase;
+        margin: 14px 0 6px;
+      }
+      .tools {
+        margin-top: 14px;
+      }
+      #status {
+        font-size: 15px;
+        padding: 10px 14px;
+        background: #143130;
+        border-left: 3px solid #daff59;
+        color: #fff;
+        margin: 14px 0;
+      }
+      footer {
+        border-top: 1px solid #35484c;
+        margin: 20px 0;
+        padding: 17px 0 40px;
+        color: #a2b6b4;
+        font-size: 13px;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      details {
+        margin: 16px 0;
+      }
+      details p {
+        max-width: 85ch;
+        font-size: 15px;
+      }
+      @media (max-width: 700px) {
+        header {
+          padding: 12px 0;
+        }
+        header b {
+          font-size: 18px;
+        }
+        nav a {
+          font-size: 12px;
+          padding: 4px 6px;
+        }
+        nav {
+          gap: 2px;
+        }
+        button,
+        .load,
+        select {
+          font-size: 13px;
+          padding: 10px;
+        }
+        .tools {
+          gap: 6px;
+        }
+        .time span {
+          font-size: 11px;
+        }
+        p {
+          font-size: 14px;
+        }
+        #status {
+          font-size: 13px;
+        }
+        main > .row {
+          margin-top: 15px;
+        }
+        .time button {
+          padding: 5px 8px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <b>Read the Field</b>
+      <nav>
+        <a href="./">NFL data</a
+        ><a aria-current="page" href="film.html">Game film</a>
+      </nav>
+    </header>
+    <main>
+      <div class="row">
+        <h1>Follow a player.</h1>
+        <div class="tools">
+          <label class="load"
+            >Open your film<input
+              id="file"
+              type="file"
+              accept="video/*" /></label
+          ><button id="sample">Load example</button>
+        </div>
+      </div>
+      <p>
+        Pause on a play and tap a helmet. The tracker follows that patch of
+        pixels through the next two seconds. Your video stays on this device.
+      </p>
+      <div id="name" class="eyebrow">
+        SMU vs Louisville • 2025 • Sample film
+      </div>
+      <video
+        muted
+        playsinline
+        id="movie"
+        preload="auto"
+        crossorigin="anonymous"
+      ></video>
+      <canvas
+        id="view"
+        width="1152"
+        height="450"
+        tabindex="0"
+        aria-label="Game film. Tap a helmet or use the arrow keys to adjust the current marker."
+      ></canvas>
+      <div class="time">
+        <button id="back" aria-label="Back 1/30 second">−</button
+        ><input
+          id="time"
+          type="range"
+          aria-label="Video position"
+          min="0"
+          max="4.45"
+          step=".001"
+          value="1"
+        /><button id="forward" aria-label="Forward 1/30 second">+</button
+        ><span id="clock">1.00 s</span>
+      </div>
+      <div class="tools">
+        <button id="track" class="primary" disabled>Track 2 seconds</button
+        ><button id="play">Play film</button
+        ><button id="go" disabled>Review track</button
+        ><button id="download" disabled>Save CSV</button
+        ><button id="clear">Reset marks</button>
+      </div>
+      <div id="status" role="status">Preparing example…</div>
+      <details>
+        <summary>What the tracker measures</summary>
+        <p>
+          This is a single-player tracker. A click marks the center of a small
+          color patch. The code compares that patch with nearby pixels at
+          roughly 30 samples per second, uses recent motion to guide the search
+          and adapts the reference as it goes. You can shift the crosshair with
+          the arrow keys. Re-mark a player at any point to replace the rest of
+          that track, then run again.
+        </p>
+        <p>
+          The line shows motion within the image. Camera pans and zooms move the
+          line too. It cannot measure field yards, read jersey numbers, identify
+          players or infer plays. Crossings, cuts and blurry footage can throw
+          it off. Check the ring against the helmet. A low match warning flags
+          some failures, but a similar-looking helmet can fool it. Use a wide
+          shot where the helmet is clearly visible.
+        </p>
+        <p>
+          CSV data uses seconds and coordinates in the original video's pixels
+          from the top left. Match error measures color differences and the
+          motion penalty. It is not a calibrated probability. The NFL diagrams
+          on the other tab come from a separate game and dataset.
+        </p>
+      </details>
+    </main>
+    <footer>
+      Porter Robertson • Sample from
+      <a
+        href="https://commons.wikimedia.org/wiki/File:Southern_Methodist_University_vs._Louisville_2025_touchdown_pass.webm"
+        >OutlawRun, SMU vs. Louisville touchdown pass</a
+      >. Cropped, trimmed, muted and re-encoded under
+      <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a
+      >. No team affiliation.
+      <a href="https://github.com/Porspective/read-the-field">Code</a>
+    </footer>
+    <script src="film.js"></script>
+  </body>
+</html>

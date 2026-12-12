@@ -38,3 +38,19 @@ python3 analyze.py
 Use analyze.py for the data logic and layout.html for the interface. The build checks the counts above, verifies five candidates per play and checks that a full second of pre-release tracking exists. For this game the diagram flips direction by team and quarter so the offense faces right. Distances are computed before drawing or rounding. The raw feeds are excluded from this repository.
 
 An independent portfolio project by Porter Robertson, built with AI assistance. No NFL affiliation.
+
+## Follow a player in real game film
+
+[Open the film tracker](https://porspective.github.io/read-the-field/film.html). The video tab is a separate experiment using a college play. It does not supply the NFL statistics above.
+
+1. Use the marked starting position in the example, or open a local clip and tap a helmet. The file stays in the browser.
+2. Track two seconds. The script samples video locally, predicts a nearby search center from recent velocity, and compares small RGB patches. It blends the original reference and an adaptive patch to help with appearance changes.
+3. Review in slow motion. If the ring slips, pause, click the correct position and continue. Download the points as a CSV. The first and corrected points are marked manual.
+
+Tested on the provided sample from 1.0 to 3.0 seconds in Chromium. The example supplies only the initial point. The following positions are computed on demand. An orange marker indicates a weaker match. This follows one selected image feature in screen coordinates. Similar helmets, occlusion, cuts, scrolling and zoom can cause errors. It does not infer identity, route type, yards, assignments or an entire playbook.
+
+Serve this folder over HTTP for film mode, for example with Python's http.server module on a loopback address. Choose a browser with support for the video's codec.
+
+### Film credit
+
+[Southern Methodist University vs. Louisville 2025 touchdown pass](https://commons.wikimedia.org/wiki/File:Southern_Methodist_University_vs._Louisville_2025_touchdown_pass.webm) by OutlawRun, via Wikimedia Commons. The cropped, muted, trimmed and re-encoded video sample and its annotated preview are available under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The creator has no affiliation with this project.
