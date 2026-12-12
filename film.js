@@ -5,119 +5,90 @@ const $ = (id) => document.getElementById(id),
   ctx = view.getContext("2d");
 const raw = document.createElement("canvas"),
   source = raw.getContext("2d", { willReadFrequently: true });
-let points = [],
-  isSample = true,
-  url = null,
-  busy = false,
-  token = 0,
-  ready = false;
-const clamp = (n, lo, hi) => Math.max(lo, Math.min(n, hi));
 const note = (s) => ($("status").textContent = s);
-function stop() {
-  token++;
-  v.pause();
-  busy = false;
-  $("track").textContent = "Track 2 seconds";
-  $("play").textContent = "Play film";
-}
-function reset() {
-  if (!ready) return;
-  points = [];
-  note("Tap a helmet on the paused frame to choose a player.");
-  draw();
-}
-async function openFilm(file) {
-  stop();
-  ready = false;
-  points = [];
-  if (url) URL.revokeObjectURL(url);
-  url = null;
-  isSample = !file;
-  const session = token;
-  $("track").disabled = $("go").disabled = $("download").disabled = true;
-  $("name").textContent = file
-    ? file.name
-    : "SMU vs Louisville • 2025 • Sample film";
-  note("Loading video…");
-  try {
-    const clip =
-      file ||
-      (await fetch("sample.webm").then((r) => {
-        if (!r.ok) throw Error("sample missing");
-        return r.blob();
-      }));
-    if (token !== session) return;
-    url = URL.createObjectURL(clip);
-    v.src = url;
-    v.load();
-  } catch {
-    note("Sample unavailable. Open a local video to continue.");
-  }
-}
-v.onerror = () => {
-  ready = false;
-  note("Couldn’t decode this film. Try an MP4 or WebM your browser supports.");
-};
-v.onloadedmetadata = () => {
-  if (!Number.isFinite(v.duration) || !v.videoWidth || v.duration <= 0) {
-    note("Choose a video file with a known duration.");
-    return;
-  }
-  const scale = Math.min(1, 1152 / v.videoWidth, 850 / v.videoHeight);
-  raw.width = view.width = Math.round(v.videoWidth * scale);
-  raw.height = view.height = Math.round(v.videoHeight * scale);
-  $("time").max = Math.max(0, v.duration - 0.002);
-};
-v.onloadeddata = async () => {
-  if (ready || !Number.isFinite(v.duration)) return;
-  ready = true;
-  const session = token;
-  if (isSample) {
-    await seek(1);
-    if (token !== session) return;
-    mark(682, 215);
-    note(
-      "The near receiver’s helmet is marked. Run the tracker, or tap a different helmet.",
-    );
-  } else {
-    reset();
-  }
-  draw();
-};
-function seek(t) {
-  t = clamp(t, 0, Number($("time").max));
-  if (Math.abs(t - v.currentTime) < 0.0002 && !v.seeking)
-    return Promise.resolve();
-  return new Promise((resolve, reject) => {
-    const done = () => {
-      clearTimeout(timer);
-      v.removeEventListener("seeked", done);
-      resolve();
-    };
-    const timer = setTimeout(() => {
-      v.removeEventListener("seeked", done);
-      reject(Error("Video seek timed out"));
-    }, 7000);
-    v.addEventListener("seeked", done);
-    v.currentTime = t;
-  });
-}
-function photo() {
-  source.drawImage(v, 0, 0, raw.width, raw.height);
-  return source.getImageData(0, 0, raw.width, raw.height).data;
-}
+const clamp = (n, lo, hi) => Math.max(lo, Math.min(n, hi));
+let demoMark = false;
+let points = [],
+  model = null,
+  stamp = 0,
+  mode = "idle",
+  limit = Infinity;
+let ready = false,
+  stream = null,
+  endedFeed = false,
+  url = null,
+  session = 0,
+  request = 0,
+  cycle = 0;
+let origin = null,
+  width = 0,
+  height = 0;
+const pixels = () => source.getImageData(0, 0, raw.width, raw.height).data;
+const sample = () => openFilm(null);
 function current() {
-  return points.findLast((p) => p.t <= v.currentTime + 0.015);
+  if (!model && stamp > points.at(-1)?.t) return null;
+  const p = points.findLast((p) => p.t <= stamp + 0.001);
+  return p && stamp - p.t < 0.055 ? p : null;
+}
+function atFinish() {
+  return v.ended || stamp >= v.duration - 0.003;
+}
+function controls() {
+  const live = !!stream || endedFeed,
+    playing = mode !== "idle",
+    tracking = mode === "track",
+    active = ready && !endedFeed;
+  const atEnd = !live && atFinish();
+  for (const id of ["back", "time", "forward", "play", "rate", "short", "go"])
+    $(id).hidden = live;
+  $("camera").hidden = !navigator.mediaDevices?.getUserMedia || !!stream;
+  $("screen").hidden = !navigator.mediaDevices?.getDisplayMedia || !!stream;
+  $("end").hidden = !stream;
+  $("track").hidden = endedFeed || (live && !tracking);
+  $("track").textContent = tracking
+    ? live
+      ? "Stop tracking"
+      : "Pause tracking"
+    : atEnd && points.length
+      ? "Track again"
+      : "Track live";
+  $("track").disabled =
+    !active ||
+    (!tracking && (live || (!current() && !(atEnd && points.length))));
+  $("short").disabled = !active || !current() || playing || atEnd;
+  $("track").classList.toggle("playing", tracking);
+  $("play").classList.toggle("playing", playing);
+  $("count").textContent = tracking
+    ? "Tracking • " + points.length + " pts"
+    : mode === "review"
+      ? "Review"
+      : stream
+        ? "Live"
+        : points.length > 1
+          ? points.length + " points"
+          : points.length
+            ? "Marked"
+            : "";
+  $("play").title = playing ? "Pause" : atEnd ? "Replay film" : "Play film";
+  $("play").setAttribute("aria-label", $("play").title);
+  for (const id of ["back", "forward", "time", "play", "rate"])
+    $(id).disabled = !active;
+  $("go").disabled = !active || points.length < 2;
+  $("download").disabled = points.length < 2;
+  $("clear").hidden = endedFeed;
+  $("clear").disabled = !points.length;
+  $("name").classList.toggle("onair", !!stream);
 }
 function draw() {
-  if (!ready || v.readyState < 2) return;
-  ctx.drawImage(v, 0, 0, view.width, view.height);
+  ctx.drawImage(raw, 0, 0);
   const last = current();
-  if (last && Math.abs(v.currentTime - last.t) < 0.065) {
+  if (last) {
+    const end = points.lastIndexOf(last);
     ctx.beginPath();
-    for (const p of points) {
-      if (p.t > last.t) break;
-      ctx.lineTo(p.x, p.y);
+    for (let i = Math.max(0, end - 150); i <= end; i++) {
+      const p = points[i];
+      if (p.manual || i === end - 150) ctx.moveTo(p.x, p.y);
+      else ctx.lineTo(p.x, p.y);
     }
     ctx.strokeStyle = "#08171a";
     ctx.lineWidth = 5;
@@ -126,169 +97,363 @@ function draw() {
     ctx.lineWidth = 2.5;
     ctx.stroke();
     ctx.beginPath();
-    ctx.arc(last.x, last.y, 16, 0, Math.PI * 2);
+    const factor = clamp(view.width / Math.max(1, view.clientWidth), 1, 2.2);
+    const radius = 16 + 6 * (factor - 1);
+    ctx.arc(last.x, last.y, radius, 0, Math.PI * 2);
     ctx.lineWidth = 5;
     ctx.strokeStyle = "#08171a";
     ctx.stroke();
     ctx.strokeStyle = last.error > 35 ? "#ff936e" : "#daff59";
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 2 + factor;
     ctx.stroke();
+    if (demoMark && mode === "idle" && points.length === 1 && last.manual) {
+      ctx.save();
+      ctx.translate(last.x, last.y - radius);
+      ctx.scale(factor, factor);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, -19);
+      ctx.lineTo(18, -37);
+      ctx.lineTo(34, -37);
+      ctx.strokeStyle = "#08171a";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.strokeStyle = ctx.fillStyle = "#daff59";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillRect(33, -50, 91, 26);
+      ctx.fillStyle = "#08171a";
+      ctx.font = "bold 14px monospace";
+      ctx.fillText("RECEIVER", 45, -32);
+      ctx.restore();
+    }
   }
-  $("time").value = v.currentTime;
-  $("clock").textContent = v.currentTime.toFixed(2) + " s";
-  $("track").disabled =
-    !busy &&
-    (!last ||
-      Math.abs(v.currentTime - last.t) > 0.065 ||
-      v.currentTime >= v.duration - 0.034);
-  $("go").disabled = $("download").disabled = points.length < 2 || busy;
+  if (!stream && !endedFeed) $("time").value = stamp;
+  $("clock").textContent = (stream ? "LIVE • " : "") + stamp.toFixed(2) + " s";
+  controls();
 }
-function mark(x, y) {
-  points = points.filter((p) => p.t < v.currentTime - 0.016);
-  points.push({
-    x: clamp(Math.round(x), 0, raw.width - 1),
-    y: clamp(Math.round(y), 0, raw.height - 1),
-    t: v.currentTime,
+function capture(t) {
+  stamp = t;
+  source.drawImage(v, 0, 0, raw.width, raw.height);
+}
+function anchor(p) {
+  model = new FeatureTrack(pixels(), raw.width, raw.height, p.x, p.y, p.t);
+}
+function mark(x, y, example = false) {
+  demoMark = example;
+  const p = {
+    x: clamp(Math.round(x), 10, raw.width - 11),
+    y: clamp(Math.round(y), 10, raw.height - 11),
+    t: stamp,
     error: 0,
     manual: true,
-  });
-  note("Helmet marked. Track forward or use arrow keys to adjust.");
+  };
+  points = points.filter((q) => q.t < stamp - 0.001);
+  points.push(p);
+  anchor(p);
+  if (stream || mode !== "idle") {
+    if (mode !== "track") limit = Infinity;
+    mode = "track";
+    note("Tracking live. Tap the player again to correct the ring.");
+  } else
+    note("Helmet marked. Choose Track live or adjust with the arrow keys.");
   draw();
 }
-function patch(img, x, y) {
-  const a = [];
-  for (let j = -8; j <= 8; j += 2)
-    for (let i = -8; i <= 8; i += 2) {
-      const n =
-        (clamp(y + j, 0, raw.height - 1) * raw.width +
-          clamp(x + i, 0, raw.width - 1)) *
-        4;
-      a.push(img[n], img[n + 1], img[n + 2]);
-    }
-  return a;
-}
-// No positions beyond the first click are supplied. Match pixels around the previous detection.
-function locate(img, ref, seed, x, y, vx, vy) {
-  const radius = 12,
-    px = Math.round(x + vx),
-    py = Math.round(y + vy);
-  let best = { x, y, error: Infinity };
-  for (let b = py - radius; b <= py + radius; b++)
-    for (let a = px - radius; a <= px + radius; a++) {
-      if (a < 8 || b < 8 || a >= raw.width - 8 || b >= raw.height - 8) continue;
-      let cost = 0,
-        k = 0;
-      for (let j = -8; j <= 8; j += 2)
-        for (let i = -8; i <= 8; i += 2) {
-          let n = ((b + j) * raw.width + a + i) * 4;
-          for (let c = 0; c < 3; c++, k++)
-            cost +=
-              Math.abs(img[n + c] - ref[k]) * 0.82 +
-              Math.abs(img[n + c] - seed[k]) * 0.18;
-        }
-      const error = cost / k + 0.18 * ((a - px) ** 2 + (b - py) ** 2);
-      if (error < best.error) best = { x: a, y: b, error };
-    }
-  return best;
-}
-async function track() {
-  if (busy) {
-    stop();
-    draw();
-    note("Stopped. Review the last position before continuing.");
-    return;
+function pause(message) {
+  mode = "idle";
+  if (!stream) {
+    cycle++;
+    v.pause();
   }
-  const start = current();
-  if (!start || Math.abs(v.currentTime - start.t) > 0.065) return;
-  stop();
-  const session = token;
-  busy = true;
-  $("track").textContent = "Stop";
-  points = points.slice(0, points.indexOf(start) + 1);
-  let { x, y } = start,
-    vx = 0,
-    vy = 0;
-  try {
-    await seek(start.t);
-    if (token !== session) return;
-    const seed = patch(photo(), x, y);
-    let ref = seed.slice();
-    for (let i = 1; i <= 60; i++) {
-      const t = start.t + i / 30;
-      if (t >= v.duration - 0.002) break;
-      await seek(t);
-      if (token !== session) return;
-      if (Math.abs(v.currentTime - t) > 0.02) throw Error("Unable to scrub");
-      const img = photo(),
-        m = locate(img, ref, seed, x, y, vx, vy);
-      if (!Number.isFinite(m.error) || m.error > 60) {
-        note("Lost the patch. Tap the helmet here to correct and continue.");
-        return;
-      }
-      vx = 0.6 * vx + 0.4 * (m.x - x);
-      vy = 0.6 * vy + 0.4 * (m.y - y);
-      x = m.x;
-      y = m.y;
-      const p = patch(img, x, y);
-      ref = ref.map((s, k) => 0.65 * s + 0.35 * p[k]);
-      points.push({ ...m, t: v.currentTime, manual: false });
-      if (i % 5 === 0) note("Reading the video • " + i + " of 60 samples");
-      draw();
-    }
-    note(
-      points.length +
-        " positions • " +
-        (points.at(-1).t - points[0].t).toFixed(2) +
-        " seconds. Review the ring against the film." +
-        (points.some((p) => p.error > 35) ? " Orange marks a weak match." : ""),
-    );
-  } catch (e) {
-    if (token === session)
-      note(
-        "Tracking interrupted. Try another position or a browser-compatible MP4.",
-      );
-  } finally {
-    if (token === session) {
-      stop();
-      draw();
-    }
-  }
+  if (message) note(message);
+  controls();
 }
-function playback() {
-  if (!ready) return;
-  if (!v.paused || busy) {
-    stop();
-    draw();
-    return;
-  }
-  const session = ++token;
-  v.playbackRate = 0.5;
-  $("play").textContent = "Pause";
-  v.play().catch(() => {
-    stop();
-    note("Playback unavailable. Try a supported MP4 file.");
+function release() {
+  cycle++;
+  session++;
+  request++;
+  if (stream) for (const t of stream.getTracks()) t.stop();
+  stream = null;
+  ready = false;
+  mode = "idle";
+  v.onloadeddata = v.onerror = v.onended = null;
+  v.pause();
+  v.srcObject = null;
+  v.removeAttribute("src");
+  v.load();
+  if (url) URL.revokeObjectURL(url);
+  url = null;
+}
+function endFeed(message) {
+  if (!stream) return;
+  release();
+  endedFeed = true;
+  source.clearRect(0, 0, raw.width, raw.height);
+  ctx.clearRect(0, 0, view.width, view.height);
+  $("clock").textContent = stamp.toFixed(2) + " s";
+  $("name").title = $("name").textContent = "Live feed ended";
+  note(
+    message || "Feed ended. Save your points before opening another source.",
+  );
+  controls();
+}
+function resetSource(name) {
+  release();
+  endedFeed = false;
+  points = [];
+  model = null;
+  origin = null;
+  stamp = 0;
+  $("name").title = $("name").textContent = name;
+  $("clock").textContent = "0.00 s";
+  view.width = 1152;
+  view.height = 450;
+  note("Preparing video…");
+  controls();
+}
+function setup() {
+  width = v.videoWidth;
+  height = v.videoHeight;
+  if (width < 24 || height < 24) return false;
+  const scale = Math.min(1, 1152 / width, 850 / height);
+  raw.width = view.width = Math.round(width * scale);
+  raw.height = view.height = Math.round(height * scale);
+  return Math.min(raw.width, raw.height) >= 22;
+}
+function seek(t) {
+  t = clamp(t, 0, +$("time").max);
+  if (!v.seeking && Math.abs(v.currentTime - t) < 0.0001)
+    return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    function finish() {
+      v.removeEventListener("seeked", finish);
+      clearTimeout(timer);
+      resolve();
+    }
+    const timer = setTimeout(() => {
+      v.removeEventListener("seeked", finish);
+      reject(Error("seek timeout"));
+    }, 7000);
+    v.addEventListener("seeked", finish);
+    v.currentTime = t;
   });
-  function cycle() {
-    if (session !== token) return;
-    draw();
-    if (!v.paused && !v.ended) requestAnimationFrame(cycle);
-    else stop();
-  }
-  requestAnimationFrame(cycle);
 }
 async function move(t) {
-  stop();
-  const session = token;
+  if (!ready || stream) return false;
+  pause();
+  const n = cycle;
   try {
     await seek(t);
-    if (session === token) draw();
+    if (n !== cycle) return false;
+    capture(v.currentTime);
+    draw();
+    note(
+      current()
+        ? "Resume tracking or tap the player to correct the ring."
+        : "Tap the player to start a new track here.",
+    );
+    return true;
   } catch {
-    if (session === token) note("Could not seek to this frame.");
+    if (n === cycle) note("Could not seek to this frame.");
+    return false;
+  }
+}
+async function openFilm(file) {
+  resetSource(file ? file.name : "SMU vs Louisville • 2025");
+  const id = session;
+  try {
+    const clip =
+      file ||
+      (await fetch("sample.webm").then((r) => {
+        if (!r.ok) throw Error();
+        return r.blob();
+      }));
+    if (id !== session) return;
+    url = URL.createObjectURL(clip);
+    v.onerror = () => {
+      if (id === session) {
+        ready = false;
+        pause("Couldn’t decode this video. Try a compatible MP4 or WebM.");
+      }
+    };
+    v.onloadeddata = async () => {
+      if (id !== session || ready) return;
+      if (!Number.isFinite(v.duration) || v.duration <= 0 || !setup()) {
+        note("Choose a playable video with a known duration.");
+        return;
+      }
+      $("time").max = Math.max(0, v.duration - 0.002);
+      if (!file) {
+        try {
+          await seek(1);
+        } catch {
+          if (id === session)
+            note("Could not load the example. Try a local clip.");
+          return;
+        }
+      }
+      if (id !== session) return;
+      ready = true;
+      capture(v.currentTime);
+      if (file) {
+        note("Tap a helmet or play the clip to find a starting point.");
+        draw();
+      } else {
+        mark(682, 215, true);
+        note(
+          "Choose Track live to follow the receiver through the catch, or tap a different helmet.",
+        );
+      }
+    };
+    v.onended = () => {
+      if (id === session && mode !== "idle")
+        pause("Film ended. Review your track or play again.");
+    };
+    v.src = url;
+    v.load();
+  } catch {
+    if (id === session)
+      note("Example unavailable. Open a local video to continue.");
+  }
+}
+async function connect(camera) {
+  const id = ++request;
+  let feed;
+  try {
+    feed = camera
+      ? await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } },
+          audio: false,
+        })
+      : await navigator.mediaDevices.getDisplayMedia({
+          video: true,
+          audio: false,
+        });
+  } catch {
+    if (id === request)
+      note(
+        "No video shared. Allow video access to connect or open a saved clip.",
+      );
+    return;
+  }
+  if (id !== request) {
+    feed.getTracks().forEach((t) => t.stop());
+    return;
+  }
+  resetSource(camera ? "Live • Camera" : "Live • Shared video");
+  stream = feed;
+  const timeout = setTimeout(() => {
+    if (stream === feed && !ready)
+      endFeed("No frames received. Try another video source.");
+  }, 12000);
+  controls();
+  const track = feed.getVideoTracks()[0];
+  const done = () => {
+    if (stream === feed) endFeed();
+  };
+  if (!track || track.readyState === "ended") {
+    done();
+    return;
+  }
+  track.addEventListener("ended", done, { once: true });
+  v.onerror = () => {
+    if (stream === feed) endFeed("Feed unavailable. Try another source.");
+  };
+  v.onloadeddata = () => {
+    if (stream !== feed || ready) return;
+    clearTimeout(timeout);
+    if (!setup()) {
+      endFeed("No usable picture. Try a larger video source.");
+      return;
+    }
+    ready = true;
+    capture(0);
+    draw();
+    note("Live preview. Tap a player to start tracking.");
+    loop(++cycle);
+  };
+  v.srcObject = feed;
+  v.playbackRate = 1;
+  try {
+    await v.play();
+  } catch {
+    if (stream === feed) endFeed("Live playback blocked. Try again.");
+  }
+}
+// Match only newly presented frames. Stream media times can start far from zero.
+function loop(n) {
+  if (n !== cycle || !ready) return;
+  function next(_, meta) {
+    if (n !== cycle || !ready) return;
+    if (v.readyState < 2 || v.seeking) {
+      loop(n);
+      return;
+    }
+    const time = meta?.mediaTime ?? v.currentTime;
+    if (stream && origin === null) origin = time;
+    const t = stream ? time - origin : time;
+    if (width !== v.videoWidth || height !== v.videoHeight) {
+      if (stream)
+        endFeed("Source size changed. Save your points, then reconnect.");
+      else pause("Frame size changed. Open a fixed-size clip.");
+      return;
+    }
+    if (t > stamp + 0.001) {
+      capture(t);
+      if (mode === "track") {
+        const p = model.step(pixels(), t);
+        if (p?.lost) {
+          model = null;
+          pause("Lost the match. Tap the player again to resume.");
+        } else if (p) {
+          points.push(p);
+          if (t >= limit - 0.001)
+            pause("Segment complete. Check the ring, then continue tracking.");
+        }
+      } else if (mode === "review" && t >= points.at(-1).t - 0.001)
+        pause("Review finished.");
+      draw();
+    }
+    loop(n);
+  }
+  if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(next);
+  else requestAnimationFrame(next);
+}
+async function run(action, seconds = Infinity) {
+  if (!ready || stream || v.seeking) return;
+  if (action === "review" || (atFinish() && action === "track")) {
+    if (!points.length || !(await move(points[0].t))) return;
+  } else if (atFinish() && !(await move(0))) return;
+  if (action === "track") {
+    demoMark = false;
+    const p = current();
+    if (!p) return;
+    points.length = points.lastIndexOf(p) + 1;
+    if (!model || model.lastSeen !== p.t || model.x !== p.x || model.y !== p.y)
+      anchor(p);
+    limit = stamp + seconds;
+  }
+  mode = action;
+  const n = ++cycle;
+  v.playbackRate = +$("rate").value;
+  note(
+    action === "track"
+      ? "Tracking live. Tap to correct the ring if it slips."
+      : action === "review"
+        ? "Reviewing saved positions. Tap the player to restart here."
+        : "Playing film. Tap a helmet to track it.",
+  );
+  controls();
+  loop(n);
+  try {
+    await v.play();
+  } catch {
+    if (n === cycle)
+      pause("Playback blocked. Try again or open a supported clip.");
   }
 }
 view.onclick = (e) => {
   if (!ready || v.seeking) return;
-  stop();
   const r = view.getBoundingClientRect();
   mark(
     ((e.clientX - r.left) * view.width) / r.width,
@@ -297,49 +462,57 @@ view.onclick = (e) => {
 };
 view.onkeydown = (e) => {
   const p = current();
-  if (p && e.key.startsWith("Arrow")) {
+  if (ready && p && e.key.startsWith("Arrow")) {
     e.preventDefault();
-    stop();
     mark(
       p.x + (e.key === "ArrowRight") - (e.key === "ArrowLeft"),
       p.y + (e.key === "ArrowDown") - (e.key === "ArrowUp"),
     );
   }
 };
-$("time").oninput = (e) => {
-  if (ready) move(+e.target.value);
-};
-$("back").onclick = () => ready && move(v.currentTime - 1 / 30);
-$("forward").onclick = () => ready && move(v.currentTime + 1 / 30);
-$("clear").onclick = () => {
-  stop();
-  reset();
-};
-$("sample").onclick = () => openFilm(null);
+$("sample").onclick = sample;
+$("camera").onclick = () => connect(true);
+$("screen").onclick = () => connect(false);
+$("end").onclick = () => endFeed();
 $("file").onchange = (e) => {
   const f = e.target.files[0];
   if (f) openFilm(f);
   e.target.value = "";
 };
-$("play").onclick = playback;
-$("track").onclick = track;
-$("go").onclick = async () => {
-  stop();
-  const n = token;
-  await seek(points[0].t);
-  if (token === n) {
-    draw();
-    playback();
-  }
+$("time").oninput = (e) => move(+e.target.value);
+$("rate").onchange = () => {
+  if (!stream) v.playbackRate = +$("rate").value;
 };
+$("back").onclick = () => move(stamp - 1 / 30);
+$("forward").onclick = () => move(stamp + 1 / 30);
+$("clear").onclick = () => {
+  pause("Marks cleared. Tap a player to start again.");
+  points = [];
+  model = null;
+  draw();
+};
+$("play").onclick = () =>
+  mode !== "idle"
+    ? pause("Paused. Tap to mark a player or resume playback.")
+    : run("play");
+$("track").onclick = () =>
+  mode === "track"
+    ? pause(
+        stream
+          ? "Preview only. Tap a player to track again."
+          : "Paused. Choose Track live to continue.",
+      )
+    : run("track");
+$("short").onclick = () => run("track", 2);
+$("go").onclick = () => run("review");
 $("download").onclick = () => {
   const rows = [
     "seconds,x_px,y_px,match_error,source",
     ...points.map((p) =>
       [
         p.t.toFixed(4),
-        ((p.x * v.videoWidth) / raw.width).toFixed(1),
-        ((p.y * v.videoHeight) / raw.height).toFixed(1),
+        ((p.x * width) / raw.width).toFixed(1),
+        ((p.y * height) / raw.height).toFixed(1),
         p.error.toFixed(2),
         p.manual ? "manual" : "tracked",
       ].join(","),
@@ -353,4 +526,12 @@ $("download").onclick = () => {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 3000);
 };
-openFilm(null);
+window.addEventListener("resize", () => {
+  if (ready && mode === "idle") draw();
+});
+window.addEventListener("pagehide", () => {
+  request++;
+  if (stream) endFeed();
+  else if (ready) pause("Paused.");
+});
+sample();

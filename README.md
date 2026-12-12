@@ -43,13 +43,19 @@ An independent portfolio project by Porter Robertson, built with AI assistance. 
 
 [Open the film tracker](https://porspective.github.io/read-the-field/film.html). The video tab is a separate experiment using a college play. It does not supply the NFL statistics above.
 
-1. Use the marked starting position in the example, or open a local clip and tap a helmet. The file stays in the browser.
-2. Track two seconds. The script samples video locally, predicts a nearby search center from recent velocity, and compares small RGB patches. It blends the original reference and an adaptive patch to help with appearance changes.
-3. Review in slow motion. If the ring slips, pause, click the correct position and continue. Download the points as a CSV. The first and corrected points are marked manual.
+1. Choose **Track live** on the sample to follow the marked receiver continuously. For a local file, tap a helmet and start tracking, or tap during playback. **Track 2s** pauses for a spot check. Continuing from that frame preserves motion history.
+2. For live video, choose **Use camera** or **Share tab** and select footage you have permission to share. Tap a player in the preview. Keep the tracker visible. The browser handles video permission. The app requests no audio and neither uploads nor records the feed. **End live feed** releases the source and clears the preview. Export your points before changing sources.
+3. If the ring slips, tap the player again. For recorded clips you can scrub back, re-mark the helmet to replace subsequent positions and review at half or quarter speed. The CSV includes source-pixel coordinates and labels manual corrections. Live times are relative to the start of the preview.
 
-Tested on the provided sample from 1.0 to 3.0 seconds in Chromium. The example supplies only the initial point. The following positions are computed on demand. An orange marker indicates a weaker match. This follows one selected image feature in screen coordinates. Similar helmets, occlusion, cuts, scrolling and zoom can cause errors. It does not infer identity, route type, yards, assignments or an entire playbook.
+The code compares center-weighted RGB patches around a motion prediction. It uses elapsed frame time, a coarse search with local refinement, and a blend of the initial and updated references. Orange marks a weaker match. A large frame gap or poor match can interrupt tracking. A similar-looking helmet can still fool it. This follows one image feature. Pans, zooms, cuts and occlusion matter. It cannot infer identity, yardage, assignments or play calls.
 
-Serve this folder over HTTP for film mode, for example with Python's http.server module on a loopback address. Choose a browser with support for the video's codec.
+Serve this folder over HTTPS or a loopback address such as http://localhost:8000 with `python3 -m http.server 8000 --bind 127.0.0.1`. Live options depend on browser support and permissions. Protected video may be blocked.
+
+### Check the example
+
+Run `node test-track.cjs` with Node and FFmpeg installed. The test starts at one second and checks the receiver against approximate manual helmet centers on the bundled 1152 × 450 clip. At 30 fps the largest discrepancy across 20 checks was 6.3 pixels. The script also skips frames to exercise 15 and 10 fps. These checks cover one play. Only the first point is supplied to the tracker. The browser never loads the test labels.
+
+Browser checks in Chromium covered ordinary playback, a local file, pause and resume, CSV export and simulated live inputs including the example replayed through a canvas stream. Physical cameras and third-party broadcasts were not tested.
 
 ### Film credit
 
