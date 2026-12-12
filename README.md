@@ -1,6 +1,6 @@
 # Read the Field
 
-[Explore 42 completed passes](https://porspective.github.io/read-the-field/)
+[Predict a play](https://porspective.github.io/read-the-field/predict.html) · [Break down film](https://porspective.github.io/read-the-field/film.html) · [Explore 42 completed passes](https://porspective.github.io/read-the-field/)
 
 If you freeze the field as the quarterback throws, how often does the player with the most room end up catching the ball?
 
@@ -76,3 +76,46 @@ Chromium tests covered local video, roster changes, review, highlights, matchup 
 ### Film credit
 
 [Southern Methodist University vs. Louisville 2025 touchdown pass](https://commons.wikimedia.org/wiki/File:Southern_Methodist_University_vs._Louisville_2025_touchdown_pass.webm) by OutlawRun, via Wikimedia Commons. The cropped, muted, trimmed and re-encoded video sample and its annotated preview are available under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The creator has no affiliation with this project.
+
+## Predict the next play
+
+[Call the next play](https://porspective.github.io/read-the-field/predict.html) uses 104,292 regulation snaps from 855 games, including the postseason, across all 32 teams in the 2023–25 NFL seasons. Change the game situation or try **Play vs model** for five 2025 snaps excluded from training. Change the scope above the field to compare an offense, opponents facing a particular defense, a matchup or the whole league. Click any populated zone to filter the history. The season and call filters only affect the list.
+
+### What counts as a hit
+
+The question assumes a run or dropback. A sack or quarterback scramble counts as a dropback. The dataset uses records labeled run or pass, with a down in regulation, excluding two-point attempts. No penalties marked as no-plays, spikes, kneels, kicks or punts are targets. The challenge and test model only fit on the 70,019 eligible snaps from 2023–24. The interactive estimates fit on all three seasons.
+
+| Test on the 2025 season | Correct | Accuracy |
+| --- | ---: | ---: |
+| Always predict dropback | 20,647 / 34,273 | 60.2% |
+| Model without shotgun flag | 23,925 / 34,273 | 69.8% |
+| Model with shotgun flag | 25,380 / 34,273 | 74.1% |
+| Both call and area, with shotgun flag | 7,940 / 31,695 mapped | 25.1% |
+
+The final row requires the run side, or the throw's depth category and side, to match as well. It excludes plays with no mapped direction. The model cannot infer playbook names, routes, or a quarterback’s intended read. Accuracy on one held-out season does not establish performance in future games.
+
+### Model and data
+
+The inputs are offense, defense, down, distance, yards to the goal line, quarter, time remaining, offensive score margin and optionally the shotgun flag. The model estimates a league dropback rate for down, distance band and alignment. It refines this using clock and score situations, then field zones. Each narrower estimate shrinks toward the broader one. The remaining average differences for offense and defense are regularized toward zero and weighted most strongly near a 50–50 split. Choose Unknown to omit the alignment entirely. See forecast.js for the groups and weights.
+
+For the more specific area pick, the model assumes the top call and a mapped play. It combines the team's counts with 40 observations distributed according to league rates in the same down, distance band, alignment and red-zone group. Separately, the field map shows raw shares across all mapped calls for the selected scope, down, distance band and alignment. No row in the map represents field coordinates.
+
+The bundled snaps.json is a compact numeric adaptation of [nflverse play-by-play](https://github.com/nflverse/nflverse-data/releases/tag/pbp) by nflverse contributors under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Game entries pair game ID and date. Each snap stores game index, play ID, offensive and defensive team indexes, down, yards to go, yards to goal, quarter, seconds left in quarter, offensive lead, shotgun flag, dropback flag, zone, gain, outcome and offensive touchdown flag. Zone 0 is unknown. Zones 1–3, 4–6 and 7–9 are left/middle/right for runs, short passes and deep passes respectively. Outcomes 0–5 mean run, sack, scramble, interception, completion and other pass.
+
+Run the verification on the bundled data with Node. To refresh the same seasons from upstream, run the remaining commands. Historical data corrections can change the counts.
+
+```sh
+node test-forecast.cjs
+mkdir -p data
+for year in 2023 2024 2025; do
+  curl -fL "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_${year}.csv.gz" -o "data/$year.csv.gz"
+done
+python3 build_snaps.py
+node test-forecast.cjs
+```
+
+### Use with film
+
+Open **NFL predictor** near the roster for a manual situation alongside the footage. The prediction page and this panel fetch the historical database over HTTP, so serve the project locally as described above. The sample SMU film has a separate read based on its 11 earlier offensive third downs in the [official game log](https://smumustangs.com/sports/football/stats/2025/louisville/boxscore/13991). Seven of the eight with four to eight yards to go were passes.
+
+For a local clip or live feed, open **Log plays & predict the next call**. Enter a team, down and yards to go before the play. Log the result afterward. The next read counts earlier entries with that team name and down within two yards to go. It shows a lean after three matching entries. Entries persist in this browser's local storage if available. The Undo button removes the most recent entry for that team. The video tracker does not extract scoreboards or classify routes. Local entries stay separate from the historical NFL database and benchmark.

@@ -79,6 +79,11 @@ function startPlayers(example = false) {
       ]
     : [player("Player 1")];
   $("story").hidden = !example;
+  $("collegeRead").hidden = !example;
+  $("localBoard").hidden = example;
+  $("boardTitle").textContent = example
+    ? "Predict SMU’s call · 3rd & 6"
+    : "Log plays & predict the next call";
   if (example) {
     const img = pixels();
     [

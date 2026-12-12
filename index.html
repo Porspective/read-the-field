@@ -387,14 +387,15 @@
           letter-spacing: 0;
         }
       }
+    nav {display:flex;gap:20px;font-weight:600;font-size:14px}
+ nav a{text-decoration:none;color:var(--green)}
+ @media(max-width:500px){nav{gap:12px;font-size:12px}header b{font-size:16px;gap:6px}header i{width:16px}}
     </style>
   </head>
   <body>
     <header>
       <b><i></i> Read the Field</b
-      ><a class="small" href="film.html" style="color: #daff59"
-        >Track game film →</a
-      >
+      > <nav><a href="film.html">Game film</a><a href="predict.html">Predict</a></nav>
     </header>
     <main>
       <section class="board">

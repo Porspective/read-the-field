@@ -521,14 +521,15 @@
         }
       }
     </style>
-    <link href="analysis.css?v=5" rel="stylesheet" />
+    <link href="analysis.css?v=6" rel="stylesheet" />
   </head>
   <body>
     <header>
       <b>Read the Field</b>
       <nav>
         <a href="./">NFL data</a
-        ><a aria-current="page" href="film.html">Game film</a>
+        ><a aria-current="page" href="film.html">Game film</a
+        ><a href="predict.html">Predict</a>
       </nav>
     </header>
     <main>
@@ -731,6 +732,77 @@
               >
             </div>
           </section>
+          <details id="scout">
+            <summary id="boardTitle">Predict from earlier plays</summary>
+            <div id="collegeRead" hidden>
+              <strong id="filmRead"></strong>
+              <p id="filmSide"></p>
+              <details>
+                <summary>All 11 earlier SMU third downs</summary>
+                <div id="filmExamples"></div>
+              </details>
+              <p>
+                Highlighted snaps were within two yards of 3rd &amp; 6. Calls
+                come from the
+                <a
+                  href="https://smumustangs.com/sports/football/stats/2025/louisville/boxscore/13991"
+                  >game log</a
+                >
+                before this play.
+              </p>
+            </div>
+            <form id="localBoard">
+              <p>
+                Enter the situation before each snap. Log the result afterward.
+                The read uses this team’s earlier calls on the same down within
+                two yards to go.
+              </p>
+              <div>
+                <label
+                  >Offense<input
+                    required
+                    id="callName"
+                    placeholder="Team"
+                    maxlength="22"
+                    autocomplete="off"
+                /></label>
+                <label
+                  >Down<select id="callDown">
+                    <option value="1">1st</option>
+                    <option value="2">2nd</option>
+                    <option value="3">3rd</option>
+                    <option value="4">4th</option>
+                  </select></label
+                >
+                <label
+                  >Yards to go<input
+                    id="callYards"
+                    type="number"
+                    min="1"
+                    max="99"
+                    value="10"
+                    required
+                /></label>
+              </div>
+              <strong id="localPick" role="status"></strong>
+              <div>
+                <button type="submit" value="Run">Log run</button
+                ><button type="submit" value="Dropback">Log dropback</button
+                ><button type="button" id="undoCall">Undo last</button>
+              </div>
+              <p id="callNote">
+                Calls stay in this browser. Include sacks and scrambles as
+                dropbacks.
+              </p>
+              <details>
+                <summary id="lastCalls">Recent calls</summary>
+                <div id="myCalls"></div>
+              </details>
+            </form>
+            <a href="predict.html" target="_blank" rel="noopener"
+              >Open the NFL predictor in a new tab ↗</a
+            >
+          </details>
           <section class="scope">
             <div class="lens">
               <canvas
@@ -764,6 +836,12 @@
             <button id="add">＋ Add player</button>
           </div>
           <div id="roster"></div>
+          <details id="nflPanel">
+            <summary>NFL predictor</summary>
+            <p>Enter an NFL situation to use 2023–25 history. This estimate is separate from the film.</p>
+            <div id="modelSlot"></div>
+            <a href="predict.html" target="_blank" rel="noopener">Map, history &amp; accuracy ↗</a>
+          </details>
           <div class="sectionTitle">
             <h2>Highlights</h2>
             <button id="edit">Edit player</button>
@@ -952,9 +1030,10 @@
       <a href="https://github.com/Porspective/read-the-field">Code</a>
     </footer>
     <script src="tracker.js?v=4"></script>
-    <script src="players.js?v=5"></script>
+    <script src="players.js?v=6"></script>
     <script src="motion.js?v=5"></script>
     <script src="studio.js?v=5"></script>
+    <script src="calls.js?v=1"></script>
     <script src="film.js?v=5"></script>
   </body>
 </html>

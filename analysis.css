@@ -672,3 +672,105 @@ dialog p {
     padding: 0 7px;
   }
 }
+#scout {
+  padding: 13px 0;
+}
+#scout summary {
+  color: var(--lime);
+  font-size: 15px;
+}
+#scout strong {
+  display: block;
+  margin: 12px 0 3px;
+}
+#scout p {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 6px 0 12px;
+}
+#scout a {
+  font-size: 14px;
+  color: var(--aqua, #73e7de);
+}
+#scout details {
+  padding: 8px 0 12px;
+  border: 0;
+}
+#scout details summary {
+  color: #f8f6e7;
+  font-size: 14px;
+}
+.snapline {
+  font: 13px/1.4 var(--mono);
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.25fr;
+  gap: 6px;
+  padding: 7px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.snapline.similar {
+  background: #183334;
+  color: white;
+  border-left: 3px solid var(--lime);
+}
+#localBoard label {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+}
+#localBoard input,
+#localBoard select {
+  display: block;
+  width: 100%;
+  color: #fff;
+  font-size: 16px;
+  margin-top: 5px;
+  min-width: 0;
+  height: 40px;
+  border-radius: 6px;
+  background: #142b2e;
+  border: 1px solid var(--line);
+  padding: 6px;
+}
+#localBoard > div {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+#localBoard button {
+  padding: 0 9px;
+  font-size: 13px;
+}
+#localBoard button[type="submit"] {
+  color: var(--ink);
+  background: var(--lime);
+}
+@media (max-width: 375px) {
+  header b:before {
+    width: 16px;
+  }
+  header b {
+    font-size: 15px;
+  }
+}
+#nflPanel {
+  margin: 12px 0 5px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+#nflPanel summary {
+  font-size: 15px;
+  color: var(--lime);
+}
+#nflPanel p,
+#nflPanel a {
+  font-size: 13px;
+}
+#nflPanel iframe {
+  display: block;
+  width: 100%;
+  height: 520px;
+  border: 0;
+}

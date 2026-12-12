@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Call the next play | Read the Field</title>
+    <meta
+      name="description"
+      content="Predict a run or dropback, explore 104,292 NFL plays and test your reads against a model on real snaps."
+    />
+    <link rel="stylesheet" href="predict.css?v=1" />
+    <script defer src="forecast.js?v=1"></script>
+    <script defer src="predict.js?v=1"></script>
+  </head>
+  <body>
+    <header>
+      <b>Read the Field</b>
+      <nav>
+        <a href="./">NFL data</a><a href="film.html">Game film</a
+        ><a href="predict.html" aria-current="page">Predict</a>
+      </nav>
+    </header>
+    <main>
+      <div class="heading">
+        <div>
+          <h1>Call the next play<span>.</span></h1>
+          <p id="sub">Loading NFL play history…</p>
+        </div>
+        <button id="challenge" class="primary" disabled>
+          Play vs model <span aria-hidden="true">→</span>
+        </button>
+      </div>
+      <div id="error" role="alert" hidden>
+        Play history couldn’t load.
+        <button onclick="location.reload()">Try again</button>
+      </div>
+      <div id="app" hidden>
+        <section id="quiz" hidden>
+          <div class="between">
+            <b id="round"></b><button id="exit">Back to predictions</button>
+          </div>
+          <div id="question"></div>
+          <div class="between">
+            <div id="answers">
+              <button data-guess="0">Run</button
+              ><button data-guess="1">Dropback</button>
+            </div>
+            <strong id="score"></strong>
+          </div>
+          <div aria-live="polite" id="result"></div>
+          <button class="primary" id="next" hidden>Next snap →</button>
+        </section>
+        <div id="research">
+          <div class="desk">
+            <section class="settings">
+              <div class="between">
+                <h2>Game situation</h2>
+                <button id="reset" class="link">Reset</button>
+              </div>
+              <form id="setup">
+                <label class="half">Offense<select id="off"></select></label>
+                <label class="half">Defense<select id="def"></select></label>
+                <label
+                  >Down<select id="down">
+                    <option value="1">1st</option>
+                    <option value="2">2nd</option>
+                    <option value="3">3rd</option>
+                    <option value="4">4th</option>
+                  </select></label
+                >
+                <label
+                  >To go (yd)<input
+                    type="number"
+                    id="distance"
+                    min="1"
+                    max="99"
+                    required
+                    inputmode="numeric"
+                /></label>
+                <label
+                  >To goal (yd)<input
+                    type="number"
+                    id="goal"
+                    min="1"
+                    max="99"
+                    required
+                    inputmode="numeric"
+                /></label>
+                <label
+                  >Quarter<select id="qtr">
+                    <option value="1">Q1</option>
+                    <option value="2">Q2</option>
+                    <option value="3">Q3</option>
+                    <option value="4">Q4</option>
+                  </select></label
+                >
+                <label
+                  >Time left<input
+                    type="text"
+                    id="clock"
+                    required
+                    maxlength="5"
+                    pattern="(0?[0-9]|1[0-4]):[0-5][0-9]|15:00"
+                /></label>
+                <label
+                  >Lead (+/−)<input
+                    type="number"
+                    id="margin"
+                    min="-99"
+                    max="99"
+                    required
+                /></label>
+                <fieldset>
+                  <legend>Quarterback alignment</legend>
+                  <div id="guns">
+                    <button type="button" data-gun="-1">Unknown</button
+                    ><button type="button" data-gun="1">Shotgun</button
+                    ><button type="button" data-gun="0">Other</button>
+                  </div>
+                </fieldset>
+              </form>
+              <p id="invalid" role="alert" hidden></p>
+              <div id="comparison">
+                <div class="eyebrow">Next snap <span id="match"></span></div>
+                <div id="pick" aria-live="polite"><strong></strong><b></b></div>
+                <div class="split"><i></i></div>
+                <div class="between" id="odds"></div>
+                <p id="lean"></p>
+                <p id="why"></p>
+              </div>
+            </section>
+            <section class="tendencies">
+              <div class="between">
+                <h2>Where they go</h2>
+                <select id="scope" aria-label="Whose plays to show"></select>
+              </div>
+              <p id="basis"></p>
+              <div class="pitch">
+                <div class="lane">
+                  <span></span><span>Left</span><span>Middle</span
+                  ><span>Right</span>
+                </div>
+                <div id="zones"></div>
+                <div class="lineup" aria-hidden="true">
+                  <i></i><i></i><i></i><i></i><i></i>
+                </div>
+              </div>
+              <p id="location"></p>
+              <div id="key">
+                <span>Share of mapped plays</span
+                ><span>Lower <i></i> Higher</span>
+              </div>
+            </section>
+          </div>
+          <section id="archive">
+            <div class="between">
+              <h2>Previous plays <span id="count"></span></h2>
+              <div id="filters">
+                <select id="season" aria-label="Season">
+                  <option value="">All seasons</option>
+                  <option>2025</option>
+                  <option>2024</option>
+                  <option>2023</option>
+                </select>
+                <select id="call" aria-label="Play type">
+                  <option value="">All calls</option>
+                  <option value="1">Dropbacks</option>
+                  <option value="0">Runs</option>
+                </select>
+                <button id="all" aria-pressed="false">All situations</button>
+              </div>
+            </div>
+            <div class="between">
+              <p id="explain"></p>
+              <button class="link" id="clear" hidden>Clear zone ×</button>
+            </div>
+            <div id="list"></div>
+            <div class="between" id="paging">
+              <button id="prev">← Previous</button><span id="page"></span
+              ><button id="more">Next →</button>
+            </div>
+          </section>
+        </div>
+        <section id="evaluation">
+          <h2>How often was it right?</h2>
+          <p id="test"></p>
+          <div id="scores"></div>
+          <p id="exact"></p>
+          <details>
+            <summary>What the model knows before the snap</summary>
+            <p>
+              Choose a team, an opponent and the situation by hand. The estimate
+              assumes a run or dropback. Punts, kicks, no-plays, spikes, kneels,
+              two-point tries and overtime are outside the model. Dropbacks
+              include sacks and quarterback scrambles. “Other” means the record
+              has no shotgun flag. Use “Unknown” if you can’t see the alignment.
+            </p>
+            <p>
+              The model groups past snaps by down, yards needed and alignment,
+              then adjusts for score and clock situations, field position and
+              each team’s tendencies. Small groups lean on broader league rates.
+              Nearby values can produce the same forecast. The main tool uses
+              all three seasons. The challenge and accuracy test use only
+              2023–24 to predict 2025.
+            </p>
+            <p>
+              The area pick assumes the predicted call has a recorded direction.
+              It combines the offense’s mapped plays with 40 league-weighted
+              examples for the same down, distance band, alignment and red-zone
+              status. The map shows historical direction by run side or intended
+              throw area, excluding plays without a recorded direction. It shows
+              what happened in similar situations. You can’t infer a specific
+              route, playbook name or intended target from these records alone.
+            </p>
+          </details>
+        </section>
+      </div>
+    </main>
+    <footer>
+      Porter Robertson · Independent project · Adapted from
+      <a href="https://github.com/nflverse/nflverse-data/releases/tag/pbp"
+        >nflverse play-by-play</a
+      >
+      under
+      <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> ·
+      <a
+        href="https://github.com/Porspective/read-the-field#predict-the-next-play"
+        >Model &amp; data</a
+      >
+    </footer>
+  </body>
+</html>
