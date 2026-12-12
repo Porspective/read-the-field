@@ -34,7 +34,11 @@ let pos = 0,
 const runs = [1, 2, 3].map((stride) => ({ stride, worst: 0, checks: 0 }));
 // Each run starts with only four clicks. No later labels enter the tracker.
 // Compare a continuous pass with a pass missing frames around the collision.
-const crossings = [[], [46, 50, 57, 59, 63, 66, 69, 80, 99]].map((skip) => ({
+const crossings = [
+  [],
+  [52, 53, 54, 56, 69],
+  [46, 50, 57, 59, 63, 66, 69, 80, 99],
+].map((skip) => ({
   skip,
   gaps: 0,
   recovered: false,

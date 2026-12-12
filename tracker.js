@@ -157,7 +157,8 @@ class FeatureTrack {
             continue;
           if (
             close &&
-            (Math.abs(b - neighbor.y) > 8 || Math.abs(a - neighbor.x) > 12)
+            (Math.abs(b - neighbor.y) > 8 ||
+              Math.hypot(a - neighbor.x, b - neighbor.y) > 12)
           )
             continue;
           const index = (b * this.w + a) * 4;
@@ -232,7 +233,7 @@ class FeatureTrack {
     if (weak) {
       this.gap++;
       if (
-        dt > 15 ||
+        dt > (close ? 18 : 15) ||
         px < 10 ||
         py < 10 ||
         px >= this.w - 10 ||

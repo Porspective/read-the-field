@@ -61,7 +61,7 @@ Serve this folder over HTTPS or a loopback address such as http://localhost:8000
 
 ### Check the example
 
-Run `node test-track.cjs` with Node and FFmpeg installed. Two four-player tests check the overlap, recovery and manually reviewed positions at four frames, once with all frames and once with nine omitted. A separate single-player test starts at one second and checks 20 approximate Brinson helmet centers at 30 fps, then skips frames to exercise 15 and 10 fps. All checks cover one play. The browser never loads the test labels.
+Run `node test-track.cjs` with Node and FFmpeg installed. Three four-player tests check the overlap, recovery and manually reviewed positions at four frames, with all frames, with five omitted and with nine omitted. A separate single-player test starts at one second and checks 20 approximate Brinson helmet centers at 30 fps, then skips frames to exercise 15 and 10 fps. All checks cover one play. The browser never loads the test labels.
 
 Chromium tests covered local video, roster changes, review, highlights, CSV export and simulated live inputs including the example replayed through a canvas stream. Physical cameras and third-party broadcasts were not tested.
 
