@@ -39,9 +39,17 @@ function count() {
 function atFinish() {
   return v.ended || stamp >= v.duration - 0.003;
 }
+function preRoll() {
+  return (
+    ready &&
+    !$("story").hidden &&
+    stamp < 1.499 &&
+    players.some((a) => a.points[0]?.t === 1.5)
+  );
+}
 function controls() {
   const total = count(),
-    has = players.some(canTrack),
+    has = preRoll() || players.some(canTrack),
     paths = players.some((a) => a.points.length > 1);
   const live = !!stream || endedFeed,
     playing = mode !== "idle",
@@ -97,9 +105,11 @@ function draw() {
   ctx.scale(crop.z, crop.z);
   ctx.translate(-crop.x, -crop.y);
   ctx.drawImage(raw, 0, 0);
+  FilmRead.field();
   highlight();
   drawInk();
   ctx.restore();
+  FilmRead.sync();
   inspectTrack();
   frameInfo();
   if (!stream && !endedFeed) $("time").value = stamp;
@@ -153,6 +163,7 @@ function endFeed(message) {
   if (!stream) return;
   release();
   resetStudio();
+  FilmRead.hide();
   endedFeed = true;
   source.clearRect(0, 0, raw.width, raw.height);
   ctx.clearRect(0, 0, view.width, view.height);
@@ -167,6 +178,7 @@ function endFeed(message) {
 function resetSource(name) {
   release();
   resetStudio();
+  FilmRead.hide();
   endedFeed = false;
   origin = null;
   stamp = 0;
@@ -219,7 +231,9 @@ async function move(t) {
         ? "Estimated position. Tap the visible helmet to correct it, or use Review to see the recovery."
         : current()
           ? "Resume tracking or tap the player to correct the ring."
-          : "Tap the player to start a new track here.",
+          : preRoll()
+            ? "Press play. Player tracking starts at 1.50 s."
+            : "Tap the player to start a new track here.",
     );
     return true;
   } catch {
@@ -255,6 +269,10 @@ async function openFilm(file) {
       if (!file) {
         try {
           await seek(1.5);
+          if (id !== session) return;
+          capture(1.5);
+          startPlayers(true);
+          await seek(0);
         } catch {
           if (id === session)
             note("Could not load the example. Try a local clip.");
@@ -262,16 +280,16 @@ async function openFilm(file) {
         }
       }
       if (id !== session) return;
+      await FilmRead.open(file);
+      if (id !== session) return;
       ready = true;
       capture(v.currentTime);
       if (file) {
         note("Tap a helmet or play the clip to find a starting point.");
         draw();
       } else {
-        startPlayers(true);
-        note(
-          "Track all four players, or select a name and turn on Solo to study one route.",
-        );
+        draw();
+        note("Press play to test the read. Player tracking starts at 1.50 s.");
       }
     };
     v.onended = () => {
@@ -343,6 +361,7 @@ async function connect(camera) {
       endFeed("No usable picture. Try a larger video source.");
       return;
     }
+    FilmRead.open(null, true);
     ready = true;
     capture(0);
     draw();
@@ -360,7 +379,7 @@ async function connect(camera) {
 // Match only newly presented frames. Stream media times can start far from zero.
 function loop(n) {
   if (n !== cycle || !ready) return;
-  function next(_, meta) {
+  async function next(_, meta) {
     if (n !== cycle || !ready) return;
     if (v.readyState < 2 || v.seeking) {
       loop(n);
@@ -376,7 +395,26 @@ function loop(n) {
       return;
     }
     if (t > stamp + 0.001) {
+      // Preserve the hand-marked frame as the exact tracking reference.
+      if (mode === "track" && preRoll() && t >= 1.5) {
+        v.pause();
+        try {
+          await seek(1.5);
+          if (n !== cycle) return;
+          capture(1.5);
+          draw();
+          await run("track", limit - 1.5);
+        } catch {
+          if (n === cycle) pause("Could not reach the first tracking frame.");
+        }
+        return;
+      }
       capture(t);
+      if (mode === "track" && preRoll()) {
+        draw();
+        loop(n);
+        return;
+      }
       if (mode === "track") {
         const img = pixels();
         // Process the unobscured bright helmets before looking for dark helmets
@@ -427,7 +465,15 @@ async function run(action, seconds = Infinity) {
       .map((a) => a.points[0].t);
     if (!starts.length || !(await move(Math.min(...starts)))) return;
   } else if (atFinish() && !(await move(0))) return;
-  if (action === "track") {
+  if (
+    action === "play" &&
+    preRoll() &&
+    !players.some((a) => a.points.length > 1)
+  )
+    action = "track";
+  if (action === "track" && preRoll()) {
+    limit = stamp + seconds;
+  } else if (action === "track") {
     if (!players.some(canTrack)) return;
     const img = pixels();
     for (const a of players) {
@@ -471,6 +517,7 @@ async function run(action, seconds = Infinity) {
 }
 view.onclick = (e) => {
   if (!ready || v.seeking || inking) return;
+  if (preRoll() && mode === "track") pause();
   mark(...inkPoint(e));
 };
 view.onkeydown = (e) => {

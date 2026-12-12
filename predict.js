@@ -497,6 +497,28 @@ async function init() {
     predict = Forecast.index(db.snaps);
     direct = Forecast.direction(db.snaps);
     if (!panel) measure();
+    else
+      window.readForFilm = () => {
+        if (!form.reportValidity()) return null;
+        const s = read();
+        if (s[5] > s[6]) return null;
+        const { p } = predict(s),
+          drop = p >= 0.5,
+          area = direct(s, drop);
+        return {
+          team: db.teams[s[2]],
+          down: s[4],
+          yards: s[5],
+          pick: call(drop),
+          label: combo(s) + " · Q" + s[7] + " " + clock(s[8]),
+          detail:
+            (area ? sides[area.zone] + " · " : "") +
+            Math.min(99, Math.round(100 * Math.max(p, 1 - p))) +
+            "% " +
+            call(drop).toLowerCase(),
+          situation: s.slice(2, 11),
+        };
+      };
     setup();
     el("challenge").disabled = false;
     el("challenge").onclick = () => quiz(true);

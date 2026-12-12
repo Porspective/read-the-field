@@ -136,7 +136,7 @@ function togglePair(next) {
     );
 }
 function studioControls() {
-  $("follow").disabled = !ready || (!follow && !current());
+  $("follow").disabled = !ready || (!follow && !current() && !preRoll());
   $("match").disabled = !ready || players.length < 2;
   $("match").title =
     players.length < 2

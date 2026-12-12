@@ -80,10 +80,10 @@ function startPlayers(example = false) {
     : [player("Player 1")];
   $("story").hidden = !example;
   $("collegeRead").hidden = !example;
-  $("localBoard").hidden = example;
+  $("buildCue").hidden = example;
   $("boardTitle").textContent = example
-    ? "Predict SMU’s call · 3rd & 6"
-    : "Log plays & predict the next call";
+    ? "See the 11 earlier SMU third downs"
+    : "Set up a prediction here";
   if (example) {
     const img = pixels();
     [
@@ -471,7 +471,9 @@ function inspectTrack() {
             : a.lost
               ? "Lost"
               : a.points.length
-                ? "Off track"
+                ? stamp < a.points[0].t
+                  ? "At " + a.points[0].t.toFixed(1) + "s"
+                  : "Off track"
                 : "Tap helmet";
   for (const entry of players) {
     const text = [entry.team, entry.position, status(entry, positionAt(entry))]

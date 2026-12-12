@@ -774,3 +774,119 @@ dialog p {
   height: 520px;
   border: 0;
 }
+#readDeck {
+  background: #112629;
+  border-radius: 0 0 8px 8px;
+  margin-top: -3px;
+  padding: 2px 12px 7px;
+}
+#events,
+.models,
+#readLine,
+#verdict {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#events {
+  overflow-x: auto;
+  border-top: 1px solid #2c4347;
+  gap: 3px;
+}
+#events button {
+  font: 600 13px var(--mono);
+  flex: 1;
+  background: transparent;
+  border-radius: 0;
+  height: 38px;
+  color: #b7cacb;
+  border-bottom: 2px solid #365054;
+}
+#events button[aria-current="step"] {
+  color: var(--lime);
+  border-color: var(--lime);
+  background: #1c3537;
+}
+#readLine {
+  justify-content: space-between;
+  padding: 7px 0 1px;
+}
+#readLine strong,
+#readLine span {
+  font-size: 14px;
+}
+#cueDetail {
+  margin-left: 9px;
+  color: #c0d1d1;
+}
+#overlayToggle,
+#verdict button,
+.models button {
+  border: 1px solid #476366;
+  background: transparent;
+  height: 35px;
+  font-size: 13px;
+  padding: 0 10px;
+}
+#overlayToggle[aria-pressed="true"],
+.models button[aria-pressed="true"] {
+  color: #80efe5;
+  background: #1e4141;
+  border-color: transparent;
+}
+#verdict {
+  gap: 7px;
+  font-size: 13px;
+  flex-wrap: wrap;
+  margin: 6px 0;
+}
+#verdict button:disabled {
+  opacity: 0.65;
+}
+#scout {
+  border-top: none;
+  padding: 8px 0;
+}
+#scout > summary {
+  font-size: 14px;
+  line-height: 28px;
+}
+#nflPanel {
+  margin: 0;
+  border: none;
+  max-width: 480px;
+}
+#pin {
+  margin: 8px 0;
+}
+#buildCue {
+  max-width: 480px;
+}
+.models {
+  margin: 9px 0;
+}
+@media (max-width: 760px) {
+  #readDeck {
+    padding: 2px 7px 6px;
+  }
+  #readLine span {
+    display: block;
+    margin: 2px 0;
+    font-size: 12px;
+  }
+  #readLine strong {
+    font-size: 13px;
+  }
+  #events button {
+    font-size: 12px;
+    padding: 0 4px;
+  }
+  #overlayToggle,
+  #verdict button {
+    padding: 0 6px;
+    font-size: 12px;
+  }
+  #scout > summary {
+    font-size: 13px;
+  }
+}
