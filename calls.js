@@ -588,8 +588,11 @@ const FilmRead = (function () {
         );
       } else if (FilmLibrary.paused) {
         title = c.name;
-        desc =
-          c.key === "ucf"
+        desc = c.overhead
+          ? c.key === "wide"
+            ? "Watch the left receiver break inside."
+            : "Follow the handoff behind the line."
+          : c.key === "ucf"
             ? "Watch the far side of the field."
             : "Falcons minicamp · 2018";
       } else if (auto) {

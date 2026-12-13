@@ -77,7 +77,11 @@ function anchor(a, p, img) {
   // The guided example and the distant-player profile use the fine
   // helmet tracker. Normal marks also use shoulder motion and camera pan.
   const fine = a.small || !$("story").hidden;
-  const Matcher = fine ? FeatureTrack : FieldTrack;
+  const Matcher = overheadView
+    ? Overhead.Track
+    : fine
+      ? FeatureTrack
+      : FieldTrack;
   a.model = new Matcher(
     img,
     raw.width,
@@ -85,7 +89,9 @@ function anchor(a, p, img) {
     p.x,
     p.y,
     p.t,
-    fine ? a.small : p.height || a.auto?.height || a.scaleHint,
+    fine && !overheadView ? a.small : p.height || a.auto?.height || a.scaleHint,
+    a.auto?.upper ?? a.overheadSide,
+    a.auto?.strongInk ?? a.overheadInk,
   );
 }
 function startPlayers(example = false) {
@@ -323,9 +329,11 @@ function highlight() {
       { x, y } = p,
       focused = a === selected,
       compact = active.length > 7 && !focused,
-      r = compact
-        ? (8 + 1.8 * (factor - 1)) / Math.sqrt(crop.z)
-        : (a.small ? 10 : 14) + 3 * (factor - 1);
+      r = overheadView
+        ? (focused ? 15 : 10) / Math.sqrt(crop.z)
+        : compact
+          ? (8 + 1.8 * (factor - 1)) / Math.sqrt(crop.z)
+          : (a.small ? 10 : 14) + 3 * (factor - 1);
     const color = p.predicted ? "#ffad69" : a.color;
     ctx.save();
     ctx.lineCap = "round";
@@ -389,11 +397,15 @@ function highlight() {
     }
     ctx.setLineDash(p.predicted ? [5, 5] : []);
     ctx.beginPath();
-    if (a.style === "box") {
+    if (overheadView && a.style === "spot") {
+      ctx.ellipse(x, y, r * 1.2, r * 1.2, 0, 0, Math.PI * 2);
+      ctx.fillStyle = color + "55";
+      ctx.fill();
+    } else if (a.style === "box") {
       for (const i of [-1, 1])
         for (const j of [-1, 1]) {
           const xx = x + i * (r + 3),
-            yy = y + 14 + j * (r + 17);
+            yy = overheadView ? y + j * (r + 3) : y + 14 + j * (r + 17);
           ctx.moveTo(xx - 9 * i, yy);
           ctx.lineTo(xx, yy);
           ctx.lineTo(xx, yy - 11 * j);
@@ -419,7 +431,7 @@ function highlight() {
     } else ctx.arc(x, y, r, 0, 2 * Math.PI);
     stroke(color, focused ? 3.4 : 2.3);
     ctx.setLineDash([]);
-    if (compact && $("names").checked && a.style === "ring") {
+    if (!overheadView && compact && $("names").checked && a.style === "ring") {
       ctx.fillStyle = "#041416dc";
       ctx.fill();
       ctx.fillStyle = color;
@@ -530,6 +542,17 @@ function formationAt(t = stamp) {
     }
     observed.push({ x: p.x, y: p.y, h: p.height, light: p.light });
   }
+  if (overheadView)
+    return {
+      n: observed.filter(
+        (p, i) =>
+          !observed
+            .slice(0, i)
+            .some((q) => Math.hypot(p.x - q.x, p.y - q.y) < 7),
+      ).length,
+      estimates,
+      gun: -1,
+    };
   return { ...Vision.formation(observed, raw.width), estimates };
 }
 function showLineup() {
@@ -541,11 +564,13 @@ function showLineup() {
   const detail = [
     estimates ? estimates + " estimated" : "",
     n < Vision.capacity ? "Partial view" : "Check all markers",
-    gun === 1
-      ? "Possible shotgun"
-      : n >= 8
-        ? "Alignment unclear"
-        : "Need a wider view",
+    overheadView
+      ? "Overhead"
+      : gun === 1
+        ? "Possible shotgun"
+        : n >= 8
+          ? "Alignment unclear"
+          : "Need a wider view",
   ]
     .filter(Boolean)
     .join(" · ");

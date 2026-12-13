@@ -17,6 +17,25 @@ const FilmLibrary = (() => {
       mark: [445, 246],
     },
     {
+      key: "wide",
+      title: "All 22",
+      label: "Drone · Wide",
+      name: "All 22 · Overhead practice",
+      author: "Jaxon Matthew Willis",
+      source:
+        "https://www.pexels.com/video/football-from-a-drone-s-perspective-17879644/",
+      overhead: true,
+    },
+    {
+      key: "aerial",
+      title: "Inside run",
+      label: "Drone · Tight",
+      name: "Inside run · Overhead practice",
+      author: "Jaxon Matthew Willis",
+      source: "https://www.pexels.com/video/drone-football-practice-18450900/",
+      overhead: true,
+    },
+    {
       key: "bethel",
       title: "Justin Bethel",
       label: "ATL · Defense",
@@ -88,11 +107,17 @@ const FilmLibrary = (() => {
     return a;
   }
   for (const c of clips) {
-    c.author ||= "Atlanta Falcons";
-    c.license ||= "by/3.0";
-    c.rights = "CC " + c.license.replace("/", " ").toUpperCase();
-    c.src = "https://commons.wikimedia.org/wiki/File:" + c.source;
-    c.terms = "https://creativecommons.org/licenses/" + c.license + "/";
+    if (c.overhead) {
+      c.src = c.source;
+      c.rights = "Pexels License";
+      c.terms = "https://www.pexels.com/license/";
+    } else {
+      c.author ||= "Atlanta Falcons";
+      c.license ||= "by/3.0";
+      c.rights = "CC " + c.license.replace("/", " ").toUpperCase();
+      c.src = "https://commons.wikimedia.org/wiki/File:" + c.source;
+      c.terms = "https://creativecommons.org/licenses/" + c.license + "/";
+    }
     c.video = c.key === "smu" ? "sample.webm" : "clips/" + c.key + ".webm";
     const b = document.createElement("button");
     b.dataset.clip = c.key;

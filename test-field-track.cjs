@@ -190,7 +190,7 @@ async function evaluate([key, w, h, paths], stride) {
       scores.forEach((v, j) => (total[j] += v));
     }
     console.log("Matched out of 60:", total);
-    assert(total[1] >= 48 && total[1] > total[0]);
+    assert(total[1] >= 57 && total[1] > total[0]);
   }
 })().catch((e) => {
   console.error(e);

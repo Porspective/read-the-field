@@ -133,6 +133,10 @@ function mark(x, y) {
   AutoFilm.cancelStart();
   AutoFilm.resume();
   if (selected.auto?.height) selected.scaleHint = selected.auto.height;
+  if (overheadView && selected.auto) {
+    selected.overheadSide = selected.auto.upper;
+    selected.overheadInk = selected.auto.strongInk;
+  }
   selected.auto = null;
   selected.restart = false;
   Pick.marked(selected);
@@ -192,7 +196,9 @@ function endFeed(message) {
   );
   controls();
 }
+let overheadView = false;
 function resetSource(name, libraryClip, unmarked) {
+  overheadView = !!libraryClip?.overhead;
   release();
   Pick.reset();
   resetStudio();
@@ -240,11 +246,12 @@ function trackFrame(img, t, camera, roster) {
   const peers = [];
   const active = roster
     .filter((a) => a.model)
-    .sort(
-      (a, b) =>
-        Number(!!a.model.identity?.dark) - Number(!!b.model.identity?.dark) ||
-        Number(b === selected) - Number(a === selected) ||
-        (a.model.gap || 0) - (b.model.gap || 0),
+    .sort((a, b) =>
+      overheadView
+        ? 0
+        : Number(!!a.model.identity?.dark) - Number(!!b.model.identity?.dark) ||
+          Number(b === selected) - Number(a === selected) ||
+          (a.model.gap || 0) - (b.model.gap || 0),
     );
   for (const a of active) {
     if (t <= a.model.time + 0.001) continue;
@@ -315,9 +322,11 @@ async function openFilm(
   file,
   unmarked = false,
   item = file ? null : FilmLibrary.guided,
+  drone = false,
 ) {
   const guided = item?.key === "smu" && !unmarked;
   resetSource(file ? file.name : item.name, item, unmarked);
+  if (drone) overheadView = true;
   const id = session;
   try {
     const clip =
@@ -715,6 +724,11 @@ $("end").onclick = () => endFeed();
 $("file").onchange = (e) => {
   const f = e.target.files[0];
   if (f) openFilm(f);
+  e.target.value = "";
+};
+$("skyFile").onchange = (e) => {
+  const f = e.target.files[0];
+  if (f) openFilm(f, false, null, true);
   e.target.value = "";
 };
 $("time").oninput = (e) => move(+e.target.value);

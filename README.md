@@ -4,7 +4,15 @@
 
 The opening clip is Buffalo at Chicago. Choose **Run** or **Dropback** to start the play, then check your call against the outcome. **See model** pauses the film at its current timestamp. Change the situation, explore the field map and earlier plays, or pin a forecast to the video. The five-snap challenge uses separate 2025 plays.
 
-### Track the formation
+### Watch from above
+
+[All 22](https://porspective.github.io/read-the-field/film.html?clip=wide) opens with both units in view. [Inside run](https://porspective.github.io/read-the-field/film.html?clip=aerial) starts closer with 21 players and an official. Both are edited practice clips. Players can leave the picture during the play.
+
+Choose **Open overhead** for a local video from directly above. Start before the snap with the line running horizontally, dark helmets above it and white helmets below it. Keep the formation inside the sidelines. The detector looks for blue, white and shadow around small players, ignores the outer 7.5% on either side and checks for a deep official. It can miss players in different colors, at different scales or near the edge. The ordinary **Open film** button and live sources use the sideline tracker.
+
+Cyan and lime indicate inferred starting sides. Each ring follows a numbered track. Select a ring to see its label and trail. The overhead matcher uses motion, a reference patch, jersey color and distance from nearby tracks. It avoids automatically filling a lost slot with a new player during continuous tracking. **Rescan** can start new paths. Check markers after contact and camera moves. The sideline shotgun heuristic and broadcast scoreboard reader are disabled for overhead clips.
+
+### Track the formation from the sideline
 
 Use a steady, elevated sideline shot. Keep the players you care about in frame. Pause on a wide pre-snap view. **Rescan** checks smaller overlapping crops as well as the full field strips. Playback and live feeds use a lighter scan between tracking updates. The meter shows how many distinct positions are tracked across the frame, even when **Solo** hides other markers. Orange estimates and nearly coincident centers are excluded. A full meter can still include officials, substitutes or duplicate detections. It cannot recover players outside the picture.
 
@@ -18,11 +26,13 @@ A change in both local tile colors and overall frame color can trigger a shot ch
 
 ## Clip library
 
-The six clips are available directly from the film strip. Select a clip to reset the tracks. You can share its URL with the `?clip=` key below. Save any CSV you want to keep before changing sources. The four TV replays open separately in the teams’ players via **4 NFL replays**. Share the video tab if the browser and player allow it. The tracker never needs your account details.
+The eight clips are available directly from the film strip. Select a clip to reset the tracks. You can share its URL with the `?clip=` key below. Save any CSV you want to keep before changing sources. The four TV replays open separately in the teams’ players via **4 NFL replays**. Share the video tab if the browser and player allow it. The tracker never needs your account details.
 
-| Clip key | Original film on Wikimedia Commons | Creator | Clip and thumbnail license |
+| Clip key | Original film | Creator | Clip and thumbnail license |
 | --- | --- | --- | --- |
 | buffalo | [Buffalo at Chicago](https://commons.wikimedia.org/wiki/File:Devin_Singletary_touchdown_(51394753691).webm) | Ryan Dickey | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+| wide | [Football from a Drone’s Perspective](https://www.pexels.com/video/football-from-a-drone-s-perspective-17879644/) | Jaxon Matthew Willis | [Pexels License](https://www.pexels.com/license/) |
+| aerial | [Drone Football Practice](https://www.pexels.com/video/drone-football-practice-18450900/) | Jaxon Matthew Willis | [Pexels License](https://www.pexels.com/license/) |
 | bethel | [Team drill](https://commons.wikimedia.org/wiki/File:Justin_Bethel_interception_from_minicamp_day_3.webm) | Atlanta Falcons | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | ridley | [Calvin Ridley](https://commons.wikimedia.org/wiki/File:Minicamp_day_1_highlights_of_WR_Calvin_Ridley.webm) | Atlanta Falcons | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | saubert | [Eric Saubert](https://commons.wikimedia.org/wiki/File:Minicamp_day_1_highlights_of_TE_Eric_Saubert.webm) | Atlanta Falcons | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
@@ -106,14 +116,25 @@ Orange dashes show estimates. After reacquisition, the app interpolates between 
 
 Serve this folder over HTTPS or a loopback address such as http://localhost:8000 with `python3 -m http.server 8000 --bind 127.0.0.1`. Live options depend on browser support and permissions. Protected video may be blocked.
 
-### Tracking checks
+### Overhead tracking checks
+
+Run `node test-overhead.cjs` with FFmpeg installed. The tracker receives video frames only. The test uses approximate hand-marked positions in `wide-checks.json` and `aerial-checks.json`. Opening detections must match all starting players one to one within 10 pixels. At later checkpoints, each measured position must be within 14 pixels of that same player on the 1152 × 648 frame and at least as close to that player as to anyone else. Lost tracks and estimates count as misses. Off-screen references are null. An identity that returns after a gap can score on a later frame.
+
+| Practice clip | Opening | 30 fps | 10 fps |
+| --- | ---: | ---: | ---: |
+| All 22 | 22 / 22 | 184 / 188 | 183 / 188 |
+| Inside run | 21 / 21 | 62 / 63 | 61 / 63 |
+
+The wide check samples nine times from 1 through 6 seconds. The tighter view samples 4, 5 and 6 seconds. These development clips informed the tracker. Labels during contact are approximate. Browser decoding and frame timing can change results. This measures selected visible positions on these two clips. It does not establish uninterrupted identity, accuracy on unseen games or play prediction accuracy.
+
+### Sideline tracking checks
 
 Run `node test-field-track.cjs` with Node and FFmpeg. The test seeds six targets on the Buffalo, UCF and Ridley clips, then checks their positions every half second for five seconds. The same starting locations go to both matchers. Each check requires a measured point within 18 pixels of the hand-marked helmet. Lost and estimated points count as misses. These are development samples, with no periodic detector corrections. They measure individual locations, so a miss followed by recovery can still earn later matches.
 
 | Decoded frames used | Previous matcher | New matcher |
 | --- | ---: | ---: |
-| Every frame at 30 fps | 45 / 60 | 53 / 60 |
-| Every third frame at 10 fps | 39 / 60 | 50 / 60 |
+| Every frame at 30 fps | 45 / 60 | 58 / 60 |
+| Every third frame at 10 fps | 39 / 60 | 57 / 60 |
 
 A receiver crossing behind the sideline down marker remains difficult, especially when frames are skipped. The tests use the same clips used during development and do not establish accuracy for other cameras, whole formations or play forecasts.
 

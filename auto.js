@@ -153,6 +153,7 @@ const AutoFilm = (() => {
       scoutOpen()
     )
       return;
+    if (overheadView && mode === "track") return;
     if (pendingScan || (!stream && mode === "idle")) return;
     if (stamp < lastScan - 0.1) {
       lastScan = lastOCR = -10;
@@ -172,7 +173,9 @@ const AutoFilm = (() => {
       img,
       w,
       h,
-      field: Vision.terrain(img, w, h, detailed),
+      field: overheadView
+        ? { overhead: true }
+        : Vision.terrain(img, w, h, detailed),
       time: stamp,
       token: pass,
       epoch,
@@ -210,7 +213,12 @@ const AutoFilm = (() => {
     lastScan = s.time;
     const isNew = () => s.token === pass && s.epoch === epoch && ready;
     let incoming;
-    if (!FilmLibrary.paused && !ocr && (first || stamp - lastOCR >= 2.1)) {
+    if (
+      !overheadView &&
+      !FilmLibrary.paused &&
+      !ocr &&
+      (first || stamp - lastOCR >= 2.1)
+    ) {
       ocr = true;
       lastOCR = stamp;
       const bands = ScoreReader.bands(raw);
@@ -226,11 +234,14 @@ const AutoFilm = (() => {
           if (s.token === pass) ocr = false;
         });
     }
-    const db = FilmLibrary.paused ? null : sources().catch(() => null);
+    const db =
+      FilmLibrary.paused || overheadView ? null : sources().catch(() => null);
     let group = [],
       failure = false;
     try {
-      if (s.field) {
+      if (overheadView) {
+        group = Overhead.detect(s.img, s.w, s.h);
+      } else if (s.field) {
         const frame = await createImageBitmap(raw);
         if (!isNew()) {
           frame.close();
@@ -251,7 +262,9 @@ const AutoFilm = (() => {
     if (pendingFrame === s) pendingFrame = null;
     if (s.token === pass) busy = false;
     if (!isNew()) return;
-    const candidates = Vision.heads(group, FilmLibrary.paused && first);
+    const candidates = overheadView
+      ? group
+      : Vision.heads(group, FilmLibrary.paused && first);
     const closeView = group.some((b) => b.close);
     const scene = group.length >= 3 || closeView;
     const settled =
@@ -274,6 +287,7 @@ const AutoFilm = (() => {
         ? stamp - s.time < 0.43
         : stamp >= s.time - 0.001 && stamp - s.time < 0.43;
     if (
+      !overheadView &&
       !failure &&
       validTime() &&
       s.cycle === cycle &&
@@ -358,6 +372,30 @@ const AutoFilm = (() => {
     s.frames.length = 0;
     // The library has no broadcast scorebug. Keep its video tracking
     // independent of the optional game archive and OCR worker.
+    if (overheadView) {
+      text("scoreStats", "Overhead · No scoreboard");
+      status(
+        failure
+          ? "Detection unavailable"
+          : scene
+            ? "Overhead · " + group.length + " at scan"
+            : "Pause before the snap and rescan",
+      );
+      draw();
+      if (
+        first &&
+        init &&
+        !stream &&
+        mode === "idle" &&
+        !scoutOpen() &&
+        !inking &&
+        players.some(canTrack)
+      ) {
+        init = false;
+        run("track");
+      }
+      return;
+    }
     if (FilmLibrary.paused) {
       draw();
       return;
@@ -507,7 +545,14 @@ const AutoFilm = (() => {
       if (!head) continue;
       const i = found.length;
       const a = player("Track " + (i + 1), "", "", "", i);
-      a.auto = { height: b.h, rgb: b.rgb, light: b.light };
+      a.auto = {
+        height: b.h,
+        rgb: b.rgb,
+        light: b.light,
+        upper: b.upper,
+        strongInk: b.strongInk,
+      };
+      if (overheadView) a.color = b.upper ? palette.Cyan : palette.Lime;
       a.style = "ring";
       markHelmet(a, head.x, head.y, img);
       const p = a.points[0];
@@ -529,9 +574,11 @@ const AutoFilm = (() => {
       mode = "track";
     }
     note(
-      start && found[0].points[0].libraryMark
-        ? "Track 1 starts on a hand-marked player. The video drives the rest of the path."
-        : "Tracks are numbered by detection. Choose Move to correct a track.",
+      overheadView
+        ? "Cyan and lime mark each side at the snap. Tap a ring to follow a player."
+        : start && found[0].points[0].libraryMark
+          ? "Track 1 starts on a hand-marked player. The video drives the rest of the path."
+          : "Tracks are numbered by detection. Choose Move to correct a track.",
     );
   }
   function headOf(b) {
@@ -587,7 +634,14 @@ const AutoFilm = (() => {
       restarted.add(a);
       occupied.push({ x: b.cx, y: b.cy });
       a.restart = false;
-      a.auto = { height: b.h, rgb: b.rgb, light: b.light };
+      a.auto = {
+        height: b.h,
+        rgb: b.rgb,
+        light: b.light,
+        upper: b.upper,
+        strongInk: b.strongInk,
+      };
+      if (overheadView) a.color = b.upper ? palette.Cyan : palette.Lime;
       markHelmet(a, next.x, next.y, img);
       Object.assign(a.points.at(-1), {
         manual: false,

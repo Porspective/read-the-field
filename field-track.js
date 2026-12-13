@@ -10,16 +10,31 @@ class FieldTrack {
     this.y = y;
     this.time = this.lastSeen = t;
     this.vx = this.vy = this.gap = 0;
+    // Bright helmets tolerate a tight stencil. On lower-contrast helmets,
+    // move the stencil toward the jersey and let shoulder texture set its size.
+    let light = 0,
+      shoulder = 0;
+    for (let v = -4; v <= 4; v++)
+      for (let u = -4; u <= 4; u++) {
+        const k = ((y + v) * w + x + u) * 4;
+        light += img[k + 1] / 81;
+        shoulder +=
+          (img[k + 1 + Math.round((size || w * 0.085) * 0.22) * w * 4] || 0) /
+          81;
+      }
+    const pale = light > 185,
+      broad = shoulder > 95 && (size || 0) < 125;
     this.radius = Math.min(
-      21,
+      19,
       x,
       y,
       w - 1 - x,
       h - 1 - y,
-      Math.max(6, Math.round((size || w * 0.085) * 0.1)),
+      Math.max(6, Math.round((size || w * 0.085) * (broad ? 0.11 : 0.1))),
     );
 
     const close = this.radius > 12;
+    const offset = close ? 0 : pale ? 0.3 : broad ? 0.6 : 0.87;
     const offsets = [],
       weights = [];
     let total = 0;
@@ -33,13 +48,13 @@ class FieldTrack {
     };
     for (let i = -4; i <= 4; i++)
       for (let j = -4; j <= 4; j++) {
-        add(i / 4, j / 4 + (close ? 0 : 0.87), close ? 2 : 0.68);
+        add(i / 4, j / 4 + offset, close ? 2 : 0.68);
       }
     for (let i = -4; i <= 4; i++)
       for (let j = -4; j <= 4; j++)
         add(
           i / 4,
-          (close ? 2.25 : 3.12) + j / 4,
+          2.25 + offset + j / 4,
           close ? 0.31 : 1.6 - Math.min(1, (i * i + j * j) / 20),
         );
     this.off = new Int32Array(offsets);
@@ -98,7 +113,9 @@ class FieldTrack {
       y,
       error;
     const speed = Math.hypot(this.vx, this.vy);
-    const bias = (0.085 / Math.max(1, dt)) * Math.min(1, 10 / r);
+    const bias =
+      ((r > 12 && dt > 1.5 ? 0.045 : 0.085) / Math.max(1, dt)) *
+      Math.min(1, 10 / r);
     const search = (cx, cy, radius, step) => {
       for (let b = cy - radius; b <= cy + radius; b += step)
         for (let a = cx - radius; a <= cx + radius; a += step) {

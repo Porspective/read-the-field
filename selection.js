@@ -28,10 +28,18 @@ const Pick = (() => {
       const reach = a.small ? 10 : 15;
       const radius = Math.max(reach, Math.min(28, 12 * scale));
       const high = a.style === "arrow" ? 30 : 0;
-      const low =
-        a.style === "spot" ? (a.small ? 27 : 49) : a.style === "box" ? 36 : 0;
+      const low = overheadView
+        ? 0
+        : a.style === "spot"
+          ? a.small
+            ? 27
+            : 49
+          : a.style === "box"
+            ? 36
+            : 0;
       const d = Math.hypot(dx, dy - clamp(dy, -high, low));
       const torso =
+        !overheadView &&
         dy > 0 &&
         dy < Math.min(82, (a.auto?.height || 58) * 0.85) &&
         Math.abs(dx) <= reach;
