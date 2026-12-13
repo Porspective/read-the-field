@@ -522,13 +522,14 @@
         }
       }
     </style>
-    <link href="analysis.css?v=15" rel="stylesheet" />
+    <link href="analysis.css?v=16" rel="stylesheet" />
   </head>
   <body>
     <header>
       <b>Read the Field</b>
       <nav>
-        <a aria-current="page" href="#film">Film &amp; predictions</a
+        <a aria-current="page" href="#film">Film</a
+        ><a href="call.html" style="color: var(--lime)">Challenge</a
         ><a href="data.html">NFL data</a>
       </nav>
     </header>
@@ -786,12 +787,24 @@
               </div>
               <div id="gameRows"></div>
               <div id="routeDetail" hidden>
-                <canvas
-                  id="routeMap"
-                  width="480"
-                  height="270"
-                  aria-label="Tracked paths across the video frame"
-                ></canvas>
+                <div id="routeReview">
+                  <canvas
+                    id="routeMap"
+                    width="480"
+                    height="270"
+                    aria-label="Tracked paths across the video frame"
+                  ></canvas>
+                  <label for="routeSeek"
+                    >Since snap <output id="routeStamp" for="routeSeek"></output
+                  ></label>
+                  <input
+                    id="routeSeek"
+                    type="range"
+                    min="0"
+                    step="0.01"
+                    value="0"
+                  />
+                </div>
                 <div id="routeText"></div>
               </div>
               <small
@@ -1501,11 +1514,11 @@
     <script src="scout.js?v=11"></script>
     <script src="read-score.js?v=15"></script>
     <script src="game.js?v=15"></script>
-    <script src="game-room.js?v=15"></script>
+    <script src="game-room.js?v=16"></script>
     <script src="auto.js?v=15"></script>
     <script src="library.js?v=15"></script>
     <script src="predict.js?v=12"></script>
     <script src="selection.js?v=15"></script>
-    <script src="film.js?v=15"></script>
+    <script src="film.js?v=16"></script>
   </body>
 </html>

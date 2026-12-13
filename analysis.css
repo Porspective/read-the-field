@@ -1454,8 +1454,29 @@ h1 {
   gap: 14px;
   margin: 12px 0;
 }
+#routeReview {
+  flex: 0 0 47%;
+  min-width: 0;
+}
+#routeReview label {
+  display: flex;
+  justify-content: space-between;
+  font: 12px var(--mono);
+  color: var(--muted);
+  margin-top: 5px;
+}
+#routeStamp {
+  color: var(--lime);
+}
+#routeSeek {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--lime);
+  height: 32px;
+  cursor: ew-resize;
+}
 #routeMap {
-  width: 40%;
+  width: 100%;
   height: auto;
 }
 #routeText {

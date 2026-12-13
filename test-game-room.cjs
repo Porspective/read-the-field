@@ -9,6 +9,7 @@ const fs = require("node:fs");
     const page = await browser.newPage({
       viewport: { width: 1360, height: 930 },
     });
+    if (process.argv[2]) page.setDefaultTimeout(120000);
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     if (!process.argv[2])
@@ -58,12 +59,35 @@ const fs = require("node:fs");
         (r) => !r.prints && r.paths.some((path) => path.xy.length > 5),
       ),
     );
-    await page.fill("#gameSearch", "0:02");
+    await page.fill("#gameSearch", "0:0" + Math.floor(result.rows[0][0]));
     assert.equal(await page.locator("#gameRows button").count(), 1);
     await page.locator("#gameRows button").click();
     await page.waitForFunction(
       () => mode === "idle" && stamp < 3 && !v.seeking,
     );
+    await page.waitForFunction(
+      () => document.querySelector("#routeSeek").value === "0",
+    );
+    const preview = await page.locator("#routeSeek").evaluate((el) => {
+      const thumb = () => document.querySelector("#routeMap").toDataURL();
+      const before = thumb();
+      el.value = "1.2";
+      el.dispatchEvent(new Event("input"));
+      const changed = thumb() !== before;
+      el.dispatchEvent(new Event("change"));
+      return changed;
+    });
+    assert.ok(preview);
+    await page.waitForFunction(
+      (start) => Math.abs(stamp - start - 1.2) < 0.06 && !v.seeking,
+      result.rows[0][0],
+    );
+    if (process.env.QA_DIR) {
+      await page.waitForTimeout(100);
+      await page
+        .locator("#routeDetail")
+        .screenshot({ path: path.join(process.env.QA_DIR, "routes.png") });
+    }
     await page.fill("#gameSearch", "");
     for (const width of [1360, 740, 390, 320]) {
       await page.setViewportSize({ width, height: 844 });

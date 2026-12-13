@@ -141,6 +141,38 @@ const GameRoom = (() => {
   function show(row) {
     selectedRow = row;
     el("routeDetail").hidden = false;
+    const scrub = el("routeSeek");
+    scrub.value = scrub.max = (row.end - row.start).toFixed(2);
+    plot(row, +scrub.value);
+    describe(row);
+  }
+  const slider = el("routeSeek");
+  let dragging = false;
+  slider.oninput = () => {
+    if (!selectedRow) return;
+    dragging = true;
+    plot(selectedRow, +slider.value);
+  };
+  slider.onchange = () => {
+    dragging = false;
+    if (selectedRow && !live && ready && !endedFeed)
+      move(selectedRow.start + Number(slider.value));
+  };
+  slider.onblur = slider.onpointercancel = () => {
+    dragging = false;
+  };
+  function syncPlot() {
+    if (!selectedRow || live || dragging || !log.querySelector("details").open)
+      return;
+    const dt = stamp - selectedRow.start;
+    if (dt < -0.8 || dt > +slider.max + 0.4) return;
+    const t = Math.min(+slider.max, Math.max(dt, 0));
+    if (Math.abs(t - slider.value) < 0.009) return;
+    slider.value = t;
+    plot(selectedRow, t);
+  }
+  function plot(row, t) {
+    el("routeStamp").textContent = "+" + t.toFixed(2) + " s";
     const canvas = el("routeMap"),
       ctx = canvas.getContext("2d"),
       w = canvas.width,
@@ -159,8 +191,11 @@ const GameRoom = (() => {
       ctx.strokeStyle = ctx.fillStyle = path.side === 1 ? "#daff59" : "#65ecff";
       ctx.lineWidth = 2;
       ctx.beginPath();
-      let last = -1;
+      let last = -1,
+        tip = null;
       for (const [dt, x, y] of path.xy) {
+        if (dt > t + 0.001) break;
+        tip = [(x * w) / 1000, (y * h) / 1000];
         if (dt - last > 0.51) ctx.moveTo((x * w) / 1000, (y * h) / 1000);
         else ctx.lineTo((x * w) / 1000, (y * h) / 1000);
         last = dt;
@@ -170,7 +205,17 @@ const GameRoom = (() => {
       ctx.beginPath();
       ctx.arc((x * w) / 1000, (y * h) / 1000, 3.2, 0, Math.PI * 2);
       ctx.fill();
+      if (tip && t - last < 0.32) {
+        ctx.beginPath();
+        ctx.arc(...tip, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#0a1e22";
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
     }
+  }
+  function describe(row) {
     const info = el("routeText");
     const nums = row.paths.map((p) => p.number).filter(Boolean);
     const prior = book.rows.filter((r) => r.start < row.start).at(-1);
@@ -199,7 +244,9 @@ const GameRoom = (() => {
       ),
       make(
         "span",
-        "Screen paths include camera movement. Dots mark the start.",
+        live
+          ? "Drag to review paths. Live video keeps playing. Paths include camera motion."
+          : "Drag to preview paths. Release to seek the film. Paths include camera motion.",
       ),
     );
     if (nums.length)
@@ -516,6 +563,7 @@ const GameRoom = (() => {
   }
   return {
     detail,
+    syncPlot,
     open,
     finish,
     tick,

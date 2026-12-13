@@ -118,6 +118,7 @@ function draw() {
   highlight();
   drawInk();
   ctx.restore();
+  GameRoom.syncPlot();
   FilmRead.sync();
   inspectTrack();
   frameInfo();
