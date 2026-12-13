@@ -2,6 +2,20 @@
 
 [Beat the model on film](https://porspective.github.io/read-the-field/duel.html) · [Open the film room](https://porspective.github.io/read-the-field/film.html) · [NFL predictions](https://porspective.github.io/read-the-field/film.html#predict) · [Explore 42 completed passes](https://porspective.github.io/read-the-field/data.html)
 
+[**Run the prediction benchmark**](https://porspective.github.io/read-the-field/lab.html) · [**Interrupt the video tracker**](https://porspective.github.io/read-the-field/lab.html#tracking)
+
+### Two experiments you can rerun
+
+**Would you trust a call before the snap?** The [Model Lab](https://porspective.github.io/read-the-field/lab.html) scores every eligible snap in 2024 or 2025 using models trained on earlier seasons. Try raising minimum confidence to 80%. In 2025 that keeps 12,626 of 34,273 snaps (36.8%). The model gets 11,424 of those right (90.5%). The rest receive no call at that threshold. Inspect its most confident mistakes and download individual probabilities with game and play IDs.
+
+The full 2025 test compares 25,509 correct decisions for boosted trees against 25,380 for the previous situation and team rate model. That adds 0.38 percentage points. A paired percentile bootstrap resampling 285 whole games 2,000 times gives an interval of +0.11 to +0.63 points. This describes resampling variation on a repeatedly evaluated historical season. Filtering by the boosted model's confidence can favor it. The result uses recorded pre-snap fields and excludes video errors.
+
+**What happens when a feed stalls?** The [tracking stress test](https://porspective.github.io/read-the-field/lab.html#tracking) runs the overhead tracker twice on practice footage at 10 samples per second, with and without a missing burst. Both passes share the same decoded frames and independent track state. The browser loads hand labels only after both passes finish. Switch passes and time points to see missed or displaced positions. The two development clips show the limits of short-term recovery. Neither establishes performance on new footage.
+
+Run `node test-lab.cjs` to verify the season splits, masked features, confidence filters and resampling. Serve the repo locally on port 8411 and run `node test-lab-ui.cjs` with Playwright and Chrome to check browser inference, export, dropped samples and small screens.
+
+### Start with the film
+
 The opening clip is Buffalo at Chicago. Choose **Run** or **Dropback** to start the play, then check your call against the outcome. **See model** pauses the film at its current timestamp. Change the situation, explore the field map and earlier plays, or pin a forecast to the video. The five-snap challenge uses separate 2025 plays.
 
 ### Red zone challenge

@@ -1,0 +1,18 @@
+header nav a[href="lab.html"] {
+  color: var(--ice, var(--lime));
+}
+@media (max-width: 440px) {
+  header nav { gap: 9px; }
+  header nav a { font-size: 12px; }
+  header .logo:before { display: none; }
+}
+@media (max-width: 375px) {
+  header nav { gap: 7px; }
+  header nav a { font-size: 11px; }
+  header b:before { display: none; }
+  header .logo { font-size: 14px; }
+}
+@media (max-width: 350px) {
+  header nav { gap: 6px; }
+  header nav a { font-size: 10px; }
+}

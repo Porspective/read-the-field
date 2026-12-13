@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Model Lab | Read the Field</title>
+    <meta
+      name="description"
+      content="Rerun a season of NFL predictions, inspect confident mistakes or interrupt the video tracker and count which players it finds again."
+    />
+    <link rel="stylesheet" href="call.css" />
+    <link rel="stylesheet" href="lab.css" />
+    <script defer src="lab-worker.js"></script>
+    <script defer src="overhead.js"></script>
+    <script defer src="lab.js"></script>
+    <script defer src="lab-video.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="logo" href="film.html">Read the Field</a>
+      <nav>
+        <a href="duel.html">Film challenge</a
+        ><a href="https://github.com/Porspective/read-the-field">GitHub ↗</a>
+      </nav>
+    </header>
+    <main>
+      <div class="intro">
+        <div>
+          <p class="kicker">Model Lab</p>
+          <h1 id="heading">How often is it right?</h1>
+        </div>
+        <div class="tabs">
+          <a href="#model" id="modelLink">Play prediction</a
+          ><a href="#tracking" id="trackLink">Tracking stress test</a>
+        </div>
+      </div>
+      <section id="modelPane">
+        <p class="lede">
+          Run or dropback, before the snap. Your browser scores a full NFL
+          season using recorded game situations. Raise the confidence threshold
+          to see which calls you’d give up. The video tracker gets a
+          <a href="#tracking">separate test</a>.
+        </p>
+        <div class="options">
+          <label
+            >Test season<select id="season">
+              <option>2025</option>
+              <option>2024</option>
+            </select></label
+          >
+          <label
+            >Situation<select id="down">
+              <option value="0">All downs</option>
+              <option value="1">1st down</option>
+              <option value="2">2nd down</option>
+              <option value="3">3rd down</option>
+              <option value="4">4th down</option>
+            </select></label
+          >
+          <label class="slider"
+            >Minimum confidence <output id="cutoff">50%</output
+            ><input
+              type="range"
+              min="50"
+              max="95"
+              step="5"
+              value="50"
+              id="minimum"
+          /></label>
+          <button id="rerun">Run again ↻</button>
+        </div>
+        <p id="busy" role="status">Scoring the season…</p>
+        <div id="findings" hidden>
+          <div class="columns">
+            <div>
+              <p class="kicker">Held-out accuracy</p>
+              <div class="score">
+                <strong id="accuracy"></strong>
+                <div>
+                  <b id="hits"></b>
+                  <p id="coverage"></p>
+                </div>
+              </div>
+              <div class="line">
+                <span>Method</span><span>Accuracy</span><span>Brier ↓</span>
+              </div>
+              <div id="bars"></div>
+              <p class="explain">
+                Lower Brier scores mean the probabilities were closer to the
+                outcomes. All four methods face the same plays.
+              </p>
+            </div>
+            <div class="analysis">
+              <p class="kicker">Against the previous model</p>
+              <h2 id="delta"></h2>
+              <p id="uncertainty"></p>
+              <h3>Does confidence match reality?</h3>
+              <div class="line calibration">
+                <span>Calls</span><span>Expected</span><span>Correct</span>
+              </div>
+              <div id="calibration"></div>
+            </div>
+          </div>
+          <div class="miss">
+            <div>
+              <p class="kicker" id="missTitle"></p>
+              <h2 id="matchup"></h2>
+              <p id="scenario"></p>
+              <p id="reference"></p>
+            </div>
+            <div>
+              <strong id="wrong"></strong>
+              <p id="truth"></p>
+              <button id="nextMiss">Next miss →</button>
+            </div>
+          </div>
+          <div class="download">
+            <p id="split"></p>
+            <button id="csv">Download picks ↓</button>
+          </div>
+        </div>
+        <details>
+          <summary>How the test works</summary>
+          <p>
+            The 82 boosted trees use down, distance, field position, quarter,
+            clock, score margin and the recorded shotgun flag. Team adjustments
+            shrink toward the league rate. The masked run hides alignment. The
+            previous model combines historical rates by situation and team. The
+            simplest method uses the training dropback rate for every play.
+          </p>
+          <p>
+            Only earlier seasons train each model. Each test includes regulation
+            runs and dropbacks, including sacks and scrambles. The recorded
+            result and yardage stay out of the prediction. The same historical
+            seasons have been checked during development. Future performance may
+            differ.
+          </p>
+          <p>
+            Raise the threshold to skip uncertain calls. The full model chooses
+            the subset for every method, which can favor it. The interval
+            compares the two models on 2,000 paired resamples of whole games. It
+            only describes variation across these games. The table groups calls
+            by predicted confidence in ten-point bands from 50% to 100% and
+            compares each group's average confidence with its hit rate.
+          </p>
+          <p>
+            <a
+              href="https://github.com/Porspective/read-the-field/blob/main/fit_model.py"
+              >Training code</a
+            >
+            ·
+            <a
+              href="https://github.com/Porspective/read-the-field/blob/main/lab-worker.js"
+              >Evaluation code</a
+            >
+            · Adapted from
+            <a href="https://github.com/nflverse/nflverse-data/releases/tag/pbp"
+              >nflverse</a
+            >
+            under
+            <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a
+            >.
+          </p>
+        </details>
+      </section>
+      <section id="trackPane" hidden>
+        <p class="lede">
+          Run the tracker twice on the same practice film. One pass sees every
+          sample. The other loses a burst of frames as the play unfolds.
+        </p>
+        <div class="options">
+          <label
+            >Practice film<select id="sample">
+              <option value="wide">Wide · 22 players</option>
+              <option value="aerial">Inside run · 21 players</option>
+            </select></label
+          >
+          <label
+            >Missing samples<select id="gap">
+              <option value="2">2 frames · 0.2 s</option>
+              <option value="5" selected>5 frames · 0.5 s</option>
+              <option value="7">7 frames · 0.7 s</option>
+              <option value="8">8 frames · 0.8 s</option>
+            </select></label
+          >
+          <button class="lime" id="retry">Run test ↻</button>
+        </div>
+        <div id="trial">
+          <div>
+            <canvas
+              id="field"
+              width="1152"
+              height="648"
+              aria-label="Scored practice frame"
+            ></canvas>
+            <div class="legend">
+              <span>◯ Same player</span><span>× Missed mark</span
+              ><span>+ Wrong position</span>
+            </div>
+            <div id="frames"></div>
+          </div>
+          <div class="readout">
+            <p id="testing" role="status"></p>
+            <div id="report" hidden>
+              <p class="kicker">Matched positions</p>
+              <p id="matchCount"></p>
+              <button class="series" id="clean">Continuous <b></b></button>
+              <button class="series" id="broken">Interrupted <b></b></button>
+              <p id="effect"></p>
+              <h3 id="frameLabel"></h3>
+              <p id="frameScore"></p>
+            </div>
+          </div>
+        </div>
+        <p class="explain">
+          These two development clips helped tune the tracker. Each check scores
+          one visible player at one instant. A match can follow a miss. A
+          correct count doesn’t prove uninterrupted identity across a game.
+        </p>
+        <details>
+          <summary>What counts as a match?</summary>
+          <p>
+            The browser decodes six seconds at 10 samples per second. Both
+            passes start from automatic detections. The interrupted pass skips
+            samples starting at 2.2 seconds. With eight missing samples, the
+            next observation is 0.9 seconds after the last one, beyond the
+            tracker's 0.8-second memory.
+          </p>
+          <p>
+            After tracking, the opening positions are paired with hand labels
+            within 10 pixels. At each checkpoint from three seconds onward, a
+            measured position must be within 14 pixels of the same player's mark
+            and at least as close to that mark as any other. Estimates and
+            losses count as misses. Off-screen players are excluded. Labels near
+            contact are approximate and browser decoders can differ.
+          </p>
+          <p>
+            <a
+              href="https://github.com/Porspective/read-the-field/blob/main/overhead.js"
+              >Tracking code</a
+            >
+            ·
+            <a
+              href="https://github.com/Porspective/read-the-field/blob/main/lab-video.js"
+              >Test code</a
+            >
+            · Practice footage by Jaxon Matthew Willis via
+            <a href="https://github.com/Porspective/read-the-field#clip-library"
+              >Pexels</a
+            >.
+          </p>
+        </details>
+      </section>
+    </main>
+    <footer>
+      Built by Porter Robertson with AI assistance
+      <a href="duel.html">Beat the model on film →</a>
+    </footer>
+  </body>
+</html>
