@@ -123,7 +123,7 @@ const AutoFilm = (() => {
   function change() {
     GameRoom.reset();
     if (curated) {
-      openFilm(null, true);
+      openFilm(null, true, FilmLibrary.current || FilmLibrary.guided);
       return;
     }
     if (enabled) {
@@ -609,7 +609,7 @@ const AutoFilm = (() => {
         strongInk: b.strongInk,
       };
       if (overheadView) a.color = b.upper ? palette.Cyan : palette.Lime;
-      a.style = "ring";
+      a.style = "focus";
       markHelmet(a, head.x, head.y, img);
       const p = a.points[0];
       p.height = b.h;
@@ -631,7 +631,7 @@ const AutoFilm = (() => {
     }
     note(
       overheadView
-        ? "Cyan and lime mark each side at the snap. Tap a ring to follow a player."
+        ? "Cyan and lime mark each side at the snap. Tap a marker to follow a player."
         : start && found[0].points[0].libraryMark
           ? "Track 1 starts on a hand-marked player. The video drives the rest of the path."
           : "Tracks are numbered by detection. Choose Move to correct a track.",

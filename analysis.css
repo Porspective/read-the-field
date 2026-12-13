@@ -1527,3 +1527,175 @@ h1 {
     display: none;
   }
 }
+
+/* Film room • broadcast controls */
+:root {
+  --ink: #0a0c10;
+  --lime: #ff854f;
+  --line: #2d313a;
+  --muted: #acb3bf;
+  --surface: #151920;
+}
+body {
+  color: #f8f9fb;
+}
+header b {
+  text-transform: uppercase;
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: -0.045em;
+}
+header b:before {
+  background: repeating-linear-gradient(
+    90deg,
+    #ff713c 0 6px,
+    transparent 6px 10px
+  );
+}
+header {
+  height: 58px;
+}
+h1 {
+  font-weight: 800;
+}
+button,
+.load,
+select,
+#reel button,
+#reel img,
+.stage,
+#play,
+.time,
+#pickBar {
+  border-radius: 3px;
+}
+.sources button,
+.load {
+  border-color: #3a414d;
+}
+.sources .load:first-child {
+  background: #f5f6f8;
+  color: #080a0e;
+  border-color: #fff;
+}
+#reel button,
+.bench button,
+#rescan,
+#styles button,
+.scope,
+.time,
+.graphBox,
+#gameLog,
+#lineup {
+  background: var(--surface);
+}
+#reel button[aria-pressed="true"],
+#styles button[aria-pressed="true"] {
+  background: #23252c;
+}
+#reel button:hover,
+.bench button:hover,
+#rescan:hover,
+#styles button:hover,
+#pickBar button:hover,
+.person button:hover,
+.sources button:hover {
+  background: #292e37;
+}
+#roster .person.selected {
+  background: #1b2028;
+}
+#roster .person b {
+  border: 0;
+  border-radius: 1px;
+  color: #c2c8d3;
+  background: #222832;
+  font: 700 13px var(--mono);
+  width: 39px;
+  height: 28px;
+}
+#roster .person.selected b {
+  background: var(--player);
+  color: var(--ink);
+}
+#roster .person {
+  border-bottom-color: #23272e;
+}
+#styles button {
+  font-size: 12px;
+  min-width: 0;
+}
+#roster,
+#reel {
+  scrollbar-color: #454c58 #12151b;
+}
+#pickBar {
+  background: #11141a;
+  border-color: #2a303a;
+}
+#pickBar button,
+.modes button {
+  background: #1c212a;
+  border-color: #333a46;
+}
+.time input[type="range"] {
+  accent-color: var(--lime);
+}
+#switchScan[aria-pressed="true"],
+.modes button[aria-pressed="true"],
+#pickBar button[aria-pressed="true"] {
+  background: #ff804c;
+  color: #0a0c10;
+}
+.stage {
+  background: #030406;
+}
+#colors button:before {
+  width: 18px;
+  height: 18px;
+}
+@media (max-width: 700px) {
+  header b {
+    font-size: 14px;
+    gap: 6px;
+  }
+  header b:before {
+    width: 21px;
+    background-size: auto;
+    background: repeating-linear-gradient(
+      90deg,
+      #ff713c 0 5px,
+      transparent 5px 8px
+    );
+    height: 15px;
+  }
+  header nav {
+    gap: 10px;
+  }
+  header nav a {
+    font-size: 12px;
+  }
+  .row p {
+    font-size: 13px;
+  }
+  .row {
+    margin: 12px 0;
+  }
+  #shelf {
+    margin-bottom: 8px;
+  }
+}
+@media (max-width: 375px) {
+  header b {
+    font-size: 12px;
+  }
+  header nav {
+    gap: 7px;
+  }
+  header nav a {
+    font-size: 11px;
+  }
+  #styles button {
+    font-size: 11px;
+  }
+}

@@ -320,7 +320,7 @@ async function move(t, step = false) {
       current()?.predicted
         ? "Estimated position. Tap the visible helmet to correct it, or use Review to see the recovery."
         : current()
-          ? "Resume tracking or tap the player to correct the ring."
+          ? "Resume tracking or tap the player to correct the marker."
           : preRoll()
             ? "Press play. Player tracking starts at 1.50 s."
             : "Tap the player to start a new track here.",
@@ -384,7 +384,15 @@ async function openFilm(
       if (id !== session) return;
       ready = true;
       capture(v.currentTime);
-      if (!guided) {
+      if (item?.focus && !unmarked) {
+        Object.assign(players[0], item.focus);
+        startMark();
+        AutoFilm.open(true);
+        draw();
+        note(
+          "Play to follow the runner from a hand-marked start, or select Try Auto to scan the frame.",
+        );
+      } else if (!guided) {
         note(
           FilmLibrary.paused
             ? "Press play to track. Tap a helmet to adjust a marker."

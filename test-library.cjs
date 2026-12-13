@@ -130,6 +130,8 @@ const assert = require("node:assert/strict");
       .evaluateAll((bs) => bs.map((b) => b.dataset.clip));
     assert.deepEqual(keys, [
       "buffalo",
+      "singletary",
+      "naples",
       "series",
       "wide",
       "aerial",

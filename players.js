@@ -1,5 +1,6 @@
 "use strict";
 const palette = {
+  Orange: "#ff713c",
   Lime: "#daff59",
   Coral: "#ff8580",
   Cyan: "#65ecff",
@@ -24,8 +25,8 @@ function player(
     position,
     team,
     small,
-    color: Object.values(palette)[index % Object.keys(palette).length],
-    style: "ring",
+    color: index === 0 ? palette.Orange : palette.White,
+    style: "focus",
     visible: true,
     points: [],
     model: null,
@@ -297,6 +298,161 @@ function record(a, p) {
   }
   pts.push(p);
 }
+// All geometry stays in source coordinates, including the clickable caption.
+function focusMarker(a, p, primary, color, u, captions) {
+  const { x, y } = p;
+  const tag = $("names").checked;
+  const trail = $("trail").value;
+  ctx.save();
+  // When pan compensation loses the background, suppress the misleading
+  // screen-space trail until a new continuous segment is available.
+  if (
+    primary &&
+    trail !== "0" &&
+    (!$("correct").checked || p.pan?.votes || overheadView)
+  ) {
+    const path = [],
+      lock = $("correct").checked && p.pan?.votes;
+    const since = trail === "all" ? 0 : stamp - Number(trail);
+    for (let i = a.points.length - 1; i >= 0; i--) {
+      const q = a.points[i];
+      if (q.t > p.t) continue;
+      if (q.archived || q.t < since || (lock && q.pan?.id !== p.pan.id)) break;
+      path.push([
+        q.x + (lock ? p.pan.x - q.pan.x : 0),
+        q.y + (lock ? p.pan.y - q.pan.y : 0),
+        q.predicted,
+      ]);
+      if (q.manual || q.segmentStart) break;
+    }
+    // Draw a smooth display path. The underlying samples remain untouched.
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    for (let i = path.length - 1; i > 0; i--) {
+      const a = path[i],
+        b = path[i - 1],
+        d = path[i + 1] || a;
+      const estimated = a[2] || b[2],
+        f = 1 - i / path.length;
+      ctx.globalAlpha = 0.32 + 0.62 * f;
+      ctx.beginPath();
+      ctx.moveTo((a[0] + d[0]) / 2, (a[1] + d[1]) / 2);
+      ctx.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+      if (i === 1) ctx.lineTo(b[0], b[1]);
+      if (estimated && i % 2 === 0) continue;
+      ctx.lineWidth = (1.2 + f) * u;
+      ctx.strokeStyle = estimated ? "#ffc06d" : color;
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+  const id = players.indexOf(a) + 1;
+  const small = view.clientWidth < 540;
+  const left = crop.x + 2 * u,
+    top = crop.y + 2 * u,
+    right = crop.x + view.width / crop.z - 2 * u;
+  if (!primary) {
+    const k = overheadView ? 3.8 : small ? 3.4 : 4.5;
+    ctx.translate(x, y);
+    ctx.scale(u, u);
+    ctx.beginPath();
+    ctx.moveTo(-k, -k - 5);
+    ctx.lineTo(k, -k - 5);
+    ctx.lineTo(0, -4);
+    ctx.closePath();
+    ctx.lineWidth = 1.7;
+    ctx.strokeStyle = "#0c111be0";
+    ctx.stroke();
+    ctx.fillStyle = color;
+    ctx.fill();
+    if (tag && !overheadView && !small) {
+      ctx.fillStyle = "#080b11db";
+      ctx.fillRect(-9, -24, 18, 14);
+      ctx.fillStyle = color;
+      ctx.font = "bold 10px Arial";
+      ctx.textAlign = "center";
+      ctx.fillText(a.number || id, 0, -13, 17);
+      captions.push({
+        a,
+        x: x - 9 * u,
+        y: y - 24 * u,
+        w: 18 * u,
+        h: 20 * u,
+        hitOnly: true,
+      });
+    }
+    ctx.restore();
+    return;
+  }
+  const wScale = small ? 0.87 : 1;
+  const name =
+    (a.number ? "#" + a.number + "  " : "") +
+    a.name.toUpperCase() +
+    (p.predicted ? "  ?" : "");
+  const font = "bold " + 12 * wScale + "px Arial";
+  ctx.font = font;
+  const w = Math.min(right - left, (ctx.measureText(name).width + 24) * u);
+  const h = (small ? 20 : 24) * u;
+  const clearance = overheadView
+    ? 6
+    : clamp(((p.height || a.scaleHint || 68) * 0.102) / u, 6, 28);
+  const up = y - top > h + (24 + clearance) * u;
+  const side = up ? -1 : 1;
+  let tx = clamp(x - w / 2, left, right - w),
+    ty = up ? y - (22 + clearance) * u - h : y + (22 + clearance) * u;
+  if (tag) {
+    for (const c of captions) {
+      if (
+        c.hitOnly ||
+        tx >= c.x + c.w ||
+        tx + w <= c.x ||
+        ty >= c.y + c.h ||
+        ty + h <= c.y
+      )
+        continue;
+      tx = clamp(
+        x < c.x + c.w / 2 ? c.x - w - 5 * u : c.x + c.w + 5 * u,
+        left,
+        right - w,
+      );
+    }
+    const endpoint = clamp(x, tx + 6 * u, tx + w - 6 * u);
+    ctx.beginPath();
+    ctx.moveTo(x, y + side * (clearance + 9) * u);
+    ctx.lineTo(endpoint, up ? ty + h : ty);
+    ctx.strokeStyle = "rgba(255,255,255,.93)";
+    ctx.lineWidth = 1.35 * u;
+    if (p.predicted) ctx.setLineDash([2 * u, 2 * u]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    captions.push({
+      a,
+      x: tx,
+      y: ty,
+      w,
+      h,
+      color,
+      text: name,
+      font,
+      unit: u,
+      focusTag: true,
+    });
+  }
+  ctx.translate(x, y);
+  ctx.scale(u, u * side);
+  ctx.beginPath();
+  ctx.moveTo(-8, clearance + 10);
+  ctx.lineTo(0, clearance);
+  ctx.lineTo(8, clearance + 10);
+  ctx.closePath();
+  ctx.strokeStyle = "#0a0c12bd";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.restore();
+}
+
 function highlight() {
   const active = players
     .filter((a) => {
@@ -335,14 +491,20 @@ function highlight() {
         : compact
           ? (8 + 1.8 * (factor - 1)) / Math.sqrt(crop.z)
           : (a.small ? 10 : 14) + 3 * (factor - 1);
-    const color = p.predicted ? "#ffad69" : a.color;
+    const color = p.predicted ? "#ffc06d" : a.color;
+    const unit = clamp(factor, 1, 2.2) / crop.z;
+    const primary = focused || comparing;
+    if (a.style === "focus") {
+      focusMarker(a, p, primary, color, unit, captions);
+      continue;
+    }
     ctx.save();
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     const stroke = (c, w = 2) => {
       w /= Math.sqrt(crop.z);
       ctx.strokeStyle = "#051617dd";
-      ctx.lineWidth = w + 2.5 / crop.z;
+      ctx.lineWidth = w + 1.25 / crop.z;
       ctx.stroke();
       ctx.strokeStyle = c;
       ctx.lineWidth = w;
@@ -362,7 +524,7 @@ function highlight() {
       ctx.beginPath();
       const flush = () => {
         ctx.setLineDash(dashed ? [5, 5] : []);
-        stroke(dashed ? "#ffad69" : a.color, focused ? 3 : 2);
+        stroke(dashed ? "#ffad69" : a.color, focused ? 1.8 : 1.2);
         ctx.beginPath();
       };
       for (const sample of a.points) {
@@ -430,7 +592,7 @@ function highlight() {
       ctx.fillStyle = color + "55";
       ctx.fill();
     } else ctx.arc(x, y, r, 0, 2 * Math.PI);
-    stroke(color, focused ? 3.4 : 2.3);
+    stroke(color, focused ? 2.1 : 1.45);
     ctx.setLineDash([]);
     if (!overheadView && compact && $("names").checked && a.style === "ring") {
       ctx.fillStyle = "#041416dc";
@@ -515,7 +677,42 @@ function highlight() {
   Pick.labels(captions);
   // Keep route trails behind every nameplate, including during a crossing.
   ctx.save();
-  for (const { x, y, w, h, color, text, font } of captions) {
+  for (const {
+    x,
+    y,
+    w,
+    h,
+    color,
+    text,
+    font,
+    focusTag,
+    unit,
+    hitOnly,
+  } of captions) {
+    if (hitOnly) continue;
+    if (focusTag) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(unit, unit);
+      const width = w / unit,
+        height = h / unit;
+      ctx.fillStyle = "rgba(8,11,17,.94)";
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(width, 0);
+      ctx.lineTo(width - 5, height);
+      ctx.lineTo(0, height);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 3, height);
+      ctx.font = font;
+      ctx.fillStyle = "#fff";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, 10, height / 2 + 0.7, width - 21);
+      ctx.restore();
+      continue;
+    }
     ctx.font = font;
     ctx.fillStyle = color;
     ctx.fillRect(x, y, w, h);
@@ -629,7 +826,12 @@ function inspectTrack() {
   if (ready && p) {
     lens.drawImage(raw, p.x - 48, p.y - 22, 96, 66, 0, 0, 240, 166);
     lens.beginPath();
-    lens.arc(120, 55, 18, 0, Math.PI * 2);
+    for (const i of [-1, 1])
+      for (const j of [-1, 1]) {
+        lens.moveTo(120 + 12 * i, 55 + 22 * j);
+        lens.lineTo(120 + 22 * i, 55 + 22 * j);
+        lens.lineTo(120 + 22 * i, 55 + 12 * j);
+      }
     lens.setLineDash(p.predicted ? [5, 4] : []);
     lens.lineWidth = 2;
     lens.strokeStyle = p.predicted ? "#ffad69" : a.color;

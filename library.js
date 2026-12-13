@@ -17,6 +17,36 @@ const FilmLibrary = (() => {
       mark: [445, 246],
     },
     {
+      key: "singletary",
+      title: "Singletary",
+      label: "NFL · TD run",
+      name: "Bills at Bears · 14-yard TD",
+      mark: [536, 244],
+      focus: {
+        name: "Devin Singletary",
+        number: "26",
+        team: "BUF",
+        position: "RB",
+        scaleHint: 62,
+      },
+      source: "Devin_Singletary_touchdown_(51394753691).webm",
+      author: "Ryan Dickey",
+      license: "by/2.0",
+    },
+    {
+      key: "naples",
+      title: "Naples",
+      label: "High school",
+      name: "Naples · High school football",
+      mark: [648, 170],
+      focus: { name: "Ball carrier", number: "4", scaleHint: 155 },
+      source:
+        "https://www.dvidshub.net/video/939802/afn-naples-naples-middle-high-school-football-b-roll",
+      author: "Caleb Foote / AFN Naples",
+      rights: "Public domain · Use conditions",
+      terms: "https://www.dvidshub.net/about/copyright",
+    },
+    {
       key: "series",
       title: "Auto game",
       label: "2 plays + replay",
@@ -118,7 +148,8 @@ const FilmLibrary = (() => {
     return a;
   }
   for (const c of clips) {
-    if (c.overhead) {
+    if (c.terms) c.src = c.source;
+    else if (c.overhead) {
       c.src = c.source;
       c.rights = "Pexels License";
       c.terms = "https://www.pexels.com/license/";
@@ -161,6 +192,14 @@ const FilmLibrary = (() => {
         " · Edited, muted · ",
         link(c.rights, c.terms),
       );
+      if (c.focus)
+        credit.append(
+          " · Opening mark and jersey label supplied. Movement tracked from video.",
+        );
+      if (c.key === "naples")
+        credit.append(
+          " The appearance of U.S. Department of War (DoW) visual information does not imply or constitute DoW endorsement.",
+        );
       if (c.series)
         credit.append(
           " · ",
@@ -199,7 +238,7 @@ const FilmLibrary = (() => {
     const c =
       clips.find((c) => c.key === params.get("clip")) ||
       (auto ? clips.find((c) => c.key === "smu") : clips[0]);
-    openFilm(null, auto && c.key === "smu", c);
+    openFilm(null, auto && (c.key === "smu" || !!c.focus), c);
     if (location.hash === "#predict")
       window.addEventListener("load", () => id("predict").scrollIntoView(), {
         once: true,

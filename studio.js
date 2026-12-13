@@ -236,11 +236,11 @@ function pairLink() {
   ctx.moveTo(a.x, a.y);
   ctx.lineTo(b.x, b.y);
   ctx.strokeStyle = "#031319";
-  ctx.lineWidth = 6;
+  ctx.lineWidth = 2.6 / crop.z;
   ctx.stroke();
-  ctx.setLineDash([6, 4]);
+  ctx.setLineDash([5 / crop.z, 4 / crop.z]);
   ctx.strokeStyle = a.predicted || b.predicted ? "#ffad69" : "#ffffff";
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 1.6 / crop.z;
   ctx.stroke();
   ctx.restore();
 }

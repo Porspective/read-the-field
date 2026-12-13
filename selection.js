@@ -27,7 +27,12 @@ const Pick = (() => {
         dy = y - p.y;
       const reach = a.small ? 10 : 15;
       const radius = Math.max(reach, Math.min(28, 12 * scale));
-      const high = a.style === "arrow" ? 30 : 0;
+      const high =
+        a.style === "arrow"
+          ? 30
+          : a.style === "focus"
+            ? Math.min(17, 11 * scale)
+            : 0;
       const low = overheadView
         ? 0
         : a.style === "spot"

@@ -488,9 +488,9 @@ const FilmRead = (function () {
       view.width / scale - 16,
       Math.max(ctx.measureText(bottom).width + 24, compact ? 151 : 212),
     );
-    ctx.fillStyle = "rgba(4,18,22,.94)";
+    ctx.fillStyle = "rgba(9,12,17,.92)";
     ctx.fillRect(0, 0, width, h);
-    const c = actual ? "#73e7de" : "#daff59";
+    const c = actual ? "#8fe6ed" : "#ff854c";
     ctx.fillStyle = c;
     ctx.fillRect(0, 0, 4, h);
     ctx.fillStyle = "white";
