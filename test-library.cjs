@@ -39,6 +39,59 @@ const assert = require("node:assert/strict");
     await model.locator("#app").waitFor();
     assert.equal(await model.locator("#distance").inputValue(), "1");
     await page.waitForFunction(() => players.length >= 3);
+    // Stepping beyond the old display tolerance must create fresh points,
+    // including when automatic rescans are off. Rewinding must preserve them.
+    await page.click("#switchScan");
+    for (let i = 1; i <= 12; i++) {
+      await page.click("#forward");
+      await page.waitForFunction(
+        (i) => !v.seeking && stamp >= i / 30 - 0.002,
+        i,
+      );
+      assert(
+        await page.evaluate(
+          () =>
+            mode === "idle" &&
+            current() &&
+            Math.abs(current().t - stamp) < 0.002,
+        ),
+      );
+    }
+    assert(
+      await page.evaluate(
+        () =>
+          selected.points.length === 13 &&
+          players.filter((p) => positionAt(p)).length >= 6,
+      ),
+    );
+    await page.click("#back");
+    await page.waitForFunction(() => !v.seeking && stamp < 0.38);
+    await page.click("#forward");
+    await page.waitForFunction(() => !v.seeking && stamp > 0.39);
+    assert.equal(await page.evaluate(() => selected.points.length), 13);
+    console.log("12 paused frame advances, back and forward passed.");
+    assert.deepEqual(
+      await page.evaluate(() => {
+        const a = {
+          points: [
+            { t: 0, x: 0, y: 0 },
+            { t: 0.2, x: 10, y: 20 },
+          ],
+        };
+        const p = positionAt(a, 0.1);
+        a.points[1].segmentStart = true;
+        return [
+          p?.predicted,
+          p?.x,
+          p?.y,
+          positionAt(a, 0.1),
+          positionAt(a, 0.4),
+        ];
+      }),
+      [true, 5, 10, null, null],
+    );
+    await page.click('[data-clip="buffalo"]');
+    await wait("buffalo");
     const before = await page.evaluate(() =>
       players.map((p) => [positionAt(p).x, positionAt(p).y]),
     );

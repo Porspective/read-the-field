@@ -14,7 +14,7 @@ const FilmLibrary = (() => {
       reveal: 9,
       actual: "Run",
       result: "Singletary · 14-yard TD",
-      mark: [436, 238],
+      mark: [445, 246],
     },
     {
       key: "bethel",
@@ -70,7 +70,7 @@ const FilmLibrary = (() => {
       reveal: 5.5,
       actual: "Dropback",
       result: "Milton to Davis · TD",
-      mark: [458, 297],
+      mark: [324, 290],
     },
   ];
   const reel = id("reel"),

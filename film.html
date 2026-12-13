@@ -535,7 +535,7 @@
       <div class="row">
         <div>
           <h1>Film room<span>.</span></h1>
-          <p>Pick a clip, call the play and track the players.</p>
+          <p>For best tracking, use a high, wide sideline view.</p>
         </div>
         <div class="sources">
           <label class="load"
@@ -697,7 +697,7 @@
             <button
               id="forward"
               aria-label="Forward 1/30 second"
-              title="Forward 1/30 second"
+              title="Track forward 1/30 second"
             >
               <svg aria-hidden="true" viewBox="0 0 24 24">
                 <path d="M19 5v14M6 5l10 7-10 7z" />
@@ -1314,11 +1314,11 @@
         <p>
           Opening a video, camera or shared tab starts Auto. Try Auto runs the
           raw SMU example without saved labels. Other library clips start
-          paused. If you play before the first detection or the scanner finds no
-          players, a hand-marked starting point lets you track right away. The
-          browser downloads the detector, English text reader and play data on
-          first use. Frames stay on your device. Turn Auto off to pause
-          detection. Choose Move to correct a track.
+          paused. A hand-marked starting point picks the featured player when a
+          nearby detection is available, or starts the track if you play before
+          detection finishes. The browser downloads the detector, English text
+          reader and play data on first use. Frames stay on your device. Turn
+          Auto off to pause detection. Choose Move to correct a track.
         </p>
         <p>
           The scanner picks up to 22 likely players on turf or snow. After a gap
@@ -1361,13 +1361,14 @@
           with blank player details.
         </p>
         <p>
-          The tracker compares the helmet with the starting patch, recent
-          frames, shoulder colors and predicted motion. Dashed marks show
-          estimates during a brief gap. Once the player is visible again the
-          tracker searches for a match and connects the two observations for
-          review. Select Next estimate to check a gap. A long gap needs a new
-          tap. The distant profile is for a small white helmet over a strongly
-          colored jersey.
+          Use one steady shot with the formation visible. Step forward while
+          paused to extend existing tracks one frame at a time. The tracker
+          compares the helmet and upper jersey with the initial mark and recent
+          frames, allowing for camera motion. Dashed marks show estimates during
+          a brief gap. Once the player is visible again the tracker searches for
+          a match and connects the two observations for review. Select Next
+          estimate to check a gap. A long gap needs a new tap. The distant
+          profile is for a small white helmet over a strongly colored jersey.
         </p>
         <p>
           Follow zooms in on a player or pair. Matchup shows the distance
@@ -1417,7 +1418,8 @@
       · <a href="https://github.com/Porspective/read-the-field">Code</a>
     </footer>
     <script src="tracker.js?v=4"></script>
-    <script src="players.js?v=12"></script>
+    <script src="field-track.js?v=13"></script>
+    <script src="players.js?v=13"></script>
     <script src="motion.js?v=5"></script>
     <script src="studio.js?v=11"></script>
     <script src="calls.js?v=12"></script>
@@ -1426,10 +1428,10 @@
     <script src="vision.js?v=12"></script>
     <script src="scout.js?v=11"></script>
     <script src="read-score.js?v=11"></script>
-    <script src="auto.js?v=12"></script>
-    <script src="library.js?v=11"></script>
+    <script src="auto.js?v=13"></script>
+    <script src="library.js?v=13"></script>
     <script src="predict.js?v=12"></script>
-    <script src="selection.js?v=12"></script>
-    <script src="film.js?v=12"></script>
+    <script src="selection.js?v=13"></script>
+    <script src="film.js?v=13"></script>
   </body>
 </html>

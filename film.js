@@ -35,6 +35,7 @@ function canTrack(a) {
   const p = positionAt(a);
   return (
     p &&
+    !p.preview &&
     (!p.predicted || a.model?.lastSeen === p.t) &&
     (!a.lost || p.t >= stamp - 0.001)
   );
@@ -131,6 +132,7 @@ function capture(t) {
 function mark(x, y) {
   AutoFilm.cancelStart();
   AutoFilm.resume();
+  if (selected.auto?.height) selected.scaleHint = selected.auto.height;
   selected.auto = null;
   selected.restart = false;
   Pick.marked(selected);
@@ -234,15 +236,64 @@ function seek(t) {
     v.currentTime = t;
   });
 }
-async function move(t) {
+function trackFrame(img, t, camera, roster) {
+  const peers = [];
+  const active = roster
+    .filter((a) => a.model)
+    .sort(
+      (a, b) =>
+        Number(!!a.model.identity?.dark) - Number(!!b.model.identity?.dark) ||
+        Number(b === selected) - Number(a === selected) ||
+        (a.model.gap || 0) - (b.model.gap || 0),
+    );
+  for (const a of active) {
+    if (t <= a.model.time + 0.001) continue;
+    const p = a.model.step(img, t, peers, camera);
+    if (p?.lost) {
+      a.model = null;
+      a.lost = true;
+    } else if (p) {
+      p.pan = camera;
+      record(a, p);
+      if (!p.predicted) peers.push(a.model);
+    }
+  }
+}
+// Extend only paths ending at this frame. Seeking through a saved run
+// must never overwrite points or attach a future mark to an older frame.
+async function move(t, step = false) {
   if (!ready || stream) return false;
   Pick.clear();
   pause();
   const n = cycle;
+  const extend = step
+    ? players.filter(
+        (a) => canTrack(a) && Math.abs(a.points.at(-1).t - stamp) < 0.002,
+      )
+    : [];
+  if (extend.length) {
+    const img = pixels();
+    for (const a of extend) {
+      const p = a.points.at(-1);
+      if (!a.model || a.model.lastSeen !== p.t) anchor(a, p, img);
+    }
+    cameraStart(img);
+  }
+  const before = stamp;
   try {
     await seek(t);
     if (n !== cycle) return false;
     capture(v.currentTime);
+    if (extend.length && stamp > before + 0.001 && stamp - before < 0.21) {
+      const img = pixels();
+      if (!cameraCut(img, stamp))
+        trackFrame(img, stamp, cameraFrame(img, stamp), extend);
+      else
+        for (const a of extend) {
+          a.model = null;
+          a.lost = true;
+        }
+    }
     if ($("scout").open) FilmRead.refreshQuick();
     draw();
     note(
@@ -534,25 +585,7 @@ function loop(n) {
             }
           }
         }
-        const peers = [];
-        const active = players
-          .filter((a) => a.model)
-          .sort(
-            (a, b) =>
-              Number(a.model.identity.dark) - Number(b.model.identity.dark),
-          );
-        for (const a of active) {
-          if (t <= a.model.time + 0.001) continue;
-          const p = a.model.step(img, t, peers);
-          if (p?.lost) {
-            a.model = null;
-            a.lost = true;
-          } else if (p) {
-            p.pan = camera;
-            record(a, p);
-            if (!p.predicted) peers.push(a.model);
-          }
-        }
+        trackFrame(img, t, camera, players);
         if (!players.some((a) => a.model)) {
           if (AutoFilm.currentAuto()) {
             mode = stream ? "idle" : "play";
@@ -689,7 +722,7 @@ $("rate").onchange = () => {
   if (!stream) v.playbackRate = +$("rate").value;
 };
 $("back").onclick = () => move(stamp - 1 / 30);
-$("forward").onclick = () => move(stamp + 1 / 30);
+$("forward").onclick = () => move(stamp + 1 / 30, true);
 $("clear").onclick = () => {
   if (!stream) pause();
   Pick.clear();
@@ -731,19 +764,21 @@ $("download").onclick = () => {
           (p.sourceX ?? (p.x * width) / raw.width).toFixed(1),
           (p.sourceY ?? (p.y * height) / raw.height).toFixed(1),
           p.error?.toFixed(2) ?? "",
-          p.segmentStart
-            ? "new detection"
-            : p.detected
-              ? "detected"
-              : p.manual
-                ? "manual"
-                : p.interpolated
-                  ? "interpolated"
-                  : p.predicted
-                    ? "predicted"
-                    : p.recovered
-                      ? "reacquired"
-                      : "tracked",
+          p.libraryMark
+            ? "manual"
+            : p.segmentStart
+              ? "new detection"
+              : p.detected
+                ? "detected"
+                : p.manual
+                  ? "manual"
+                  : p.interpolated
+                    ? "interpolated"
+                    : p.predicted
+                      ? "predicted"
+                      : p.recovered
+                        ? "reacquired"
+                        : "tracked",
           ...[entry.name, entry.number, entry.position, entry.team].map(safe),
         ].join(","),
       );

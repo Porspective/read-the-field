@@ -42,7 +42,22 @@ function positionAt(a, t = stamp) {
     else hi = mid;
   }
   const p = list[lo - 1];
-  return p && !p.archived && t - p.t < 0.055 ? p : null;
+  if (!p || p.archived) return null;
+  if (t - p.t < 0.055) return p;
+  const q = list[lo];
+  // Review can land between saved frames on a slower device. Show only
+  // short, bounded gaps inside one path. Never write these to the history.
+  if (!q || q.archived || q.manual || q.segmentStart || q.t - p.t > 0.21)
+    return null;
+  const fraction = (t - p.t) / (q.t - p.t);
+  return {
+    x: Math.round(p.x + (q.x - p.x) * fraction),
+    y: Math.round(p.y + (q.y - p.y) * fraction),
+    t,
+    predicted: true,
+    interpolated: true,
+    preview: true,
+  };
 }
 function markHelmet(a, x, y, img) {
   const p = {
@@ -59,14 +74,18 @@ function markHelmet(a, x, y, img) {
 }
 function anchor(a, p, img) {
   a.lost = false;
-  a.model = new FeatureTrack(
+  // The guided example and the distant-player profile use the fine
+  // helmet tracker. Normal marks also use shoulder motion and camera pan.
+  const fine = a.small || !$("story").hidden;
+  const Matcher = fine ? FeatureTrack : FieldTrack;
+  a.model = new Matcher(
     img,
     raw.width,
     raw.height,
     p.x,
     p.y,
     p.t,
-    a.small,
+    fine ? a.small : p.height || a.auto?.height || a.scaleHint,
   );
 }
 function startPlayers(example = false) {

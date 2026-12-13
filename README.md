@@ -6,7 +6,7 @@ The opening clip is Buffalo at Chicago. Choose **Run** or **Dropback** to start 
 
 ### Track the formation
 
-Pause on a wide pre-snap view. **Rescan** checks smaller overlapping crops as well as the full field strips. Playback and live feeds use a lighter scan between tracking updates. The meter shows how many distinct positions are tracked across the frame, even when **Solo** hides other markers. Orange estimates and nearly coincident centers are excluded. A full meter can still include officials, substitutes or duplicate detections. It cannot recover players outside the picture.
+Use a steady, elevated sideline shot. Keep the players you care about in frame. Pause on a wide pre-snap view. **Rescan** checks smaller overlapping crops as well as the full field strips. Playback and live feeds use a lighter scan between tracking updates. The meter shows how many distinct positions are tracked across the frame, even when **Solo** hides other markers. Orange estimates and nearly coincident centers are excluded. A full meter can still include officials, substitutes or duplicate detections. It cannot recover players outside the picture.
 
 **Predict → Quick read** checks the tracked positions at that timestamp. With at least eight distinct positions it looks for a line of similarly colored jerseys and a pair at similar depth behind it. It uses the suggested shotgun flag or leaves alignment unknown. Verify the alignment, down and distance before pinning. On uploads and live feeds, a possible shotgun look on the opening scan or a settled formation can also inform the automatic read. The model uses that alignment flag alongside available game context. It has no individual-player inputs. The Buffalo game-book example and guided SMU read keep their own context.
 
@@ -29,7 +29,7 @@ The six clips are available directly from the film strip. Select a clip to reset
 | smu | [SMU vs Louisville](https://commons.wikimedia.org/wiki/File:Southern_Methodist_University_vs._Louisville_2025_touchdown_pass.webm) | OutlawRun | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | ucf | [UCF vs FAU](https://commons.wikimedia.org/wiki/File:Milton_Touchdown_Pass_to_Davis.webm) | [Flickr 127662106@N04](https://www.flickr.com/photos/127662106@N04/) | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) |
 
-Clips are trimmed, muted, resized and re-encoded. The Buffalo, SMU and UCF footage is also cropped. Thumbnails are extracted from those edits. No endorsement is implied. The tracker scans the opening frame of each new clip and accounts for spacing when choosing markers. If you play before the initial scan finishes or it finds no starters, one hand-marked helmet provides a starting point. The guided SMU clip uses its own four starting marks. All later tracking uses decoded frames. Challenges and result times are annotated for the library. The two individual route drills have no run/dropback challenge.
+Clips are trimmed, muted, resized and re-encoded. The Buffalo, SMU and UCF footage is also cropped. Thumbnails are extracted from those edits. No endorsement is implied. The tracker scans the opening frame of each new clip and accounts for spacing when choosing markers. The featured player starts with a hand-marked location if a detection is nearby, if no starters are found, or if playback starts before the scan finishes. Uploaded videos and live feeds have no saved marks. The guided SMU clip uses its own four starting marks. All later tracking uses decoded frames. Challenges and result times are annotated for the library. The two individual route drills have no run/dropback challenge.
 
 The [NFL game book, page 11](https://static.www.nfl.com/image/upload/v1677629326/gamecenter/55d0de4f-ca11-11eb-a5bf-7852384af74d.pdf#page=11) supplies Buffalo’s pre-snap situation and the outcome. The model receives only the situation. The estimate compares a 2021 preseason play with **later** seasons, 2023–25. This retrospective example is excluded from the benchmark. The displayed percentage is for run versus dropback. Direction is a separate estimate. For a unique 2024 or 2025 scoreboard match on your own footage, the form and archive use earlier seasons only. Editing the inputs prevents incoming reads from overwriting your changes until you reset.
 
@@ -94,13 +94,28 @@ An independent portfolio project by Porter Robertson, built with AI assistance. 
 
 In the guided SMU example, playback starts before the snap. Tracking starts at 1.50 seconds with four hand-marked helmet centers. All subsequent positions come from the decoded pixels and frame timestamps. The sample labels use visible jerseys and the [SMU roster](https://smumustangs.com/sports/football/roster/2025), [Louisville roster](https://gocards.com/sports/football/roster/2025) and [official play log](https://smumustangs.com/sports/football/stats/2025/louisville/boxscore/13991). Kevin Jennings threw the touchdown to Knight on the far side. Brinson runs the near route. On uploaded footage the detector assigns temporary track numbers. Names and positions require confirmation.
 
-The matcher combines a center-weighted patch, helmet brightness, shoulder and torso colors, recent motion and the initial reference. When a dark helmet and light jersey pass behind a nearby player moving in the same direction, that other track can constrain the search. Weak matches hold the reference fixed. For about half a second the algorithm can project motion and search for a reappearance. Large timestamp gaps or extended losses require another mark. Similar uniforms, dropped frames, crowding and cuts can still cause identity switches. Check the selected player in the magnified view.
+The standard tracker scores a helmet and upper-body patch against the first mark, the last match and a slowly updated reference. It adjusts the predicted position for the camera pan. In wide views, jersey movement helps separate a player from the background. A sudden stop on a stationary obstacle can trigger a brief estimate. A nearby detection with a compatible jersey color and size can restore a weak track if the match is unambiguous. Missing a scan alone no longer ends a good track.
+
+Use the forward frame button while paused to extend a track. Rewinding and stepping through saved positions preserves the existing points. Short gaps between saved frames can display as estimates. After a long seek, Auto can start fresh segments during playback. For a missing or incorrect marker, use **Move** to place it on the same player again.
+
+The guided SMU and distant-player matcher combines a center-weighted patch, helmet brightness, shoulder and torso colors, recent motion and the initial reference. When a dark helmet and light jersey pass behind a nearby player moving in the same direction, that other track can constrain the search. Weak matches hold the reference fixed. For about half a second the algorithm can project motion and search for a reappearance. Large timestamp gaps or extended losses require another mark. Similar uniforms, dropped frames, crowding and cuts can still cause identity switches. Check the selected player in the magnified view.
 
 Orange dashes show estimates. After reacquisition, the app interpolates between the surrounding observations for review. The CSV distinguishes new detections, detector corrections, manual marks, tracked points, predictions, interpolations and reacquisitions. Estimated rows have blank match errors. Positions use pixels in the source frame and times are in seconds from the clip or live preview start.
 
 **Follow camera pan** shifts the older points of a trail to account for camera movement. Each frame contributes up to 24 textured patches. The algorithm averages the displacements of patches that agree across multiple columns. Weak agreement breaks the trail into segments. Toggle the correction off to see the original path. This estimates translation only. Zoom, perspective and moving foreground objects can distort the result. CSV positions and simultaneous helmet gaps stay in the original video coordinates. The app does not measure yards or identify a play call.
 
 Serve this folder over HTTPS or a loopback address such as http://localhost:8000 with `python3 -m http.server 8000 --bind 127.0.0.1`. Live options depend on browser support and permissions. Protected video may be blocked.
+
+### Tracking checks
+
+Run `node test-field-track.cjs` with Node and FFmpeg. The test seeds six targets on the Buffalo, UCF and Ridley clips, then checks their positions every half second for five seconds. The same starting locations go to both matchers. Each check requires a measured point within 18 pixels of the hand-marked helmet. Lost and estimated points count as misses. These are development samples, with no periodic detector corrections. They measure individual locations, so a miss followed by recovery can still earn later matches.
+
+| Decoded frames used | Previous matcher | New matcher |
+| --- | ---: | ---: |
+| Every frame at 30 fps | 45 / 60 | 53 / 60 |
+| Every third frame at 10 fps | 39 / 60 | 50 / 60 |
+
+A receiver crossing behind the sideline down marker remains difficult, especially when frames are skipped. The tests use the same clips used during development and do not establish accuracy for other cameras, whole formations or play forecasts.
 
 ### Check the example
 

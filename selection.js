@@ -50,10 +50,12 @@ const Pick = (() => {
     if (bar.hidden) return;
     const text = moving
       ? "Tap the new helmet position"
-      : message ||
-        (!current()
-          ? "Tap a helmet to start"
-          : "Tap a marker to select or a free helmet to track");
+      : selected.lost && !current()
+        ? "Lost sight · Move to mark again"
+        : message ||
+          (!current()
+            ? "Tap a helmet to start"
+            : "Tap a marker to select or a free helmet to track");
     if ($("pickHint").textContent !== text) $("pickHint").textContent = text;
     if ($("pickName").textContent !== selected.name)
       $("pickName").textContent = selected.name;
@@ -86,6 +88,7 @@ const Pick = (() => {
       restart: a.restart,
       points: a.points,
       auto: a.auto,
+      scaleHint: a.scaleHint,
       lost: a.lost,
       chosen: a.chosen,
       edited: a.edited,

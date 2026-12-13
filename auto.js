@@ -287,7 +287,7 @@ const AutoFilm = (() => {
         for (const a of players)
           if (a.auto && a.model) {
             a.auto.unverified = (a.auto.unverified || 0) + 1;
-            if (a.auto.unverified >= 2) {
+            if (a.auto.unverified >= 4 && a.model.gap > 0) {
               a.model = null;
               a.lost = true;
             }
@@ -466,13 +466,14 @@ const AutoFilm = (() => {
     if (stamp - s.time > 0.3) return null;
     // Match in timestamp order so the current image never receives an
     // uncorrected box from a past frame. Reject an ambiguous propagation.
-    const m = new FeatureTrack(
+    const m = new FieldTrack(
       s.img,
       s.w,
       s.h,
       clamp(Math.round(p.x), 10, s.w - 11),
       clamp(Math.round(p.y), 10, s.h - 11),
       s.time,
+      b.h,
     );
     let end = null;
     for (const frame of s.frames) {
@@ -486,6 +487,21 @@ const AutoFilm = (() => {
     if (!enabled || !ready || v.seeking) return;
     const img = stream || stamp !== s.time ? pixels() : s.img;
     const found = [];
+    // For a library opening only, use its existing hand mark to choose
+    // the featured player. Every subsequent position comes from the video.
+    const start =
+      s.time < 0.05 && FilmLibrary.paused && FilmLibrary.current?.mark;
+    const distance = (b) => Math.hypot(b.cx - start[0], b.cy - start[1]);
+    if (start && boxes.length) {
+      const nearest = boxes.reduce((a, b) =>
+        distance(a) < distance(b) ? a : b,
+      );
+      if (distance(nearest) < nearest.h * 0.48)
+        boxes = [
+          { ...nearest, cx: start[0], cy: start[1], marked: true },
+          ...boxes.filter((b) => b !== nearest),
+        ];
+    }
     for (const b of boxes) {
       const head = advance(s, b);
       if (!head) continue;
@@ -498,8 +514,9 @@ const AutoFilm = (() => {
       p.height = b.h;
       p.light = b.light;
       p.segmentStart = true;
-      p.manual = false;
-      p.detected = true;
+      p.manual = !!b.marked;
+      p.detected = !b.marked;
+      p.libraryMark = !!b.marked;
       p.error = null;
       found.push(a);
     }
@@ -511,7 +528,11 @@ const AutoFilm = (() => {
       limit = Infinity;
       mode = "track";
     }
-    note("Tracks are numbered by detection. Choose Move to correct a track.");
+    note(
+      start && found[0].points[0].libraryMark
+        ? "Track 1 starts on a hand-marked player. The video drives the rest of the path."
+        : "Tracks are numbered by detection. Choose Move to correct a track.",
+    );
   }
   function headOf(b) {
     return { x: b.cx, y: b.cy };
@@ -522,6 +543,8 @@ const AutoFilm = (() => {
     // A user correction reserves just that slot. Continue finding the
     // rest of the formation when the camera widens.
     const initial = players.length;
+    const starting = mode === "play";
+    const restarted = new Set();
     const slots = players.filter(
       (a) =>
         a.auto &&
@@ -530,6 +553,8 @@ const AutoFilm = (() => {
         (!a.points.length ||
           ((explicit ||
             a.restart ||
+            // Playing beyond a previously tracked range after a seek.
+            (mode === "play" && s.time - a.points.at(-1).t > 0.21) ||
             (a.lost &&
               stamp - a.points.at(-1).t >
                 (boxes.some((b) => b.close) ? 0.25 : 0.78))) &&
@@ -559,6 +584,7 @@ const AutoFilm = (() => {
         a = player("Track " + (i + 1), "", "", "", i);
         players.push(a);
       }
+      restarted.add(a);
       occupied.push({ x: b.cx, y: b.cy });
       a.restart = false;
       a.auto = { height: b.h, rgb: b.rgb, light: b.light };
@@ -574,6 +600,13 @@ const AutoFilm = (() => {
       changed = true;
     }
     if (changed) {
+      if (starting)
+        for (const a of players) {
+          if (!restarted.has(a)) {
+            a.model = null;
+            if (a.points.at(-1)?.t < stamp - 0.055) a.lost = true;
+          }
+        }
       if (players.length > initial) choose(selected, false);
       if (stream || mode === "play") {
         cameraStart(img);
@@ -592,7 +625,7 @@ const AutoFilm = (() => {
     for (const a of players) {
       if (!a.auto || !a.model) continue;
       const p = positionAt(a, s.time);
-      if (!p || p.predicted) continue;
+      if (!p) continue;
       for (const b of boxes) {
         if (b.score < 0.38 || Math.abs(Math.log(b.h / a.auto.height)) > 0.48)
           continue;
@@ -601,8 +634,19 @@ const AutoFilm = (() => {
           dx = h.x - p.x,
           dy = h.y - p.y,
           dist = Math.hypot(dx, dy);
-        if (color > 105 || dist > Math.min(58, 0.48 * b.h)) continue;
-        pairs.push({ b, a, dx, dy, dist, cost: dist / b.h + color / 320 });
+        if (
+          color > (p.predicted ? 65 : 105) ||
+          dist > Math.min(58, (p.predicted ? 0.33 : 0.48) * b.h)
+        )
+          continue;
+        pairs.push({
+          b,
+          a,
+          dx,
+          dy,
+          dist,
+          cost: dist / b.h + color / 320 + (p.predicted ? 0.15 : 0),
+        });
       }
     }
     const taken = new Set(),
@@ -615,12 +659,50 @@ const AutoFilm = (() => {
       matched.add(a);
       taken.add(b);
       if (
-        dist < Math.min(16, b.h * 0.17) ||
+        (!positionAt(a)?.predicted &&
+          (dist < Math.min(20, b.h * 0.22) ||
+            a.chosen ||
+            a.edited ||
+            a === selected)) ||
+        pairs.some(
+          (k) => k !== item && k.b === b && k.cost - item.cost < 0.12,
+        ) ||
         pairs.some((k) => k !== item && k.a === a && k.cost - item.cost < 0.13)
       )
         continue;
       const p = positionAt(a);
-      if (!p || p.predicted || p.manual || stamp - s.time > 0.48) continue;
+      if (!p || p.manual || stamp - s.time > 0.3) continue;
+      if (p.predicted) {
+        // A unique same-color box may bridge a brief miss. Propagate it
+        // through the buffered images rather than attaching a stale box.
+        const next = advance(s, b);
+        if (
+          !next ||
+          a.points.at(-1) !== p ||
+          players.some((o) => {
+            const q = o !== a && positionAt(o);
+            return (
+              q &&
+              !q.predicted &&
+              Math.hypot(q.x - next.x, q.y - next.y) < 0.23 * b.h
+            );
+          })
+        )
+          continue;
+        const recovered = {
+          ...p,
+          x: Math.round(next.x),
+          y: Math.round(next.y),
+          predicted: false,
+          recovered: true,
+          detected: true,
+          error: null,
+        };
+        a.points.pop();
+        record(a, recovered);
+        anchor(a, recovered, pixels());
+        continue;
+      }
       const point = {
         ...p,
         x: clamp(Math.round(p.x + dx * 0.65), 10, raw.width - 11),
@@ -635,16 +717,6 @@ const AutoFilm = (() => {
     for (const a of players) {
       if (!a.auto || !a.model) continue;
       const p = positionAt(a, s.time);
-      if (
-        p?.predicted &&
-        stamp - a.model.time > 0.2 &&
-        a.auto.height > 80 &&
-        !boxes.some((b) => Math.hypot(p.x - b.cx, p.y - b.cy) < 0.42 * b.h)
-      ) {
-        a.model = null;
-        a.lost = true;
-        continue;
-      }
       if (!p || matched.has(a) || p.predicted) {
         a.auto.empty = a.auto.unverified = 0;
         continue;
@@ -669,7 +741,10 @@ const AutoFilm = (() => {
       if (
         (grass === 9 && turf > 21 && !nearby) ||
         a.auto.empty >= 2 ||
-        a.auto.unverified >= (a.auto.height > 80 ? 2 : 3)
+        (a.auto.unverified >= 4 &&
+          a.model.error > 38 &&
+          !a.chosen &&
+          a !== selected)
       ) {
         a.lost = true;
         a.model = null;

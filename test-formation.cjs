@@ -1,7 +1,7 @@
 "use strict";
 const assert = require("node:assert/strict");
 const Vision = require("./vision.js");
-const Track = require("./tracker.js");
+const Track = require("./field-track.js");
 
 // Controlled capacity test. Each target has a distinct texture and moves
 // independently. Only frame zero is seeded. No occlusions in this test.
