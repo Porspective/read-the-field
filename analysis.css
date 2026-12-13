@@ -1293,3 +1293,59 @@ h1 {
     min-height: 39px;
   }
 }
+#roster {
+  max-height: 306px;
+  overflow-y: auto;
+  scrollbar-color: #527074 #0c1e21;
+  scrollbar-width: thin;
+}
+#roster .person b {
+  font-size: 13px;
+}
+#roster .person {
+  min-width: 0;
+}
+#lineup {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font: 500 12px/1.4 var(--mono);
+  color: var(--muted);
+}
+#lineup[hidden] {
+  display: none;
+}
+#coverage {
+  white-space: nowrap;
+  color: var(--lime);
+}
+.ticks {
+  flex: 1;
+  height: 9px;
+  background: linear-gradient(
+    to right,
+    var(--lime) calc(var(--count) * 100% / 22),
+    #31484a 0
+  );
+  mask: linear-gradient(90deg, black 76%, transparent 76%) 0 0 / calc(100% / 22)
+    100%;
+}
+#shapeHint {
+  color: var(--muted);
+  font-size: 13px;
+}
+@media (max-width: 700px) {
+  #lineup {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    font-size: 11px;
+  }
+  #formation {
+    width: 100%;
+  }
+  #roster .person b {
+    font-size: 11px;
+  }
+}

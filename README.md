@@ -4,9 +4,15 @@
 
 The opening clip is Buffalo at Chicago. Choose **Run** or **Dropback** to start the play, then check your call against the outcome. **See model** pauses the film at its current timestamp. Change the situation, explore the field map and earlier plays, or pin a forecast to the video. The five-snap challenge uses separate 2025 plays.
 
+### Track the formation
+
+Pause on a wide pre-snap view. **Rescan** checks smaller overlapping crops as well as the full field strips. Playback and live feeds use a lighter scan between tracking updates. The meter shows how many distinct positions are tracked across the frame, even when **Solo** hides other markers. Orange estimates and nearly coincident centers are excluded. A full meter can still include officials, substitutes or duplicate detections. It cannot recover players outside the picture.
+
+**Predict → Quick read** checks the tracked positions at that timestamp. With at least eight distinct positions it looks for a line of similarly colored jerseys and a pair at similar depth behind it. It uses the suggested shotgun flag or leaves alignment unknown. Verify the alignment, down and distance before pinning. On uploads and live feeds, a possible shotgun look on the opening scan or a settled formation can also inform the automatic read. The model uses that alignment flag alongside available game context. It has no individual-player inputs. The Buffalo game-book example and guided SMU read keep their own context.
+
 ### Pick a player while paused
 
-Tap a ring, label or tracked player to select them without moving the other markers. **Solo** isolates the selection. Tap an unmarked helmet for a new track. At the six-player limit the app can reuse an unselected automatic slot with no later points. If all six are protected, choose **Move** on the track you want to change. Use **Undo** before playing or seeking to restore the last mark. **Play** tracks a new mark even with Auto off, including before the SMU reference frame.
+Tap a ring, label or tracked player to select them without moving the other markers. **Solo** isolates the selection. Tap an unmarked helmet for a new track. At the 22-player limit the app can reuse an unselected automatic slot with no later points. If all 22 are protected, choose **Move** on the track you want to change. Use **Undo** before playing or seeking to restore the last mark. **Play** tracks a new mark even with Auto off, including before the SMU reference frame.
 
 A change in both local tile colors and overall frame color can trigger a shot change. The tracker ends continuous paths there and can start fresh automatic segments. Reselect your player after the cut. Edits between similar angles can still be missed. Fast camera moves and flashes can trigger false cuts. A recorded clip can seek back to recover shorter steps after a large frame skip. A live feed cannot rewind.
 
@@ -74,7 +80,7 @@ An independent portfolio project by Porter Robertson, built with AI assistance. 
 
 1. Choose **SMU vs LOU**, then **Track live** to follow four players on SMU’s touchdown against Louisville. Select **Jabari Mack** and choose **Next estimate** after playback. Watch where the defender disappears behind Romello Brinson. Use **Review** at quarter speed to check how the marker recovers.
 2. Pick **Yamir Knight** and **Solo** to see the scoring route. Choose a ring, box, arrow or spotlight, adjust the trail or dim the field around the selected player. The eye toggles a single overlay. Hidden players still track.
-3. Open your own clip to start Auto. To correct a track, choose **Move**, tap a helmet and use **Edit player** for the name, number, position and team. Use **Add player** to mark up to six people. For the best start, mark them all on the same paused frame. The distant profile looks for a tiny light helmet above a saturated red or blue jersey.
+3. Open your own clip to start Auto. To correct a track, choose **Move**, tap a helmet and use **Edit player** for the name, number, position and team. Use **Add player** to mark up to 22 people. For the best start, mark them all on the same paused frame. The distant profile looks for a tiny light helmet above a saturated red or blue jersey.
 4. Use **Use camera** or **Share tab** for footage you have permission to share. Keep the tracker visible. Auto scans the preview as frames arrive. Resizing the live tab starts fresh automatic paths and retains the original coordinates for previous points. Re-mark custom players after a resize. The app asks for video only and neither uploads nor records the feed. **End live feed** releases the source. Save the CSV before switching clips.
 5. To correct a track, select its player, choose **Move** and tap the right helmet. This replaces that player’s later points. **Clear** removes the selected path. **SMU vs LOU** restores the four initial marks.
 
@@ -151,7 +157,7 @@ node test-forecast.cjs
 
 [Try Auto on the raw clip](https://porspective.github.io/read-the-field/film.html?auto=1) or open a recording, camera or shared tab. Auto scans the video before drawing overlays. The first run downloads the [local detection and text models](engine/README.md) and play data. Use a recent browser with WebAssembly SIMD, OffscreenCanvas and DecompressionStream. Camera and screen capture require permission and a secure context.
 
-- The detector checks overlapping field crops for people, ranks them using size, turf and neighboring players, and starts up to six numbered tracks. It uses motion and local appearance between scans. A lost slot can start a new path, marked **new detection** in CSV. Numbers identify slots. They can switch people. Edit the name or correct a mark to keep a slot from automatic reassignment. Rescan starts new segments on available automatic tracks.
+- The detector checks overlapping field crops for people, ranks them using size, turf and neighboring players, and starts up to 22 numbered tracks. It uses motion and local appearance between scans. A lost slot can start a new path, marked **new detection** in CSV. Numbers identify slots. They can switch people. Edit the name or correct a mark to keep a slot from automatic reassignment. Rescan starts new segments on available automatic tracks.
 - A backfield pair behind a cluster suggests a possible shotgun alignment. The English text reader checks common CBS and NBC score graphics in a full 16:9 picture, including letterboxed feeds. It also looks for down and distance near the top and bottom edges. Either can trigger a league tendency from 2023–24. A college clip can show an NFL comparison. Estimates can start after the snap if the camera misses the setup.
 - For a possible game match, both team abbreviations, both scores, quarter, clock, down and distance must resolve to one archived snap within a small clock tolerance. For 2024 and 2025 matches, the forecast uses earlier seasons only. Five seconds after the read, the possible game log appears. It supplies names and the recorded outcome. The video does not establish that the play is the same or that the result occurred at that time. The companion results.json stores both pre-play scores and indexes into a player name list for each row of snaps.json, from the same nflverse data and license.
 - Wide, uninterrupted views of green turf work best. The field filter also checks for snow and isolated runners in closer shots. Cuts, occlusion, camera motion, distant players and officials can throw off tracks. Partial graphics, unusual layouts and compression can change or prevent a read. The benchmark above used clean structured data. It does not measure automatic recognition accuracy.
@@ -166,6 +172,12 @@ Open a recording or connect a live feed, then choose **Predict**. Use **Quick re
 
 Quick read compares against 2023–25 NFL plays with the same down and distance band (1, 2–3, 4–6, 7–10 or 11+ yards). Optionally specify alignment and name a team to include its labeled results from the same situation. Earlier results on the current recording and previously logged calls from other videos are pooled using that name. The NFL reference rate gets the weight of eight observations. Without NFL history at least three local results are required. This is a heuristic for games with limited context, including college film. It has no measured non-NFL accuracy. A partial scoreboard read uses a 2023–24 reference and can narrow to the last two minutes of a half with 60 or more matching examples. NFL estimates use the historical database above. Manual predictions take precedence over automatic estimates. The browser saves notes and timestamps locally when storage is available. A fingerprint of the recording size and its first and last 64 KiB links those markers to the clip when reopened. Video stays on the device. Local logs never enter the NFL benchmark.
 
+### Formation checks
+
+Run `node test-formation.cjs` to follow 22 separated moving textures over 30 frames after seeding. Supply the optional directory with the two Big Data Bowl CSVs (`node test-formation.cjs data`) to check the formation rule on 132 complete, labeled snap frames from the Kansas City–New England sample game. The side-view projection gives every player the same height and assigns a light or dark jersey from the known team. These are idealized coordinates. No camera detection is involved.
+
+The rule suggested shotgun on 70 of 73 SHOTGUN snaps, 1 of 25 SINGLEBACK, 3 of 8 PISTOL, 0 of 9 EMPTY, 0 of 11 I_FORM and 0 of 6 JUMBO. These labels are separate formation categories. The rule looks for a pair and misses empty backfields. This game was used during development. The counts do not establish accuracy on unseen games.
+
 ### Broadcast test
 
 The test set has **four plays**. These are development checks on a small sample. Multiple frames from one play share the same scoreboard and many of the same players. The Ravens play was added after developing the scoreboard templates. Player placement was evaluated on the same clips used to refine the field filters.
@@ -174,9 +186,11 @@ The test set has **four plays**. These are development checks on a small sample.
 | --- | ---: | ---: |
 | Correct play found in the archive from the scoreboard | 0 / 12 | 12 / 12 |
 | Frames with at least one automatic candidate selected | 22 / 36 | 36 / 36 |
-| Frames with a selected marker within 20 pixels of the runner’s helmet | 1 / 16 | 9 / 16 |
+| Frames with a selected marker within 20 pixels of the runner’s helmet | 1 / 16 | 10 / 16 |
 
-A selected candidate may be a different player, official or sideline worker. The last check compares up to six estimated centers with a hand-marked helmet location in a 1152 × 648 picture. It does not measure identity continuity or whether the model knows who has the ball. A helmet near a pile of players is especially hard to score. Archive lookup measures recognition of past plays. These numbers do not measure prediction accuracy on live games.
+A selected candidate may be a different player, official or sideline worker. The last check compares up to 22 estimated centers with a hand-marked helmet location in a 1152 × 648 picture. It does not measure identity continuity or whether the model knows who has the ball. A helmet near a pile of players is especially hard to score. Archive lookup measures recognition of past plays. These numbers do not measure prediction accuracy on live games.
+
+For the 0.15-second frame of each highlight, the detailed scan placed 55 markers. Of these, 46 matched the 82 approximate helmet locations marked on 720 × 405 contact sheets. The six-slot version (3cc1c0b) matched 21 of the same 82. Each marker and reference can match once within 16 pixels. New counts were 13/20 (Jacksonville), 11/20 (Buffalo), 9/21 (snow) and 13/21 (Baltimore). Individual positions in a pile can be ambiguous. This checks placement in four stills only. Continuous playback uses fewer crops.
 
 The test uses the following public highlights. These broadcast clips are linked externally. Only the separately credited library footage is bundled.
 

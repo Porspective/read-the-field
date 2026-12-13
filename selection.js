@@ -17,7 +17,7 @@ const Pick = (() => {
     const label = targets.findLast(
       (r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h,
     );
-    if (label) return label.a;
+    // Dense lineups can put the selected caption over another target.
     let nearest = null,
       best = Infinity;
     for (const a of players) {
@@ -42,7 +42,7 @@ const Pick = (() => {
         nearest = a;
       }
     }
-    return nearest;
+    return best <= 10 ? nearest : label?.a || nearest;
   }
   function status() {
     const bar = $("pickBar");
@@ -128,14 +128,14 @@ const Pick = (() => {
             Number(a === selected) - Number(b === selected),
         );
       if (empty) a = empty;
-      else if (players.length < 6) {
+      else if (players.length < Vision.capacity) {
         const i = players.length;
         a = player("Player " + (i + 1), "", "", "", i);
         players.push(a);
         added = true;
       } else if (vacant.length) a = vacant[0];
       else {
-        message = "Six tracks full · select one and use Move";
+        message = "22 tracks full · select one and use Move";
         status();
         return;
       }

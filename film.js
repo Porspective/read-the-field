@@ -93,7 +93,7 @@ function controls() {
             : total
               ? total + " points"
               : "";
-  $("add").disabled = !active || players.length >= 6;
+  $("add").disabled = !active || players.length >= Vision.capacity;
   $("edit").disabled = !active;
   $("play").title = playing ? "Pause" : atEnd ? "Replay film" : "Play film";
   $("play").setAttribute("aria-label", $("play").title);

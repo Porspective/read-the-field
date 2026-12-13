@@ -28,11 +28,16 @@ const edge = 416,
   area = edge * edge;
 const canvas = new OffscreenCanvas(edge, edge);
 const g = canvas.getContext("2d", { willReadFrequently: true });
-async function detect(bitmap, left, top, size) {
+async function detect(bitmap, left, top, size, snow = false) {
   g.fillStyle = "#727272";
   g.fillRect(0, 0, edge, edge);
   g.drawImage(bitmap, left, top, size, size, 0, 0, edge, edge);
   const rgba = g.getImageData(0, 0, edge, edge).data;
+  if (snow) {
+    for (let i = 0; i < rgba.length; i += 4)
+      for (let c = 0; c < 3; c++)
+        rgba[i + c] = (rgba[i + c] - 158) * 1.65 + 128;
+  }
   const input = new Float32Array(3 * area);
   for (let i = 0; i < area; i++) {
     input[i] = rgba[4 * i + 2];

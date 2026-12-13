@@ -52,6 +52,119 @@ const games = {
     ],
   ],
 };
+// Approximate visible helmet centers at 0.15 s on 720 x 405 contact sheets.
+// Maximum bipartite matching prevents two boxes claiming the same reference.
+const openings = {
+  bark: [
+    [120, 74],
+    [233, 37],
+    [253, 76],
+    [240, 135],
+    [268, 166],
+    [142, 248],
+    [388, 59],
+    [389, 122],
+    [374, 149],
+    [371, 204],
+    [445, 51],
+    [480, 66],
+    [441, 103],
+    [431, 116],
+    [410, 135],
+    [436, 156],
+    [453, 174],
+    [405, 227],
+    [576, 116],
+    [578, 147],
+  ],
+  allen: [
+    [147, 141],
+    [333, 109],
+    [343, 133],
+    [339, 149],
+    [338, 160],
+    [398, 124],
+    [407, 138],
+    [419, 154],
+    [395, 170],
+    [392, 183],
+    [387, 195],
+    [471, 116],
+    [450, 127],
+    [453, 141],
+    [451, 150],
+    [458, 165],
+    [470, 172],
+    [508, 133],
+    [577, 142],
+    [589, 159],
+  ],
+  snow: [
+    [277, 59],
+    [241, 121],
+    [270, 136],
+    [269, 151],
+    [290, 166],
+    [270, 183],
+    [233, 201],
+    [262, 275],
+    [156, 145],
+    [133, 169],
+    [321, 60],
+    [313, 108],
+    [309, 135],
+    [318, 146],
+    [314, 162],
+    [316, 188],
+    [308, 215],
+    [311, 285],
+    [425, 127],
+    [440, 161],
+    [434, 200],
+  ],
+  ravens: [
+    [135, 137],
+    [123, 189],
+    [238, 254],
+    [277, 106],
+    [371, 78],
+    [309, 153],
+    [315, 176],
+    [402, 154],
+    [396, 168],
+    [411, 189],
+    [405, 196],
+    [452, 83],
+    [471, 110],
+    [448, 151],
+    [459, 158],
+    [437, 174],
+    [460, 181],
+    [476, 202],
+    [467, 259],
+    [571, 151],
+    [588, 165],
+  ],
+};
+function hits(heads, refs) {
+  const used = new Map();
+  function place(i, seen) {
+    const [x, y] = heads[i];
+    for (const [j, [a, b]] of refs.entries()) {
+      if (seen.has(j) || Math.hypot(x * 0.625 - a, y * 0.625 - b) > 16)
+        continue;
+      seen.add(j);
+      if (!used.has(j) || place(used.get(j), seen)) {
+        used.set(j, i);
+        return true;
+      }
+    }
+    return false;
+  }
+  heads.forEach((_, i) => place(i, new Set()));
+  return used.size;
+}
+
 (async () => {
   const browser = await chromium.launch();
   try {
@@ -78,7 +191,9 @@ const games = {
         await (await fetch("results.json")).json(),
       );
     });
-    let boards = 0,
+    let markers = 0,
+      referenceHits = 0,
+      boards = 0,
       coverage = 0,
       near = 0;
     for (const [name, [game, play, marks]] of Object.entries(games)) {
@@ -126,6 +241,18 @@ const games = {
           { file, early: i < 3 },
         );
         if (heads.length) coverage++;
+        if (i === 0) {
+          const n = hits(heads, openings[name]);
+          markers += heads.length;
+          referenceHits += n;
+          console.log(
+            name,
+            n,
+            "of",
+            openings[name].length,
+            "reference helmets",
+          );
+        }
         let distance;
         if (i >= 5) {
           const [x, y] = marks[i - 5];
@@ -143,7 +270,8 @@ const games = {
         );
       }
     }
-    console.log({ boards, coverage, near });
+    console.log({ boards, coverage, near, markers, referenceHits });
+    assert.ok(referenceHits >= 45);
     assert.equal(boards, 12);
     assert.equal(coverage, 36);
     assert.ok(near >= 9);

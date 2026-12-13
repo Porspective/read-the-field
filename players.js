@@ -24,7 +24,7 @@ function player(
     position,
     team,
     small,
-    color: Object.values(palette)[index % 6],
+    color: Object.values(palette)[index % Object.keys(palette).length],
     style: "ring",
     visible: true,
     points: [],
@@ -96,15 +96,17 @@ function startPlayers(example = false) {
   $("solo").checked = false;
   choose(players[0]);
 }
-function choose(a) {
+function choose(a, reveal = true) {
   if (comparing && a === other) other = selected;
   selected = a;
   configurePair();
-  selected.visible = true;
+  if (reveal) selected.visible = true;
   document.documentElement.style.setProperty("--player", a.color);
   const list = $("roster");
+  const scroll = list.scrollTop;
   list.replaceChildren();
-  for (const entry of players) {
+  for (const [i, entry] of players.entries()) {
+    if (entry.auto && !entry.edited) entry.name = "Track " + (i + 1);
     const row = document.createElement("div");
     row.className = "person" + (entry === a ? " selected" : "");
     row.style.setProperty("--player", entry.color);
@@ -112,8 +114,7 @@ function choose(a) {
       eye = document.createElement("button");
     pick.setAttribute("aria-pressed", String(entry === a));
     pick.innerHTML = "<b></b><span></span>";
-    pick.children[0].textContent =
-      entry.number || (entry.auto ? "T" + (players.indexOf(entry) + 1) : "–");
+    pick.children[0].textContent = entry.number || "T" + (i + 1);
     pick.children[1].textContent = entry.name;
     pick.title = entry.name;
     entry.status = document.createElement("small");
@@ -137,8 +138,17 @@ function choose(a) {
     row.append(pick, eye);
     list.append(row);
   }
-  $("add").disabled = players.length >= 6;
-  $("add").title = players.length >= 6 ? "Six players maximum" : "Add a player";
+  list.scrollTop = scroll;
+  if (reveal) {
+    const row = a.button.parentElement,
+      dy = row.getBoundingClientRect().top - list.getBoundingClientRect().top;
+    if (dy < 0) list.scrollTop += dy;
+    else if (dy + row.offsetHeight > list.clientHeight)
+      list.scrollTop += dy + row.offsetHeight - list.clientHeight;
+  }
+  $("add").disabled = players.length >= Vision.capacity;
+  $("add").title =
+    players.length >= Vision.capacity ? "22 players maximum" : "Add a player";
   for (const b of document.querySelectorAll("#colors button"))
     b.setAttribute("aria-pressed", String(b.dataset.color === a.color));
   for (const b of document.querySelectorAll("#styles button"))
@@ -255,6 +265,10 @@ function record(a, p) {
         q.interpolated = true;
       }
   }
+  if (a.auto) {
+    p.height = a.auto.height;
+    p.light = a.auto.light;
+  }
   pts.push(p);
 }
 function highlight() {
@@ -288,8 +302,11 @@ function highlight() {
   for (const a of active) {
     const p = positionAt(a),
       { x, y } = p,
-      r = (a.small ? 10 : 14) + 3 * (factor - 1),
-      focused = a === selected;
+      focused = a === selected,
+      compact = active.length > 7 && !focused,
+      r = compact
+        ? (8 + 1.8 * (factor - 1)) / Math.sqrt(crop.z)
+        : (a.small ? 10 : 14) + 3 * (factor - 1);
     const color = p.predicted ? "#ffad69" : a.color;
     ctx.save();
     ctx.lineCap = "round";
@@ -304,7 +321,7 @@ function highlight() {
       ctx.stroke();
     };
     const trail = $("trail").value;
-    if (trail !== "0") {
+    if (trail !== "0" && (!compact || trail === "all")) {
       const first =
         a.points.findLast((q) => q.segmentStart && q.t <= p.t)?.t || 0;
       const start = Math.max(
@@ -383,7 +400,20 @@ function highlight() {
     } else ctx.arc(x, y, r, 0, 2 * Math.PI);
     stroke(color, focused ? 3.4 : 2.3);
     ctx.setLineDash([]);
-    if ($("names").checked) {
+    if (compact && $("names").checked && a.style === "ring") {
+      ctx.fillStyle = "#041416dc";
+      ctx.fill();
+      ctx.fillStyle = color;
+      ctx.font = "bold " + r * 1.3 + "px Arial";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(
+        a.number || String(players.indexOf(a) + 1),
+        x,
+        y + 0.5,
+        r * 1.65,
+      );
+    } else if (!compact && $("names").checked) {
       const size = clamp(13 * factor, 12, 25) / Math.pow(crop.z, 0.78),
         tiny = view.clientWidth < 560 && !follow;
       ctx.font = "bold " + size + "px Arial";
@@ -468,7 +498,45 @@ function highlight() {
   }
   ctx.restore();
 }
+// Use the tracks at the displayed timestamp, even in Solo or Compare mode.
+function formationAt(t = stamp) {
+  const observed = [];
+  let estimates = 0;
+  for (const a of players) {
+    const p = positionAt(a, t);
+    if (!p) continue;
+    if (p.predicted) {
+      estimates++;
+      continue;
+    }
+    observed.push({ x: p.x, y: p.y, h: p.height, light: p.light });
+  }
+  return { ...Vision.formation(observed, raw.width), estimates };
+}
+function showLineup() {
+  const strip = $("lineup");
+  strip.hidden = !ready || !$("story").hidden;
+  if (strip.hidden) return;
+  const { n, estimates, gun } = formationAt();
+  const label = n + " / " + Vision.capacity + " tracked";
+  const detail = [
+    estimates ? estimates + " estimated" : "",
+    n < Vision.capacity ? "Partial view" : "Check all markers",
+    gun === 1
+      ? "Possible shotgun"
+      : n >= 8
+        ? "Alignment unclear"
+        : "Need a wider view",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  if ($("coverage").textContent !== label) $("coverage").textContent = label;
+  if ($("formation").textContent !== detail)
+    $("formation").textContent = detail;
+  strip.style.setProperty("--count", n);
+}
 function inspectTrack() {
+  showLineup();
   const a = selected,
     p = positionAt(a),
     pts = a.points;

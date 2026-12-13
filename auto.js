@@ -164,7 +164,7 @@ const AutoFilm = (() => {
   function scoutOpen() {
     return get("scout").open || get("editor").open;
   }
-  function sampleData() {
+  function sampleData(detailed) {
     const img = pixels(),
       w = raw.width,
       h = raw.height;
@@ -172,7 +172,7 @@ const AutoFilm = (() => {
       img,
       w,
       h,
-      field: Vision.terrain(img, w, h),
+      field: Vision.terrain(img, w, h, detailed),
       time: stamp,
       token: pass,
       epoch,
@@ -181,7 +181,7 @@ const AutoFilm = (() => {
   }
   function infer(frame, tiles) {
     return new Promise((resolve, reject) => {
-      const worker = (detector ??= new Worker("detector.js?v=8"));
+      const worker = (detector ??= new Worker("detector.js?v=12"));
       const timer = setTimeout(() => {
         worker.terminate();
         if (detector === worker) detector = null;
@@ -204,7 +204,7 @@ const AutoFilm = (() => {
   async function scan(first, rescan = false) {
     if (!enabled || !ready || busy || v.seeking) return;
     busy = true;
-    const s = sampleData();
+    const s = sampleData(first && !stream && mode === "idle");
     s.frames = [];
     pendingFrame = s;
     lastScan = s.time;
@@ -251,8 +251,7 @@ const AutoFilm = (() => {
     if (pendingFrame === s) pendingFrame = null;
     if (s.token === pass) busy = false;
     if (!isNew()) return;
-    const candidates = Vision.heads(group, FilmLibrary.paused && first),
-      alignment = Vision.alignment(group);
+    const candidates = Vision.heads(group, FilmLibrary.paused && first);
     const closeView = group.some((b) => b.close);
     const scene = group.length >= 3 || closeView;
     const settled =
@@ -266,11 +265,10 @@ const AutoFilm = (() => {
       scene &&
       group.length >= 5 &&
       !group.some((b) => b.h > s.w * 0.17) &&
-      (first || !lastGroup || stable === 1);
+      (first || stable >= 1);
     lastGroup = scene ? group : null;
     scans++;
-    const predictedFormation = !!alignment && alignment.backs.length > 1;
-    const gun = predictedFormation ? 1 : -1;
+
     const validTime = () =>
       stream
         ? stamp - s.time < 0.43
@@ -284,7 +282,7 @@ const AutoFilm = (() => {
       mode === "track" &&
       players.some((a) => a.auto)
     ) {
-      if (s.field) reconcile(s, group);
+      if (s.field) reconcile(s, candidates);
       else
         for (const a of players)
           if (a.auto && a.model) {
@@ -364,11 +362,23 @@ const AutoFilm = (() => {
       draw();
       return;
     }
+    const shape = formationAt(s.time);
+    const gun = lineup && validTime() && s.cycle === cycle ? shape.gun : -1;
     const lib = await db;
     if (!isNew()) return;
     const r = incoming && (await incoming);
     if (!isNew()) return;
-    const board = r?.text && lib ? Scout.parse(r.text, lib.teams) : null;
+    const previous = reads.findLast((x) => x.t <= s.time + 0.001);
+    // OCR runs less often than the detector. A stable formation can
+    // complete the same recent read between two scoreboard scans.
+    const recent =
+      previous && previous.epoch === s.epoch && s.time - previous.t < 2.5;
+    const board =
+      r?.text && lib
+        ? Scout.parse(r.text, lib.teams)
+        : !r && gun === 1 && recent && previous.gun !== 1
+          ? previous.context
+          : null;
     if (r) {
       const teams = board ? Object.keys(board.teamScores) : [];
       text(
@@ -395,21 +405,25 @@ const AutoFilm = (() => {
     }
     if (!lib) text("scoreStats", "Play archive unavailable");
     const credible = board?.down && board.yards;
-    if (lib && (credible || (lineup && predictedFormation))) {
-      const g = lineup ? gun : -1;
+    if (lib && (credible || gun === 1)) {
+      const g = gun;
       const guess = lib.model.read(credible ? board : null, g);
       if (guess) {
-        const previous = reads.findLast((x) => x.t <= s.time + 0.01);
         // A single misread of a team, the quarter or clock must not restart
         // the comparison timer. Keep a strong read through brief OCR dropouts.
         const sig = credible ? [board.down, board.yards].join("/") : "shape";
         if (
           !previous ||
+          (rescan && credible) ||
           s.time - previous.t > 16 ||
           (previous.sig !== sig &&
             credible &&
             (!previous.board || s.time - previous.t > 8)) ||
-          (guess.idx != null && previous.guess.idx == null)
+          (guess.idx != null && previous.guess.idx == null) ||
+          (g === 1 &&
+            previous.gun !== 1 &&
+            previous.sig === sig &&
+            s.time - previous.t < 2.5)
         ) {
           reads.push({
             t: s.time,
@@ -417,6 +431,9 @@ const AutoFilm = (() => {
             sig,
             board: !!credible,
             gun: g,
+            observed: shape.n,
+            context: credible ? board : null,
+            epoch: s.epoch,
             down: board?.down,
             yards: board?.yards,
             model: lib.model,
@@ -474,10 +491,12 @@ const AutoFilm = (() => {
       if (!head) continue;
       const i = found.length;
       const a = player("Track " + (i + 1), "", "", "", i);
-      a.auto = { height: b.h, rgb: b.rgb };
+      a.auto = { height: b.h, rgb: b.rgb, light: b.light };
       a.style = "ring";
       markHelmet(a, head.x, head.y, img);
       const p = a.points[0];
+      p.height = b.h;
+      p.light = b.light;
       p.segmentStart = true;
       p.manual = false;
       p.detected = true;
@@ -500,22 +519,9 @@ const AutoFilm = (() => {
   // Reuse a vacant numbered slot only after a gap. A new segment is a
   // separate detection and makes no assertion about the previous identity.
   function refill(s, boxes, explicit) {
-    // If a close-up was the first image, expand the roster once the
-    // camera widens. Never replace an edited or manually corrected slot.
-    if (
-      players.length < 6 &&
-      players.every((a) => a.auto && !a.edited) &&
-      boxes.length > players.length
-    ) {
-      const n = players.length;
-      for (let i = n; i < boxes.length; i++) {
-        const a = player("Track " + (i + 1), "", "", "", i);
-        a.auto = {};
-        a.lost = true;
-        players.push(a);
-      }
-      choose(selected);
-    }
+    // A user correction reserves just that slot. Continue finding the
+    // rest of the formation when the camera widens.
+    const initial = players.length;
     const slots = players.filter(
       (a) =>
         a.auto &&
@@ -529,25 +535,38 @@ const AutoFilm = (() => {
                 (boxes.some((b) => b.close) ? 0.25 : 0.78))) &&
             a.points.at(-1).t <= stamp + 0.001)),
     );
-    if (!slots.length) return;
+    const ceiling = Math.min(
+      Vision.capacity,
+      boxes.length +
+        players.filter((a) => !a.auto || a.chosen || a.edited).length,
+    );
+    if (!slots.length && initial >= ceiling) return;
     const occupied = players
       .filter((a) => !slots.includes(a))
       .map((a) => positionAt(a, s.time))
       .filter(Boolean);
-    const img = pixels();
+    const img = stamp === s.time ? s.img : pixels();
     let changed = false;
     for (const b of boxes) {
-      if (!slots.length) break;
-      if (occupied.some((p) => Math.hypot(p.x - b.cx, p.y - b.cy) < b.h * 0.45))
+      if (!slots.length && players.length >= ceiling) break;
+      if (occupied.some((p) => Math.hypot(p.x - b.cx, p.y - b.cy) < b.h * 0.26))
         continue;
       const next = advance(s, b);
       if (!next) continue;
-      const a = slots.shift();
+      let a = slots.shift();
+      if (!a) {
+        const i = players.length;
+        a = player("Track " + (i + 1), "", "", "", i);
+        players.push(a);
+      }
+      occupied.push({ x: b.cx, y: b.cy });
       a.restart = false;
-      a.auto = { height: b.h, rgb: b.rgb };
+      a.auto = { height: b.h, rgb: b.rgb, light: b.light };
       markHelmet(a, next.x, next.y, img);
       Object.assign(a.points.at(-1), {
         manual: false,
+        height: b.h,
+        light: b.light,
         segmentStart: true,
         detected: true,
         error: null,
@@ -555,6 +574,7 @@ const AutoFilm = (() => {
       changed = true;
     }
     if (changed) {
+      if (players.length > initial) choose(selected, false);
       if (stream || mode === "play") {
         cameraStart(img);
         limit = Infinity;
@@ -688,7 +708,10 @@ const AutoFilm = (() => {
       title,
       badge: cue.board ? "SCOREBOARD" : "EST. ALIGNMENT",
       body: prediction,
-      desc: g.basis + (g.idx != null ? " · Check at +5 s" : ""),
+      desc:
+        (gun === 1 ? cue.observed + " tracks · " : "") +
+        g.basis +
+        (g.idx != null ? " · Check at +5 s" : ""),
     };
   }
   function detail() {

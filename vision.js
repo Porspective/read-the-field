@@ -1,8 +1,9 @@
 "use strict";
 const Vision = (() => {
+  const capacity = 22;
   const median = (a) =>
     a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)];
-  function terrain(rgba, w, h) {
+  function terrain(rgba, w, h, detailed = true) {
     let snow = false;
     const green = (x, y) => {
       if (x < 0 || x >= w || y < 0 || y >= h) return false;
@@ -54,6 +55,23 @@ const Vision = (() => {
     const top = Math.round(mid - dim * (high - low > w * 0.38 ? 0.5 : 0.54));
     // Overlap the tiles around midfield so a player on a seam has a complete box.
     const tiles = [0, 0.5, 1].map((x) => [Math.round((w - dim) * x), top, dim]);
+    if (detailed && w >= 560 && high - low >= h * 0.34) {
+      const size = Math.round(0.38 * w);
+      const start = Math.max(
+        0,
+        Math.min(h - size, Math.round((edge ?? low) - size * 0.18)),
+      );
+      const end = Math.max(
+        start,
+        Math.min(h - size, Math.round(high - size * 0.93)),
+      );
+      for (const y of end - start > size * 0.18
+        ? [start, end]
+        : [Math.round((end + start) / 2)]) {
+        for (let i = 0; i < 4; i++)
+          tiles.push([Math.round((i * (w - size)) / 3), y, size, snow]);
+      }
+    }
     return { green, tiles, low, high, snow, edge: snow ? low : (edge ?? low) };
   }
   function onField(boxes, img, w, h, field) {
@@ -72,13 +90,16 @@ const Vision = (() => {
         b.h > closeLimit ||
         (b.h > Math.min(w * 0.142, h * 0.34) &&
           (!(broad || sideline) || b.score < 0.52)) ||
-        b.w > b.h * 0.98 ||
+        b.w > b.h * (b.score > 0.49 && b.h < w * 0.11 ? 1.34 : 0.98) ||
         foot <
           Math.max(low + 0.38 * b.h, edge + Math.min(0.48 * b.h, w * 0.036)) ||
         foot >
           (low > h * 0.2 && !broad && !sideline
             ? low + 0.67 * (high - low)
             : high + 0.075 * b.h) ||
+        (foot > h * 0.89 &&
+          b.h < w * 0.06 &&
+          Math.abs(b.x - w * 0.5) > w * 0.34) ||
         b.x < w * 0.04 ||
         b.x > w * 0.96
       )
@@ -150,7 +171,7 @@ const Vision = (() => {
     if (!viable.length) return [];
     const typical = median(viable.map((b) => b.h));
     const group = viable.filter(
-      (b) => b.h <= typical * 1.58 && b.h >= typical * 0.48,
+      (b) => b.h <= typical * 1.63 && b.h >= typical * 0.48,
     );
     for (const b of group) {
       b.near = group.filter(
@@ -171,49 +192,116 @@ const Vision = (() => {
       if (b.w / b.h < 0.35 && b.light > 78 && b.light < 158) b.rank -= 0.38;
     }
     return group
-      .filter((b) => b.near >= 2 || (b.near === 1 && b.score > 0.55) || b.close)
+      .filter(
+        (b) =>
+          b.near >= 2 ||
+          (b.near === 1 && b.score > 0.52) ||
+          b.close ||
+          (broad &&
+            b.score > 0.66 &&
+            b.grass >= 7 &&
+            b.foot > edge + 0.85 * b.h),
+      )
       .sort((a, b) => b.rank - a.rank);
   }
   // A likely line needs a dense cluster with bodies spaced behind it.
   // This is a side-view alignment cue, not a quarterback identification.
   function alignment(boxes) {
-    if (boxes.length < 5) return null;
+    if (boxes.length < 8) return null;
     const H = median(boxes.map((b) => b.h));
     const mid = median(boxes.map((b) => b.y));
-    let best = null;
-    for (const slope of [0, -0.5, 0.5, -0.95, 0.95]) {
-      const distance = (b) => b.x - (b.y - mid) * slope;
+    const similar = (a, b) =>
+      a.light == null || b.light == null || Math.abs(a.light - b.light) < 42;
+    // Fit a tight line independently of the backfield. A pair of deeper
+    // defenders can otherwise turn almost any lineup into "shotgun".
+    const fits = [];
+    for (const slope of [0, -0.25, 0.25, -0.5, 0.5, -0.8, 0.8]) {
+      const distance = (b) => (b.x - (b.y - mid) * slope) / H;
       for (const b of boxes) {
+        if (Math.abs(b.y - mid) > 1.6 * H) continue;
         const core = boxes.filter(
-          (a) => Math.abs(distance(a) - distance(b)) < H * 0.93,
+          (a) =>
+            Math.abs(distance(a) - distance(b)) < 0.45 &&
+            Math.abs(a.y - mid) < 2.2 * H &&
+            similar(a, b),
         );
         if (core.length < 3) continue;
-        const center = median(core.map(distance));
-        for (const direction of [-1, 1]) {
-          const depth = (a) => (direction * (distance(a) - center)) / H;
-          const backs = boxes.filter(
-            (a) =>
-              depth(a) > 1.45 &&
-              depth(a) < 3.85 &&
-              Math.abs(a.y - mid) < H * 0.95 &&
-              a.h > 0.64 * H,
-          );
-          const pair = backs.some((a) =>
-            backs.some(
-              (q) =>
-                a !== q &&
-                Math.abs(depth(q) - depth(a)) < 1.15 &&
-                Math.abs(a.y - q.y) < H * 0.85 &&
-                Math.abs(a.light - q.light) < 75,
-            ),
-          );
-          if (!pair) continue;
-          const score = core.length - 0.65 * Math.abs(slope);
-          if (!best || best.score < score) best = { score, backs, core };
-        }
+        const center = median(core.map(distance)),
+          y = median(core.map((a) => a.y));
+        const error = core.reduce(
+          (s, a) => s + Math.abs(distance(a) - center),
+          0,
+        );
+        const score =
+          core.length -
+          error -
+          0.3 * Math.abs(slope) -
+          (0.3 * Math.abs(y - mid)) / H;
+        fits.push({ core, score, distance, center, y, b });
       }
     }
-    return best;
+    fits.sort((a, b) => b.score - a.score);
+    for (const best of fits) {
+      if (best.score < fits[0].score - 0.85) break;
+      const { core, distance, center, y, b } = best;
+      for (const direction of [-1, 1]) {
+        const d = (a) => direction * (distance(a) - center);
+        const aligned = (a) => similar(a, b) && Math.abs(a.y - y) < 1.42 * H;
+        const backs = boxes.filter(
+          (a) => d(a) > 1.4 && d(a) < 3.52 && aligned(a) && a.h > 0.62 * H,
+        );
+        if (
+          boxes.some(
+            (a) =>
+              d(a) > 0.45 &&
+              d(a) < 1.38 &&
+              aligned(a) &&
+              Math.abs(a.y - y) < 0.6 * H,
+          )
+        )
+          continue;
+        if (
+          backs.some(
+            (a) =>
+              Math.abs(a.y - y) < 0.85 * H &&
+              backs.some(
+                (q) =>
+                  a !== q &&
+                  Math.abs(d(q) - d(a)) < 0.98 &&
+                  Math.abs(q.y - a.y) > 0.22 * H &&
+                  similar(a, q),
+              ),
+          )
+        )
+          return { core, backs };
+      }
+    }
+    return null;
+  }
+  // Some tracks share a target during contact. Count it only once.
+  // Keep the body dimensions with each point so a later zoom cannot
+  // change an earlier read. Manual marks use the frame's typical size.
+  function formation(points, width) {
+    const H =
+      median(points.map((p) => p.h).filter(Number.isFinite)) || width * 0.071;
+    const unique = [];
+    for (const p of points) {
+      const h = p.h || H;
+      if (
+        unique.some(
+          (q) => Math.hypot(q.x - p.x, q.y - p.y) < Math.min(q.h, h) * 0.21,
+        )
+      )
+        continue;
+      unique.push({ ...p, h });
+    }
+    const n = unique.length;
+    if (n < 8 || H > width * 0.145 || !H) return { n, gun: -1 };
+    const fit = alignment(unique.map((p) => ({ ...p, y: p.y + 0.35 * p.h })));
+    return {
+      n,
+      gun: fit ? 1 : -1,
+    };
   }
   function heads(boxes, spread = false) {
     const selected = [];
@@ -237,18 +325,20 @@ const Vision = (() => {
       }
       const b = remaining.shift();
       if (
-        b.score < 0.27 ||
+        b.score < 0.24 ||
         selected.some(
-          (a) => Math.hypot(a.x - b.x, a.y - b.y) < 0.49 * Math.min(b.h, a.h),
+          (a) =>
+            Math.hypot(a.x - b.x, a.y - b.y) < 0.31 * Math.min(b.h, a.h) ||
+            Math.hypot(a.cx - b.cx, a.cy - b.cy) < 0.24 * Math.min(a.h, b.h),
         )
       )
         continue;
       selected.push(b);
-      if (selected.length === 6) break;
+      if (selected.length === capacity) break;
     }
     return selected;
   }
-  return { terrain, onField, heads, alignment };
+  return { capacity, terrain, onField, heads, alignment, formation };
 })();
 
 if (typeof module !== "undefined") module.exports = Vision;

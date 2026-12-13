@@ -61,6 +61,7 @@ const assert = require("node:assert/strict");
     assert.equal(await page.evaluate(() => current().x), before[2][0]);
     await page.click("#follow");
     await page.click("#switchScan");
+    await page.click("#movePick");
     await clickFilm(552, 224);
     assert(await page.evaluate(() => current().manual));
     await page.click("#play");
@@ -145,6 +146,64 @@ const assert = require("node:assert/strict");
         ),
       );
     }
+    // Test the crowded paused UI and prediction inputs with a constructed
+    // side view. This exercises the controls separately from video detection.
+    await page.setViewportSize({ width: 1250, height: 850 });
+    await page.click("#switchScan");
+    await page.evaluate(() => {
+      startPlayers();
+      const img = pixels();
+      const points = [
+        ...[120, 160, 200, 240, 280].map((y) => [450, y, 185]),
+        [290, 200, 185],
+        [280, 253, 185],
+        [411, 48, 185],
+        [412, 360, 185],
+        [391, 418, 185],
+        [410, 310, 185],
+        ...[120, 160, 200, 240, 280].map((y) => [545, y, 64]),
+        [640, 52, 64],
+        [691, 160, 64],
+        [675, 304, 64],
+        [596, 389, 64],
+        [818, 140, 64],
+        [844, 370, 64],
+      ];
+      players = points.map(([x, y, light], i) => {
+        const a = player("Track " + (i + 1), "", "", "", i);
+        markHelmet(a, x, y, img);
+        Object.assign(a.points[0], { height: 66, light });
+        return a;
+      });
+      choose(players[0]);
+    });
+    assert.equal(await page.innerText("#coverage"), "22 / 22 tracked");
+    assert(await page.isDisabled("#add"));
+    await clickFilm(844, 370);
+    assert.equal(await page.innerText("#pickName"), "Track 22");
+    await page.click("#onlyPick");
+    assert.equal(await page.innerText("#coverage"), "22 / 22 tracked");
+    await page.click("#quickOpen");
+    await page.click("#personal");
+    await page.waitForFunction(() =>
+      $("shapeHint").textContent.includes("22 tracks"),
+    );
+    assert.equal(
+      await page.getAttribute('[data-look="1"]', "aria-pressed"),
+      "true",
+    );
+    const shotgun = await page.innerText("#localPick");
+    await page.click('[data-look="-1"]');
+    assert.notEqual(await page.innerText("#localPick"), shotgun);
+    await page.evaluate(() => {
+      players[5].points[0].predicted = true;
+      draw();
+    });
+    assert.equal(await page.innerText("#coverage"), "21 / 22 tracked");
+    assert.equal(await page.evaluate(() => formationAt().gun), -1);
+    console.log(
+      "22 slots, Solo, estimated exclusion and alignment input passed.",
+    );
     assert.deepEqual(errors, []);
     console.log("Film room checks passed.");
   } finally {

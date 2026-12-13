@@ -141,6 +141,7 @@ const FilmRead = (function () {
     sample = !file && !feed;
     byId("localBoard").reset();
     setLook(-1);
+    byId("shapeHint").hidden = true;
     dirty = false;
     byId("quickOpen").hidden = sample;
     choose(!sample && FilmLibrary.current?.key !== "buffalo");
@@ -293,7 +294,19 @@ const FilmRead = (function () {
       if (!dirty && cue?.down && Number.isInteger(cue.yards)) {
         byId("callDown").value = cue.down;
         byId("callYards").value = cue.yards;
-        setLook(cue.gun);
+      }
+      if (!dirty) {
+        const shape = formationAt();
+        setLook(shape.gun);
+        const hint = byId("shapeHint");
+        hint.hidden = false;
+        hint.textContent =
+          (shape.gun === 1
+            ? "Possible shotgun from " +
+              shape.n +
+              " tracks. Verify before pinning."
+            : "Alignment unclear. Choose it if visible.") +
+          (!cue?.down ? " Enter down and distance." : "");
       }
       choose(custom);
       scout.scrollIntoView({ block: "nearest" });
@@ -312,6 +325,7 @@ const FilmRead = (function () {
   for (const b of byId("quickLook").children)
     b.onclick = () => {
       dirty = true;
+      byId("shapeHint").hidden = true;
       setLook(+b.dataset.look);
       teamRead();
     };

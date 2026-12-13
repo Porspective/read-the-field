@@ -521,7 +521,7 @@
         }
       }
     </style>
-    <link href="analysis.css?v=11" rel="stylesheet" />
+    <link href="analysis.css?v=12" rel="stylesheet" />
   </head>
   <body>
     <header>
@@ -746,6 +746,15 @@
               Undo
             </button>
           </div>
+          <div
+            id="lineup"
+            hidden
+            title="Distinct tracked positions on the full frame. Estimates are excluded. Verify the markers before predicting."
+          >
+            <strong id="coverage"></strong
+            ><span class="ticks" aria-hidden="true"></span
+            ><span id="formation"></span>
+          </div>
           <section id="readDeck" hidden aria-label="Play prediction">
             <div id="callPlay" hidden>
               <b id="yourPick">Your call</b
@@ -845,6 +854,7 @@
                     Other
                   </button>
                 </div>
+                <small id="shapeHint" hidden></small>
                 <strong id="localPick" role="status"></strong>
                 <div id="balance"><i></i></div>
                 <p id="support"></p>
@@ -1311,10 +1321,12 @@
           detection. Choose Move to correct a track.
         </p>
         <p>
-          The scanner picks up to six likely players on turf or snow. After a
-          gap or Rescan, a numbered track can follow a new player. Edit a player
-          or correct a mark to keep that slot. A backfield pair behind a cluster
-          can suggest shotgun. Officials, sideline staff, camera cuts, a moving
+          The scanner picks up to 22 likely players on turf or snow. After a gap
+          or Rescan, a numbered track can follow a new player. Edit a player or
+          correct a mark to keep that slot. The count excludes estimated and
+          overlapping marks. With eight or more distinct positions, a backfield
+          pair behind a cluster can suggest shotgun. Confirm the look in Quick
+          read before the snap. Officials, sideline staff, camera cuts, a moving
           formation and obscured players can fool these estimates.
         </p>
         <p>
@@ -1405,19 +1417,19 @@
       · <a href="https://github.com/Porspective/read-the-field">Code</a>
     </footer>
     <script src="tracker.js?v=4"></script>
-    <script src="players.js?v=11"></script>
+    <script src="players.js?v=12"></script>
     <script src="motion.js?v=5"></script>
     <script src="studio.js?v=11"></script>
-    <script src="calls.js?v=11"></script>
+    <script src="calls.js?v=12"></script>
     <script src="models.js?v=11"></script>
     <script src="forecast.js?v=11"></script>
-    <script src="vision.js?v=11"></script>
+    <script src="vision.js?v=12"></script>
     <script src="scout.js?v=11"></script>
     <script src="read-score.js?v=11"></script>
-    <script src="auto.js?v=11"></script>
+    <script src="auto.js?v=12"></script>
     <script src="library.js?v=11"></script>
-    <script src="predict.js?v=11"></script>
-    <script src="selection.js?v=11"></script>
-    <script src="film.js?v=11"></script>
+    <script src="predict.js?v=12"></script>
+    <script src="selection.js?v=12"></script>
+    <script src="film.js?v=12"></script>
   </body>
 </html>

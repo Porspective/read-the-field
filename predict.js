@@ -45,7 +45,7 @@ const FilmModel = (() => {
       !initialized ||
       activeKey ||
       editing ||
-      match?.idx === idx ||
+      (match?.idx === idx && match.alignment === alignment) ||
       idx == null
     )
       return;
