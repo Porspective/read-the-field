@@ -258,9 +258,16 @@ function trackFrame(img, t, camera, roster) {
           Number(b === selected) - Number(a === selected) ||
           (a.model.gap || 0) - (b.model.gap || 0),
     );
+  const batch = overheadView
+    ? Overhead.follow(
+        active.map((a) => a.model),
+        img,
+        t,
+      )
+    : null;
   for (const a of active) {
-    if (t <= a.model.time + 0.001) continue;
-    const p = a.model.step(img, t, peers, camera);
+    if (!batch && t <= a.model.time + 0.001) continue;
+    const p = batch ? batch.get(a.model) : a.model.step(img, t, peers, camera);
     if (p?.lost) {
       a.model = null;
       a.lost = true;
@@ -585,7 +592,10 @@ function loop(n) {
         loop(n);
         return;
       }
-      AutoFilm.watch(trackingImage);
+      // Test overhead lineups only after matching this frame. At 10 fps the
+      // prior points are already older than positionAt's validity window.
+      const afterTrack = overheadView && mode === "track" && !preRoll();
+      if (!afterTrack) AutoFilm.watch(trackingImage);
       if (mode === "track" && preRoll()) {
         draw();
         loop(n);
@@ -611,6 +621,7 @@ function loop(n) {
           }
         }
         trackFrame(img, t, camera, players);
+        if (afterTrack) AutoFilm.watch(img);
         if (!players.some((a) => a.model)) {
           if (AutoFilm.currentAuto()) {
             mode = stream ? "idle" : "play";

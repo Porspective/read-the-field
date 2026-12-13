@@ -124,6 +124,9 @@ const Overhead = (() => {
       // In that case keep more weight on its surrounding white jersey.
       this.jerseyWeight = strongInk ? 3 : 0.4;
       this.upper = upper;
+      // Anchor order is fixed even if selection or the roster order changes.
+      this.start = { x, y, t };
+      this.recent = [{ x, y, t }];
       Object.assign(this, {
         w,
         h,
@@ -152,6 +155,8 @@ const Overhead = (() => {
       this.off = Int32Array.from(offsets);
       this.wt = Float32Array.from(weights, (v) => v / total);
       this.ref = this.prev = this.sample(img, x, y);
+      this.checkKit = true;
+      this.checkKit = this.uniform(img, x, y);
     }
     sample(img, x, y) {
       const a = new Uint8Array(this.off.length);
@@ -278,7 +283,12 @@ const Overhead = (() => {
         bx === undefined || bx < r || by < r || bx >= w - r || by >= h - r
           ? null
           : this.sample(img, bx, by);
-      if (!next || error > 64 || Math.max(...next) - Math.min(...next) < 75) {
+      if (
+        !next ||
+        error > 64 ||
+        Math.max(...next) - Math.min(...next) < 75 ||
+        (this.gap > 0 && !this.uniform(img, bx, by))
+      ) {
         this.gap++;
         if (dt > 9 || px < r || px >= w - r || py < r || py >= h - r)
           return { lost: true };
@@ -294,9 +304,174 @@ const Overhead = (() => {
       this.vy = 0.4 * vy + (0.6 * (by - y)) / dt;
       const recovered = this.gap > 0;
       Object.assign(this, { x: bx, y: by, time: t, error, gap: 0, prev: next });
+      this.remember(t);
       return { x: bx, y: by, t, error, recovered };
     }
+    // A stripe on grass has strong contrast too. Require some dark uniform
+    // or shadow alongside the bright patch when the initial mark has both.
+    uniform(img, x, y) {
+      if (!this.checkKit) return true;
+      const base = 4 * (y * this.w + x);
+      let dark = 0,
+        bright = 0;
+      for (const off of this.off) {
+        const i = base + off;
+        if (img[i + 1] < 108 && img[i] < 110) dark++;
+        if (img[i + 1] > 140 && img[i] > 130 && img[i + 2] > img[i + 1] - 14)
+          bright++;
+      }
+      return dark >= 1 && bright >= 1;
+    }
+    remember(t) {
+      this.recent.push({ x: this.x, y: this.y, t });
+      while (this.recent[0].t < t - 0.42) this.recent.shift();
+    }
   }
-  return { detect, Track };
+
+  // Match a short same-shot interruption against independent detections. The
+  // saved appearance is frozen throughout the gap. Do not bridge camera cuts.
+  function reconnect(m, img, t, b) {
+    const dt = 30 * (t - m.time),
+      r = m.radius;
+    if (dt > 24.001 || dt <= 0) return null;
+    const history = m.recent.filter(
+      (p) => m.time - p.t >= 0.12 && m.time - p.t <= 0.375,
+    );
+    if (!history.length) return null;
+    const drift = (k) =>
+      history.reduce((sum, p) => sum + (m[k] - p[k]) / (m.time - p.t), 0) /
+      history.length;
+    const px = m.x + (drift("x") * dt) / 30,
+      py = m.y + (drift("y") * dt) / 30;
+    if (Math.hypot(b.cx - px, b.cy - py) > 3.5 * r) return null;
+    let best = null;
+    for (let y = b.cy - r; y <= b.cy + r; y++)
+      for (let x = b.cx - r; x <= b.cx + r; x++) {
+        if (x < r || y < r || x >= m.w - r || y >= m.h - r) continue;
+        const travel = (11.6 * Math.hypot(px - x, py - y)) / r;
+        let score = travel;
+        const k = (y * m.w + x) * 4 + 1;
+        for (let j = 0; j < m.off.length; j++) {
+          score += m.wt[j] * Math.abs(img[k + m.off[j]] - m.prev[j]);
+          if (score > (best?.score ?? 70)) break;
+        }
+        if (score > 70 || (best && score >= best.score)) continue;
+        const patch = m.sample(img, x, y);
+        if (
+          Math.max(...patch) - Math.min(...patch) < 75 ||
+          !m.uniform(img, x, y)
+        )
+          continue;
+        best = { x, y, patch, score, appearance: score - travel };
+      }
+    return best;
+  }
+  function follow(tracks, img, t) {
+    const result = new Map(),
+      peers = [],
+      waiting = [];
+    const sorted = tracks
+      .filter((m) => m && t > m.lastSeen + 0.001)
+      .sort(
+        (a, b) =>
+          a.start.t - b.start.t ||
+          a.start.y - b.start.y ||
+          a.start.x - b.start.x,
+      );
+    for (const m of sorted) {
+      // An uncertain track stays dormant, with no rendered position, until
+      // the detector confirms a return or the short memory expires.
+      if (t - m.time > 0.4 || m.dormant) {
+        if (t - m.time > 0.8001 || m.recent.length < 2) {
+          result.set(m, { lost: true });
+          continue;
+        }
+        m.lastSeen = t;
+        if (!m.dormant || t - m.dormant >= 0.09) {
+          m.dormant = t;
+          waiting.push(m);
+        }
+        continue;
+      }
+      const p = m.step(img, t, peers);
+      if (p?.lost && t - m.time < 0.8 && m.recent.length > 1) {
+        m.dormant = t;
+        waiting.push(m);
+        continue;
+      }
+      result.set(m, p);
+      if (p && !p.lost && !p.predicted) peers.push(m);
+    }
+    if (!waiting.length) return result;
+    const { w, h } = waiting[0];
+    const boxes = detect(img, w, h).filter(
+      (b) =>
+        !peers.some((p) => Math.hypot(p.x - b.cx, p.y - b.cy) < p.radius * 2),
+    );
+    const costs = waiting.map((m) => boxes.map((b) => reconnect(m, img, t, b)));
+    const accepted = [];
+    for (const [i, m] of waiting.entries()) {
+      const row = costs[i];
+      const p = row.reduce(
+        (best, q) => (q && (!best || q.score < best.score) ? q : best),
+        null,
+      );
+      if (!p) continue;
+      const j = row.indexOf(p);
+      // A runner can change direction while frames are missing. Allow extra
+      // motion error only for an isolated, strong visual match on both sides.
+      if (
+        p.score > 54 &&
+        (p.score > 64 ||
+          p.appearance > 30 ||
+          row.some((q) => q && q !== p) ||
+          costs.some((other, k) => k !== i && other[j]))
+      )
+        continue;
+      // Reciprocal best match with a margin in both directions. Ties abstain.
+      if (
+        row.some((q) => q && q !== p && q.score < p.score + 5) ||
+        costs.some(
+          (other, k) => k !== i && other[j] && other[j].score < p.score + 5,
+        )
+      )
+        continue;
+      accepted.push({ m, p });
+    }
+    for (const { m, p } of accepted) {
+      if (
+        peers.some((q) => Math.hypot(p.x - q.x, p.y - q.y) < 1.4 * m.radius) ||
+        accepted.some(
+          (q) =>
+            q.m !== m && Math.hypot(p.x - q.p.x, p.y - q.p.y) < 1.4 * m.radius,
+        )
+      )
+        continue;
+      const dt = 30 * (t - m.time);
+      Object.assign(m, {
+        vx: (p.x - m.x) / dt,
+        vy: (p.y - m.y) / dt,
+        x: p.x,
+        y: p.y,
+        prev: p.patch,
+        time: t,
+        lastSeen: t,
+        gap: 0,
+        recent: [],
+        dormant: null,
+      });
+      m.remember(t);
+      result.set(m, {
+        x: p.x,
+        y: p.y,
+        t,
+        error: p.score,
+        recovered: true,
+        segmentStart: true,
+      });
+    }
+    return result;
+  }
+  return { detect, Track, follow };
 })();
 if (typeof module !== "undefined") module.exports = Overhead;

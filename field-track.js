@@ -222,7 +222,13 @@ class FieldTrack {
     this.time = t;
     this.pan = pan;
     this.prev = q;
-    if (error < 38)
+    // An overlap can be sharp and still show a different jersey. Never
+    // bake that first crossing or an unconfirmed return into long-term color.
+    if (
+      !recovered &&
+      error < 38 &&
+      !peers.some((m) => Math.hypot(x - m.x, y - m.y) < 2.5 * r)
+    )
       for (let i = 0; i < ref.length; i++)
         ref[i] = Math.round(0.82 * ref[i] + 0.18 * q[i]);
     return { x, y, t, error, recovered, manual: false };

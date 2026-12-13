@@ -32,6 +32,8 @@ Choose **Open overhead** for a local video from directly above. Start before the
 
 Cyan and lime indicate inferred starting sides. Each ring follows a numbered track. Select a ring to see its label and trail. The overhead matcher uses motion, a reference patch, jersey color and distance from nearby tracks. It avoids automatically filling a lost slot with a new player during continuous tracking. **Rescan** can start new paths. Check markers after contact and camera moves. The sideline shotgun heuristic and broadcast scoreboard reader are disabled for overhead clips.
 
+During a short interruption in the same overhead shot, the tracker keeps a recent movement history and the last appearance patch for up to 0.8 seconds from the last measurement. A candidate has to beat the alternatives for both the track and the detection. A confirmed return starts a fresh trail on the same track. Unresolved tracks show their last measured time. Camera cuts end the match. A track number is local to a path, not a roster identity.
+
 ### Track the formation from the sideline
 
 Use a steady, elevated sideline shot. Keep the players you care about in frame. Pause on a wide pre-snap view. **Rescan** checks smaller overlapping crops as well as the full field strips. Playback and live feeds use a lighter scan between tracking updates. The meter shows how many distinct positions are tracked across the frame, even when **Solo** hides other markers. Orange estimates and nearly coincident centers are excluded. A full meter can still include officials, substitutes or duplicate detections. It cannot recover players outside the picture.
@@ -147,6 +149,10 @@ Run `node test-overhead.cjs` with FFmpeg installed. The tracker receives video f
 | Inside run | 21 / 21 | 62 / 63 | 61 / 63 |
 
 The wide check samples nine times from 1 through 6 seconds. The tighter view samples 4, 5 and 6 seconds. These development clips informed the tracker. Labels during contact are approximate. Browser decoding and frame timing can change results. This measures selected visible positions on these two clips. It does not establish uninterrupted identity, accuracy on unseen games or play prediction accuracy.
+
+The test also reverses the player array and compares the entire output frame by frame. To simulate an interrupted feed, it withholds frames 64–79 and scores the remaining visible checkpoints starting at frame 80. All 22 scored 103/144 and Inside run scored 58/63. These are short, same-camera interruptions. This test does not simulate a game-long broadcast or identify players by name.
+
+With Playwright installed, run `node test-recovery.cjs` to check a 10 fps browser-decoded interruption. This feeds a controlled gap into the live tracking code, then checks the selected receiver against an independent hand mark after the crossing. It does not require camera access.
 
 ### Sideline tracking checks
 

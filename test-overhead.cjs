@@ -10,7 +10,7 @@ const w = 1152,
 // Identity is assigned once by nearest opening annotation. A later measurement
 // must be near that same player AND closer to them than any other labeled player.
 // A null reference means the player's center is out of shot at this checkpoint.
-function score(log, marks) {
+function score(log, marks, first = 1) {
   const ids = marks[0].map(([x, y]) => {
     const distances = log[0].map((p) => Math.hypot(p.x - x, p.y - y));
     assert(Math.min(...distances) < 10);
@@ -20,11 +20,11 @@ function score(log, marks) {
   let hit = 0,
     total = 0;
   for (const [i, row] of Object.entries(marks)) {
-    if (+i === 0) continue;
+    if (+i < first) continue;
     row.forEach((q, j) => {
       if (!q) return;
       total++;
-      const p = log[i][ids[j]];
+      const p = log[i]?.[ids[j]];
       if (!p || p.predicted) return;
       const distance = ([x, y]) => Math.hypot(p.x - x, p.y - y);
       if (
@@ -63,7 +63,13 @@ async function evaluate(key) {
   const frame = Buffer.alloc(w * h * 4);
   let offset = 0,
     i = 0;
-  const runs = [1, 3].map((stride) => ({ stride, log: [] }));
+  const runs = [
+    { stride: 1 },
+    { stride: 3 },
+    { stride: 1, rev: true },
+    { stride: 1, gap: true },
+    { stride: 1, gap: true, rev: true },
+  ].map((run) => ({ ...run, log: [] }));
   for await (const chunk of ff.stdout) {
     let j = 0;
     while (j < chunk.length) {
@@ -74,6 +80,34 @@ async function evaluate(key) {
       offset = 0;
       if (!i) {
         const boxes = Overhead.detect(frame, w, h);
+        const { cx, cy, h: size, upper, strongInk } = boxes[0];
+        const copy = () => {
+          const m = new Overhead.Track(
+            frame,
+            w,
+            h,
+            cx,
+            cy,
+            0,
+            size,
+            upper,
+            strongInk,
+          );
+          for (let n = 1; n <= 8; n++) m.step(frame, n / 30);
+          return m;
+        };
+        // Two equally good candidates must abstain. A blank must not seed
+        // a return. After expiry a fresh detection cannot inherit the ID.
+        const pair = [copy(), copy()];
+        assert.equal(Overhead.follow(pair, frame, 0.75).size, 0);
+        const target = copy();
+        const last = target.time;
+        assert.equal(
+          Overhead.follow([target], Buffer.alloc(frame.length), 0.75).size,
+          0,
+        );
+        assert.equal(target.time, last);
+        assert(Overhead.follow([target], frame, 1.2).get(target).lost);
         console.log(key, "opening", boxes.length);
         assert.equal(boxes.length, wide ? 22 : 21);
         for (const run of runs) {
@@ -94,17 +128,23 @@ async function evaluate(key) {
           run.log[0] = boxes.map((b) => ({ x: b.cx, y: b.cy }));
         }
       } else
-        for (const { stride, log, tracks } of runs) {
+        for (const { stride, log, tracks, rev, gap } of runs) {
           if (i % stride) continue;
-          const peers = [];
+          if (gap && i >= 64 && i < 80) continue;
+          const results = Overhead.follow(
+            rev ? [...tracks].reverse() : tracks,
+            frame,
+            i / 30,
+          );
           log[i] = tracks.map((m, k) => {
             if (!m) return null;
-            const p = m.step(frame, i / 30, peers);
-            if (!p || p.lost) {
+            const p = results.get(m);
+            if (!p) return null;
+            if (p.lost) {
               tracks[k] = null;
               return null;
             }
-            if (!p.predicted) peers.push(m);
+
             return p;
           });
         }
@@ -114,11 +154,44 @@ async function evaluate(key) {
   assert.equal(await done, 0);
   assert.equal(i, 181);
   const marks = require("./" + key + "-checks.json");
-  for (const { log, stride } of runs) {
-    const { hit, total } = score(log, marks);
-    console.log(30 / stride, "fps", hit, "of", total, "visible player checks");
-    assert.equal(total, wide ? 188 : 63);
-    assert(hit / total >= 0.95);
+  // Reversing iteration must preserve every coordinate, including after a stall.
+  assert.deepEqual(runs[0].log, runs[2].log);
+  assert.deepEqual(runs[3].log, runs[4].log);
+  for (const { log, stride, gap, rev } of runs) {
+    if (rev) continue;
+    const { hit, total } = score(log, marks, gap ? 80 : 1);
+    console.log(
+      30 / stride,
+      "fps",
+      gap ? "after 16 skipped frames" : "continuous",
+      hit,
+      "of",
+      total,
+    );
+    assert.equal(total, gap ? (wide ? 144 : 63) : wide ? 188 : 63);
+    const floor = gap
+      ? wide
+        ? 103
+        : 58
+      : stride === 1
+        ? wide
+          ? 184
+          : 62
+        : wide
+          ? 183
+          : 61;
+    assert(hit >= floor);
+    if (!gap) continue;
+    assert(log[80].filter(Boolean).every((p) => p.recovered && p.segmentStart));
+    if (wide) {
+      // The two players in the left-side matchup must remain distinct.
+      for (const i of [90, 105, 120, 135, 150])
+        for (const j of [1, 18]) {
+          const p = log[i][j],
+            [x, y] = marks[i][j];
+          assert(p && !p.predicted && Math.hypot(p.x - x, p.y - y) <= 14);
+        }
+    }
   }
 }
 (async () => {

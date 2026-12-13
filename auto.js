@@ -164,6 +164,9 @@ const AutoFilm = (() => {
       // Two downs can share one continuous camera. Check for a fresh
       // formation after a play or when many tracks have left the shot.
       if (!GameRoom.enabled || stamp - lastScan < 0.7 || busy) return;
+      // Missing observations during a short dropout do not indicate a new down.
+      // Give the same-shot matcher its bounded recovery window first.
+      if (players.some((a) => a.model?.dormant)) return;
       lastScan = stamp;
       const boxes = Overhead.detect(img || pixels(), raw.width, raw.height);
       if (!GameEngine.overhead(boxes, raw.width, raw.height)) return;

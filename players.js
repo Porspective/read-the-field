@@ -280,7 +280,7 @@ function setupPanel() {
 function record(a, p) {
   const pts = a.points;
   // Review can use both sides of the gap. Keep these rows explicitly estimated.
-  if (p.recovered) {
+  if (p.recovered && !p.segmentStart) {
     const prev = pts.findLast((q) => !q.predicted);
     if (prev)
       for (let i = pts.length - 1; pts[i]?.predicted; i--) {
@@ -586,6 +586,12 @@ function inspectTrack() {
     p = positionAt(a),
     pts = a.points;
   const scale = width / Math.max(raw.width, 1);
+  function lastSeen(entry) {
+    const last = entry.points.findLast(
+      (p) => p.t <= stamp && !p.archived && !p.predicted,
+    );
+    return last ? "Last seen " + last.t.toFixed(1) + "s" : "Lost";
+  }
   const status = (a, q) =>
     q?.predicted
       ? "Estimated"
@@ -597,8 +603,8 @@ function inspectTrack() {
             ? "Reacquired"
             : q
               ? "Matched"
-              : a.lost
-                ? "Lost"
+              : a.lost || a.model?.dormant
+                ? lastSeen(a)
                 : a.points.length
                   ? stamp < a.points[0].t
                     ? "At " + a.points[0].t.toFixed(1) + "s"
