@@ -4,11 +4,23 @@
 
 The opening clip is Buffalo at Chicago. Choose **Run** or **Dropback** to start the play, then check your call against the outcome. **See model** pauses the film at its current timestamp. Change the situation, explore the field map and earlier plays, or pin a forecast to the video. The five-snap challenge uses separate 2025 plays.
 
+### Automatic game log
+
+[Play the automatic demo](https://porspective.github.io/read-the-field/film.html?clip=series). This 23-second edited practice sequence has two distinct plays, two black transitions and a replay. It uses the same tracking and logging code as uploads. No snap times or answers for it are embedded in the player.
+
+Open a recording or start a camera or tab share. Leave Auto on and the tab visible. The game log runs during normal playback. Choose a row to see its paths and jump to the pre-snap frame on a recording. Search by time, situation, forecast, result or possible jersey. **Save game** exports JSON with timestamps in seconds and path points as elapsed seconds, x and y in thousandths of the frame. Each path belongs to a track segment. Dots show starting positions. Paths include camera motion.
+
+- A settled group and a burst of motion relative to the other tracks trigger a likely snap. A cut, new lineup, sustained lull, timeout or end of video closes the entry. Time estimates can be early or late. The log suppresses likely repeats using a possible unique game-log match or a sequence of low-resolution visual signatures. For recordings longer than 45 seconds, sustained scenes without a field or active tracks can advance at 4×. Live sources cannot fast-forward. Graphics, cuts and ads with field footage can still fool these checks.
+- The last pre-snap estimate is frozen. Available scoreboard or alignment reads take priority. Fallback rates come from the bundled 2023 NFL sample with 21,628 dropbacks in 35,291 plays, 18,630 in 25,475 shotgun plays and 2,998 in 9,816 other plays. Overhead backfield depth is a proxy for the alignment. The estimator blends eight observations of baseline weight with earlier resolved plays in the same look and available offense/down context. Motion estimates get 0.35 weight. With no offense identified, tendencies can mix teams.
+- Outcomes labeled * are possible archive matches. A ? denotes an overhead movement estimate based on backfield depth changes relative to blockers and downfield releases. Neither establishes the actual call. Missing evidence stays unclear. On large sideline crops two repeated high-confidence OCR readings can flag a possible uniform number and light/dark group. Newly seen numbers are clues. They cannot confirm identities or substitutions. Number, team and archive errors can propagate.
+- Recorded play logs, compact signatures and sampled paths use local IndexedDB keyed by a partial file fingerprint. Clear site data to remove them. Live logs are session-only. Switching sources resets the live view. Auto trims full-rate points periodically after 100 seconds, retaining about 90 seconds for CSV and dense review. The play log keeps older sampled routes. No video is uploaded.
+- Run `node test-game.cjs` for three hours of **synthetic** events with 144 plays and negative controls. Run `node test-game-room.cjs` with Playwright and Chromium for actual playback, duplicate handling, times, saved logs, reopening, search and JSON export. The browser test uses short practice footage. End-to-end accuracy on a full game, natural replays, substitutions and live broadcasts remains unmeasured.
+
 ### Watch from above
 
 [All 22](https://porspective.github.io/read-the-field/film.html?clip=wide) opens with both units in view. [Inside run](https://porspective.github.io/read-the-field/film.html?clip=aerial) starts closer with 21 players and an official. Both are edited practice clips. Players can leave the picture during the play.
 
-Choose **Open overhead** for a local video from directly above. Start before the snap with the line running horizontally, dark helmets above it and white helmets below it. Keep the formation inside the sidelines. The detector looks for blue, white and shadow around small players, ignores the outer 7.5% on either side and checks for a deep official. It can miss players in different colors, at different scales or near the edge. The ordinary **Open film** button and live sources use the sideline tracker.
+Choose **Open overhead** for a local video from directly above. Start before the snap with the line running horizontally, dark helmets above it and white helmets below it. Keep the formation inside the sidelines. The detector looks for blue, white and shadow around small players, ignores the outer 7.5% on either side and checks for a deep official. It can miss players in different colors, at different scales or near the edge. **Open film** and live sources check for a top-down formation and otherwise use the sideline tracker.
 
 Cyan and lime indicate inferred starting sides. Each ring follows a numbered track. Select a ring to see its label and trail. The overhead matcher uses motion, a reference patch, jersey color and distance from nearby tracks. It avoids automatically filling a lost slot with a new player during continuous tracking. **Rescan** can start new paths. Check markers after contact and camera moves. The sideline shotgun heuristic and broadcast scoreboard reader are disabled for overhead clips.
 
@@ -26,11 +38,12 @@ A change in both local tile colors and overall frame color can trigger a shot ch
 
 ## Clip library
 
-The eight clips are available directly from the film strip. Select a clip to reset the tracks. You can share its URL with the `?clip=` key below. Save any CSV you want to keep before changing sources. The four TV replays open separately in the teams’ players via **4 NFL replays**. Share the video tab if the browser and player allow it. The tracker never needs your account details.
+The nine clips are available directly from the film strip. Select a clip to reset the tracks. You can share its URL with the `?clip=` key below. Save any CSV you want to keep before changing sources. The four TV replays open separately in the teams’ players via **4 NFL replays**. Share the video tab if the browser and player allow it. The tracker never needs your account details.
 
 | Clip key | Original film | Creator | Clip and thumbnail license |
 | --- | --- | --- | --- |
 | buffalo | [Buffalo at Chicago](https://commons.wikimedia.org/wiki/File:Devin_Singletary_touchdown_(51394753691).webm) | Ryan Dickey | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+| series | [Wide](https://www.pexels.com/video/football-from-a-drone-s-perspective-17879644/) and [tight](https://www.pexels.com/video/drone-football-practice-18450900/) practice edits, with a repeat and black transitions | Jaxon Matthew Willis | [Pexels License](https://www.pexels.com/license/) |
 | wide | [Football from a Drone’s Perspective](https://www.pexels.com/video/football-from-a-drone-s-perspective-17879644/) | Jaxon Matthew Willis | [Pexels License](https://www.pexels.com/license/) |
 | aerial | [Drone Football Practice](https://www.pexels.com/video/drone-football-practice-18450900/) | Jaxon Matthew Willis | [Pexels License](https://www.pexels.com/license/) |
 | bethel | [Team drill](https://commons.wikimedia.org/wiki/File:Justin_Bethel_interception_from_minicamp_day_3.webm) | Atlanta Falcons | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |

@@ -120,7 +120,7 @@ const FilmRead = (function () {
     const id = session;
     let fileKey = "";
     if (file) {
-      // Sampled content fingerprint, computed locally. No names, frames or paths in storage.
+      // Link notes and game paths by a sampled local fingerprint. No video is saved.
       try {
         const bytes = await new Blob([
           String(file.size),
@@ -148,6 +148,7 @@ const FilmRead = (function () {
     live = feed;
     shown = true;
     clip = feed ? "live-" + Date.now() : fileKey;
+    GameRoom.open(clip, feed);
     pins = clip
       ? history.filter((r) => r.clip === clip).sort((a, b) => a.t - b.t)
       : [];
@@ -156,7 +157,7 @@ const FilmRead = (function () {
     byId("readDeck").hidden = scout.hidden = false;
     scout.open = false;
     byId("callNote").textContent =
-      "Pin before the snap. Mark the result when it happens. Only the play notes are saved locally.";
+      "Pin before the snap. Mark the result when it happens. Play notes and automatic game logs stay on this device.";
     rebuild();
   }
   function rebuild() {
@@ -513,7 +514,9 @@ const FilmRead = (function () {
     const reveal = FilmLibrary.sync(active);
     const featured = c?.key === "buffalo" && !active;
     const auto =
-      !active && !sample && !FilmLibrary.paused ? AutoFilm.detail() : null;
+      !active && !sample && !FilmLibrary.paused
+        ? GameRoom.detail() || AutoFilm.detail()
+        : null;
     let title, desc;
     if (sample) {
       const label = ["PRE-SNAP", "SNAP", "RELEASE", "RESULT"][spot];

@@ -130,6 +130,7 @@ const assert = require("node:assert/strict");
       .evaluateAll((bs) => bs.map((b) => b.dataset.clip));
     assert.deepEqual(keys, [
       "buffalo",
+      "series",
       "wide",
       "aerial",
       "bethel",
@@ -153,7 +154,7 @@ const assert = require("node:assert/strict");
         );
       }
       if (key === "buffalo") await page.click('[data-choice="Run"]');
-      else await page.click("#play");
+      else if (key !== "series") await page.click("#play");
       await page.waitForFunction(() =>
         players.some((a) => a.points.length > 3),
       );

@@ -19,6 +19,7 @@ const AutoFilm = (() => {
     suspended = false,
     detector,
     library,
+    libraryModel,
     pass = 0,
     enabled = false,
     busy = false,
@@ -34,11 +35,15 @@ const AutoFilm = (() => {
     lastGroup = null,
     stable = 0,
     epoch = 0;
-  let customTrail = false;
+  let customTrail = false,
+    fieldPresent = false,
+    shotStart = 0;
   get("trail").addEventListener("change", () => {
     customTrail = true;
   });
   function stop() {
+    fieldPresent = false;
+    shotStart = stamp;
     pass++;
     pendingFrame = null;
     suspended = false;
@@ -116,6 +121,7 @@ const AutoFilm = (() => {
     return enabled && !curated;
   }
   function change() {
+    GameRoom.reset();
     if (curated) {
       openFilm(null, true);
       return;
@@ -123,6 +129,7 @@ const AutoFilm = (() => {
     if (enabled) {
       stop();
       describe();
+      GameRoom.state();
       status("Automatic scans paused. Your tracks are still available.");
       if (ready) draw();
       return;
@@ -153,7 +160,34 @@ const AutoFilm = (() => {
       scoutOpen()
     )
       return;
-    if (overheadView && mode === "track") return;
+    if (overheadView && mode === "track") {
+      // Two downs can share one continuous camera. Check for a fresh
+      // formation after a play or when many tracks have left the shot.
+      if (!GameRoom.enabled || stamp - lastScan < 0.7 || busy) return;
+      lastScan = stamp;
+      const boxes = Overhead.detect(img || pixels(), raw.width, raw.height);
+      if (!GameEngine.overhead(boxes, raw.width, raw.height)) return;
+      const current = players
+        .map((a) => positionAt(a))
+        .filter((p) => p && !p.predicted);
+      const matches = boxes.filter((b) =>
+        current.some((p) => Math.hypot(b.cx - p.x, b.cy - p.y) < b.h),
+      ).length;
+      if (
+        matches < boxes.length * 0.4 ||
+        (!GameRoom.active && current.length < boxes.length * 0.75)
+      ) {
+        GameRoom.finish("New lineup");
+        for (const a of players)
+          if (a.auto && !a.chosen && !a.edited) {
+            a.model = null;
+            a.restart = true;
+            a.lost = true;
+          }
+        scan(false, true);
+      }
+      return;
+    }
     if (pendingScan || (!stream && mode === "idle")) return;
     if (stamp < lastScan - 0.1) {
       lastScan = lastOCR = -10;
@@ -208,6 +242,23 @@ const AutoFilm = (() => {
     if (!enabled || !ready || busy || v.seeking) return;
     busy = true;
     const s = sampleData(first && !stream && mode === "idle");
+    if (
+      !FilmLibrary.current &&
+      mode !== "track" &&
+      (first || rescan || !overheadView || !fieldPresent)
+    ) {
+      const force = !!document.getElementById("skyFile").dataset.forced;
+      const boxes = Overhead.detect(s.img, s.w, s.h);
+      const sky = force || GameEngine.overhead(boxes, s.w, s.h);
+      if (sky) s.boxes = boxes;
+      if (overheadView !== sky) {
+        overheadView = sky;
+        s.field = sky
+          ? { overhead: true }
+          : Vision.terrain(s.img, s.w, s.h, first);
+      }
+    }
+    fieldPresent = !!s.field && (!overheadView || !!s.boxes?.length);
     s.frames = [];
     pendingFrame = s;
     lastScan = s.time;
@@ -240,7 +291,8 @@ const AutoFilm = (() => {
       failure = false;
     try {
       if (overheadView) {
-        group = Overhead.detect(s.img, s.w, s.h);
+        group = s.boxes || Overhead.detect(s.img, s.w, s.h);
+        fieldPresent = group.length >= 5;
       } else if (s.field) {
         const frame = await createImageBitmap(raw);
         if (!isNew()) {
@@ -389,10 +441,10 @@ const AutoFilm = (() => {
         mode === "idle" &&
         !scoutOpen() &&
         !inking &&
-        players.some(canTrack)
+        !atFinish()
       ) {
         init = false;
-        run("track");
+        run(players.some(canTrack) ? "track" : "play");
       }
       return;
     }
@@ -404,6 +456,7 @@ const AutoFilm = (() => {
     const gun = lineup && validTime() && s.cycle === cycle ? shape.gun : -1;
     const lib = await db;
     if (!isNew()) return;
+    if (lib) libraryModel = lib.model;
     const r = incoming && (await incoming);
     if (!isNew()) return;
     const previous = reads.findLast((x) => x.t <= s.time + 0.001);
@@ -808,7 +861,7 @@ const AutoFilm = (() => {
   function read(t) {
     if (!enabled) return null;
     const cue = reads.findLast((r) => r.t <= t + 0.001);
-    if (!cue || t - cue.t > 16) return null;
+    if (!cue || cue.t < shotStart || t - cue.t > 16) return null;
     const { guess: g, gun, model } = cue;
     if (g.idx != null) FilmModel.fromBroadcast(g.idx, gun);
     const kind = g.p >= 0.5 ? "Dropback" : "Run",
@@ -844,6 +897,11 @@ const AutoFilm = (() => {
     };
   }
   function detail() {
+    if (overheadView && enabled)
+      return {
+        title: "Overhead analysis",
+        desc: "Waiting for a formation to settle.",
+      };
     return !enabled
       ? null
       : read(stamp) || {
@@ -876,7 +934,11 @@ const AutoFilm = (() => {
   }
   get("rescan").onclick = () => rescan();
   return {
+    fieldVisible: () => fieldPresent,
+    result: (i) => libraryModel?.outcome(i),
     newShot() {
+      shotStart = stamp;
+      fieldPresent = false;
       if (!currentAuto()) return;
       epoch++;
       pendingFrame = null;

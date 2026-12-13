@@ -181,6 +181,7 @@ function release() {
 }
 function endFeed(message) {
   if (!stream) return;
+  GameRoom.finish("Feed ended");
   release();
   Pick.reset();
   resetStudio();
@@ -198,6 +199,9 @@ function endFeed(message) {
 }
 let overheadView = false;
 function resetSource(name, libraryClip, unmarked) {
+  GameRoom.open(null, false);
+  delete $("skyFile").dataset.forced;
+  $("csvLabel").textContent = "Save CSV";
   overheadView = !!libraryClip?.overhead;
   release();
   Pick.reset();
@@ -286,6 +290,7 @@ async function move(t, step = false) {
     }
     cameraStart(img);
   }
+  if (!step) GameRoom.reset();
   const before = stamp;
   try {
     await seek(t);
@@ -326,7 +331,10 @@ async function openFilm(
 ) {
   const guided = item?.key === "smu" && !unmarked;
   resetSource(file ? file.name : item.name, item, unmarked);
-  if (drone) overheadView = true;
+  if (drone) {
+    overheadView = true;
+    $("skyFile").dataset.forced = "1";
+  }
   const id = session;
   try {
     const clip =
@@ -387,11 +395,15 @@ async function openFilm(
         run("repeat");
         return;
       }
+      if (id === session && mode !== "repeat" && mode !== "review")
+        GameRoom.finish("End of film");
       if (id === session && mode !== "idle")
         pause(
-          players.some((a) => a.lost)
-            ? "Film ended. Check the players marked Lost and re-mark them where they dropped out."
-            : "Film ended. Review the tracks or play again.",
+          GameRoom.enabled
+            ? "Film ended. The game log is ready to review."
+            : players.some((a) => a.lost)
+              ? "Film ended. Check the players marked Lost and re-mark them where they dropped out."
+              : "Film ended. Review the tracks or play again.",
         );
     };
     v.src = url;
@@ -553,6 +565,7 @@ function loop(n) {
       capture(t);
       const trackingImage = mode === "track" ? pixels() : null;
       if (trackingImage && cameraCut(trackingImage, t)) {
+        GameRoom.finish("Camera cut");
         for (const a of players) {
           a.lost = !!a.points.length;
           a.model = null;
@@ -563,7 +576,9 @@ function loop(n) {
         AutoFilm.newShot();
         if (!stream && !AutoFilm.currentAuto()) pause();
         note(
-          "Camera changed. Tap a helmet to restart your player in this shot.",
+          AutoFilm.currentAuto()
+            ? "Camera changed. Scanning the next shot…"
+            : "Camera changed. Tap a helmet to restart your player in this shot.",
         );
         draw();
         loop(n);
@@ -576,7 +591,7 @@ function loop(n) {
         return;
       }
       if (mode === "track") {
-        const img = trackingImage;
+        const img = trackingImage || pixels();
         // Process the unobscured bright helmets before looking for dark helmets
         // that might be behind them. All players read the same raw video frame.
         const camera = cameraFrame(img, t);
@@ -607,6 +622,7 @@ function loop(n) {
         return;
       } else if (mode === "review" && t >= limit - 0.001)
         pause("Review finished.");
+      GameRoom.tick();
       draw();
     }
     loop(n);

@@ -60,6 +60,7 @@ function positionAt(a, t = stamp) {
   };
 }
 function markHelmet(a, x, y, img) {
+  GameRoom.segment(a);
   const p = {
     x: clamp(Math.round(x), 10, raw.width - 11),
     y: clamp(Math.round(y), 10, raw.height - 11),
@@ -604,7 +605,12 @@ function inspectTrack() {
                     : "Off track"
                   : "Tap helmet";
   for (const entry of players) {
-    const text = [entry.team, entry.position, status(entry, positionAt(entry))]
+    const text = [
+      entry.team,
+      entry.position,
+      entry.jersey ? entry.jersey + " ?" : "",
+      status(entry, positionAt(entry)),
+    ]
       .filter(Boolean)
       .join(" · ");
     if (entry.status.textContent !== text) entry.status.textContent = text;

@@ -522,7 +522,7 @@
         }
       }
     </style>
-    <link href="analysis.css?v=14" rel="stylesheet" />
+    <link href="analysis.css?v=15" rel="stylesheet" />
   </head>
   <body>
     <header>
@@ -536,7 +536,7 @@
       <div class="row">
         <div>
           <h1>Film room<span>.</span></h1>
-          <p>Use a wide sideline or top-down view for best results.</p>
+          <p>Open a game to track players and log plays automatically.</p>
         </div>
         <div class="sources">
           <label class="load"
@@ -615,7 +615,8 @@
                 <path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6M6 12h12" /></svg
               >Auto scan
             </button>
-            <span id="scanning" role="status">Looking for players…</span>
+            <a id="jumpLog" href="#gameLog" hidden>Game log ↓</a
+            ><span id="scanning" role="status">Looking for players…</span>
             <button
               id="rescan"
               title="Start fresh paths for automatic tracks at the current frame"
@@ -763,6 +764,42 @@
             ><span class="ticks" aria-hidden="true"></span
             ><span id="formation"></span>
           </div>
+          <section id="gameLog" hidden aria-label="Automatic game breakdown">
+            <div class="gameLine">
+              <strong id="gameState"></strong><span id="gameCall"></span
+              ><b id="gameCount"></b>
+            </div>
+            <details open>
+              <summary>Game log</summary>
+              <div class="gameTools">
+                <input
+                  id="gameSearch"
+                  type="search"
+                  placeholder="Find a play, time or jersey"
+                  aria-label="Search play log"
+                /><button id="gameExport">Save game ↓</button>
+              </div>
+              <div id="gameStats"></div>
+              <div class="gameCols">
+                <span>Snap</span><span>Situation</span><span>Forecast</span
+                ><span>Result</span>
+              </div>
+              <div id="gameRows"></div>
+              <div id="routeDetail" hidden>
+                <canvas
+                  id="routeMap"
+                  width="480"
+                  height="270"
+                  aria-label="Tracked paths across the video frame"
+                ></canvas>
+                <div id="routeText"></div>
+              </div>
+              <small
+                >Times are estimated. ? Motion estimate · * Possible archive
+                match. Forecasts use earlier plays when available.</small
+              >
+            </details>
+          </section>
           <section id="readDeck" hidden aria-label="Play prediction">
             <div id="callPlay" hidden>
               <b id="yourPick">Your call</b
@@ -907,7 +944,7 @@
               <button id="download" disabled>
                 <svg aria-hidden="true" viewBox="0 0 24 24">
                   <path d="M3 18v3h18v-3M12 3v13m-5-5 5 5 5-5" /></svg
-                >Save CSV
+                ><span id="csvLabel">Save CSV</span>
               </button>
             </div>
           </div>
@@ -1321,12 +1358,30 @@
         <summary>Automatic analysis, privacy and tracking limits</summary>
         <p>
           Opening a video, camera or shared tab starts Auto. Try Auto runs the
-          raw SMU example without saved labels. Other library clips start
-          paused. A hand-marked starting point picks the featured player when a
-          nearby detection is available, or starts the track if you play before
-          detection finishes. The browser downloads the detector, English text
-          reader and play data on first use. Frames stay on your device. Turn
-          Auto off to pause detection. Choose Move to correct a track.
+          raw SMU example without saved labels. Auto game starts on its own.
+          Other library clips start paused. A hand-marked starting point picks
+          the featured player when a nearby detection is available, or starts
+          the track if you play before detection finishes. The browser downloads
+          the detector, English text reader and play data on first use. Frames
+          stay on your device. Turn Auto off to pause detection. Choose Move to
+          correct a track.
+        </p>
+        <p>
+          Auto game and your own sources keep a searchable game log. A settled
+          formation followed by group movement marks a likely snap. The log
+          freezes the earlier estimate, then checks for a matching NFL archive
+          entry or movement consistent with a run or dropback. Missing evidence
+          leaves the result unclear. A repeated shot can be missed or confused
+          with a similar play. Off-field breaks may play faster on recordings
+          over 45 seconds.
+        </p>
+        <p>
+          Open film checks for overhead footage. Reopening the same file can
+          restore play times, sampled paths, possible jersey numbers and small
+          image signatures from this browser. Clear site data to remove them.
+          Live logs last for the session. Save game exports the play log and
+          paths as JSON. For longer games, the CSV and frame-by-frame review use
+          roughly the last 90 seconds to limit memory use.
         </p>
         <p>
           Choose Open overhead for a steady drone shot starting before the snap.
@@ -1435,20 +1490,22 @@
     </footer>
     <script src="tracker.js?v=4"></script>
     <script src="field-track.js?v=14"></script>
-    <script src="overhead.js?v=14"></script>
-    <script src="players.js?v=14"></script>
+    <script src="overhead.js?v=15"></script>
+    <script src="players.js?v=15"></script>
     <script src="motion.js?v=5"></script>
     <script src="studio.js?v=11"></script>
-    <script src="calls.js?v=14"></script>
+    <script src="calls.js?v=15"></script>
     <script src="models.js?v=11"></script>
     <script src="forecast.js?v=11"></script>
     <script src="vision.js?v=12"></script>
     <script src="scout.js?v=11"></script>
-    <script src="read-score.js?v=11"></script>
-    <script src="auto.js?v=14"></script>
-    <script src="library.js?v=14"></script>
+    <script src="read-score.js?v=15"></script>
+    <script src="game.js?v=15"></script>
+    <script src="game-room.js?v=15"></script>
+    <script src="auto.js?v=15"></script>
+    <script src="library.js?v=15"></script>
     <script src="predict.js?v=12"></script>
-    <script src="selection.js?v=14"></script>
-    <script src="film.js?v=14"></script>
+    <script src="selection.js?v=15"></script>
+    <script src="film.js?v=15"></script>
   </body>
 </html>

@@ -58,7 +58,11 @@ const Overhead = (() => {
     for (const b of candidates.sort((a, b) => b.score - a.score)) {
       if (
         b.score < Math.max(1.35 * r * r, candidates[0].score * 0.32) ||
-        kept.some((p) => Math.hypot(p.cx - b.cx, p.cy - b.cy) < r * 2.05)
+        kept.some(
+          (p) =>
+            Math.hypot(p.cx - b.cx, p.cy - b.cy) <
+            r * (Math.abs(b.cx / w - 0.5) > 0.3 ? 3 : 2.05),
+        )
       )
         continue;
       if (b.score < 0.6 * candidates[0].score && strongInk) continue;

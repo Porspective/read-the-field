@@ -1349,3 +1349,160 @@ h1 {
     font-size: 11px;
   }
 }
+#gameLog {
+  margin: 8px 0 16px;
+  border-block: 1px solid var(--line);
+  font-size: 14px;
+}
+.gameLine,
+.gameTools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.gameLine {
+  padding: 11px 0;
+}
+#gameState {
+  color: var(--lime);
+}
+#gameCount {
+  margin-left: auto;
+  font-family: var(--mono);
+}
+#gameCall {
+  color: #8ee9e8;
+}
+#gameLog details {
+  padding: 0 0 10px;
+  margin: 0;
+  border: 0;
+}
+#gameLog summary {
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 700;
+}
+.gameTools {
+  margin: 10px 0;
+}
+#gameSearch {
+  min-width: 0;
+  flex: 1;
+  width: 100%;
+  height: 38px;
+  background: #12292b;
+  color: white;
+  border: 1px solid #476268;
+  border-radius: 5px;
+  padding: 0 9px;
+  font: inherit;
+}
+#gameExport {
+  background: #234245;
+  height: 38px;
+}
+#gameRows {
+  overflow: auto;
+  max-height: 210px;
+}
+.gameCols,
+#gameRows button {
+  display: grid;
+  grid-template-columns: 0.7fr 1.65fr 1.15fr 1fr;
+  gap: 8px;
+  align-items: center;
+  text-align: left;
+}
+.gameCols {
+  color: #a0b7b7;
+  font: 12px var(--mono);
+  padding: 9px 0 5px;
+}
+#gameRows button {
+  padding: 8px 0;
+  width: 100%;
+  border: 0;
+  border-top: 1px solid #294446;
+  border-radius: 0;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: normal;
+  min-height: 44px;
+  height: auto;
+}
+#gameRows button span:first-child {
+  font: 13px var(--mono);
+  color: var(--lime);
+}
+#gameRows button span:last-child {
+  color: #91e6eb;
+}
+#gameStats,
+#gameLog small,
+#gameRows p,
+#routeText span {
+  display: block;
+  color: #b7cacb;
+  font-size: 13px;
+  line-height: 1.5;
+}
+#routeDetail {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 12px 0;
+}
+#routeMap {
+  width: 40%;
+  height: auto;
+}
+#routeText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  #gameCall {
+    order: 3;
+    flex-basis: 100%;
+  }
+  #gameCall:empty {
+    display: none;
+  }
+  #routeDetail {
+    display: block;
+  }
+  #routeMap {
+    width: 100%;
+    margin-bottom: 6px;
+  }
+  .gameCols,
+  #gameRows button {
+    grid-template-columns: 46px 1.25fr 1fr 1fr;
+    gap: 5px;
+    font-size: 12px;
+  }
+  #gameSearch {
+    font-size: 16px;
+  }
+}
+
+#jumpLog {
+  color: var(--lime);
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+}
+#jumpLog:hover {
+  text-decoration: underline;
+}
+#gameLog {
+  scroll-margin-top: 18px;
+}
+@media (max-width: 730px) {
+  #jumpLog:not([hidden]) + #scanning {
+    display: none;
+  }
+}

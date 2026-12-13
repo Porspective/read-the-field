@@ -261,5 +261,22 @@ const ScoreReader = (() => {
     }
     return data.text;
   }
-  return { bands, read };
+  // Serialize worker parameter changes so digit recognition never applies
+  // the jersey format to a scoreboard or the reverse.
+  let queue = Promise.resolve();
+  function schedule(work) {
+    const task = queue.then(work);
+    queue = task.catch(() => {});
+    return task;
+  }
+  function number(canvas) {
+    return schedule(async () => {
+      const worker = await engine();
+      await worker.setParameters({ tessedit_pageseg_mode: "8" });
+      const { data } = await worker.recognize(canvas);
+      const s = data.text.trim();
+      return data.confidence >= 80 && /^\d{1,2}$/.test(s) ? s : null;
+    });
+  }
+  return { bands, read: (c) => schedule(() => read(c)), number };
 })();

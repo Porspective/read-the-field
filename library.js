@@ -17,6 +17,17 @@ const FilmLibrary = (() => {
       mark: [445, 246],
     },
     {
+      key: "series",
+      title: "Auto game",
+      label: "2 plays + replay",
+      name: "Practice · Automatic breakdown",
+      author: "Jaxon Matthew Willis",
+      source:
+        "https://www.pexels.com/video/football-from-a-drone-s-perspective-17879644/",
+      series: true,
+      overhead: true,
+    },
+    {
       key: "wide",
       title: "All 22",
       label: "Drone · Wide",
@@ -150,6 +161,14 @@ const FilmLibrary = (() => {
         " · Edited, muted · ",
         link(c.rights, c.terms),
       );
+      if (c.series)
+        credit.append(
+          " · ",
+          link(
+            "Second practice clip",
+            clips.find((x) => x.key === "aerial").src,
+          ),
+        );
       if (c.key === "buffalo")
         credit.append(
           " · ",
@@ -247,7 +266,7 @@ const FilmLibrary = (() => {
       return clips.find((c) => c.key === "smu");
     },
     get paused() {
-      return !!current && !raw;
+      return !!current && !raw && !current.series;
     },
   };
 })();
