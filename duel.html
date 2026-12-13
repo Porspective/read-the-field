@@ -9,7 +9,7 @@
       content="Freeze your football footage before the snap. Call run or dropback against a model trained on NFL plays, then roll the tape and keep score."
     />
     <link rel="stylesheet" href="call.css" />
-    <link rel="stylesheet" href="duel.css" />
+    <link rel="stylesheet" href="duel.css?v=2" />
     <script defer src="models.js"></script>
     <script defer src="forecast.js"></script>
     <script defer src="scout.js"></script>
@@ -18,7 +18,10 @@
     <script defer src="overhead.js"></script>
     <script defer src="game.js?v=duel"></script>
     <script defer src="duel-model.js"></script>
-    <script defer src="duel.js"></script>
+    <script defer src="field-track.js"></script>
+    <script defer src="motion.js"></script>
+    <script defer src="duel-overlay.js"></script>
+    <script defer src="duel.js?v=2"></script>
   </head>
   <body>
     <header>
@@ -63,7 +66,12 @@
               preload="auto"
               aria-label="Game film"
             ></video
-            ><span id="stamp">Pre-snap</span>
+            ><canvas
+              id="overlay"
+              aria-label="Tap a marker to follow a player. On uploaded film, tap an unmarked helmet to start a track."
+            ></canvas>
+            <span id="stamp">Pre-snap</span
+            ><span id="trackingCount" hidden></span>
           </div>
           <div class="controls">
             <button id="play" aria-label="Play film" title="Play or pause">
@@ -81,6 +89,34 @@
               −.25</button
             ><button id="forward" aria-label="Forward a quarter second">
               +.25
+            </button>
+          </div>
+          <div class="viewTools">
+            <div class="modes" role="group" aria-label="Player markers">
+              <button type="button" data-mode="all" aria-pressed="true">
+                All
+              </button>
+              <button type="button" data-mode="solo" aria-pressed="false">
+                Solo
+              </button>
+              <button type="button" data-mode="off" aria-pressed="false">
+                Off
+              </button>
+            </div>
+            <button id="paths" aria-pressed="true">
+              <svg viewBox="0 0 22 20" aria-hidden="true">
+                <path d="M2 17 C2 5 15 18 17 3 M11 6 L17 3 L20 9" /></svg
+              >Trails
+            </button>
+            <button
+              id="cyclePlayer"
+              title="Follow the next track"
+              aria-label="Follow next player"
+            >
+              Next player ↻
+            </button>
+            <button id="slow" aria-label="Half speed" aria-pressed="false">
+              ½×
             </button>
           </div>
           <div class="cue">
@@ -249,6 +285,21 @@
       </section>
       <details class="info">
         <summary>How the film challenge works</summary>
+        <p>
+          Tap a marker to focus on a player, or use Next player. Solo hides the
+          other markers. Tap the selected marker again for automatic focus. On
+          uploads, tap an unmarked helmet to begin a new track. Amber dashes
+          mean a short estimate. Tracks can drift, end or restart when players
+          cross or the camera cuts. Trails show recent image motion, not
+          yardage.
+        </p>
+        <p>
+          The three guided replays use video tracks computed from hand-marked
+          starting points with some manual corrections. The featured player can
+          change during a play. Uploaded footage is analyzed on this device and
+          uses temporary track numbers. Tracking graphics never change a locked
+          pick.
+        </p>
         <p>
           Upload a recording or drop it here. Pause on a wide shot just before
           the snap. The reader looks for a scoreboard and a possible shotgun

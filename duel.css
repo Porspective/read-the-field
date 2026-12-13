@@ -443,3 +443,150 @@ input:focus {
 #reason {
   overflow-wrap: anywhere;
 }
+#overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+#trackingCount {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: #07181be6;
+  color: #f5fffe;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  letter-spacing: 0.055em;
+  font: 700 11px var(--mono);
+  padding: 6px 9px;
+  border-radius: 3px;
+  pointer-events: none;
+  text-transform: uppercase;
+}
+#trackingCount::before {
+  content: "";
+  height: 6px;
+  width: 6px;
+  border-radius: 50%;
+  background: var(--ice);
+  box-shadow: 0 0 7px #75edfc88;
+}
+.viewTools,
+.viewTools .modes,
+.viewTools button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.viewTools {
+  padding: 8px 0;
+  margin-top: 1px;
+  gap: 8px;
+  border-bottom: 1px solid var(--rule);
+}
+.viewTools .modes {
+  border: 1px solid #32484b;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.viewTools button {
+  flex: none;
+  background: none;
+  min-height: 38px;
+  min-width: 44px;
+  gap: 6px;
+  padding: 0 12px;
+  color: var(--dim);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+  border: none;
+}
+.viewTools .modes button {
+  border-radius: 0;
+}
+.viewTools button:hover {
+  color: white;
+  background: #243c40;
+}
+.viewTools button[aria-pressed="true"] {
+  color: var(--ice);
+  background: #173437;
+}
+.viewTools .modes [aria-pressed="true"] {
+  background: var(--ice);
+  color: #071819;
+}
+.viewTools button:focus-visible {
+  outline-offset: -3px;
+}
+.viewTools svg {
+  width: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#slow {
+  margin-left: auto;
+  border: 1px solid #32484b;
+  font: 600 15px var(--mono);
+}
+#cyclePlayer {
+  color: var(--ice);
+}
+@media (max-width: 1050px) {
+  .viewTools button {
+    padding: 0 8px;
+    min-width: 38px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 540px) {
+  .viewTools {
+    gap: 4px;
+    padding: 5px 0;
+  }
+  .viewTools button {
+    min-height: 40px;
+    padding: 0 6px;
+    min-width: 36px;
+    font-size: 12px;
+    gap: 2px;
+  }
+  #cyclePlayer {
+    font-size: 0;
+  }
+  #cyclePlayer:before {
+    content: "Next ↻";
+    font-size: 12px;
+  }
+  #slow {
+    font-size: 13px;
+  }
+  #trackingCount,
+  #stamp {
+    top: 6px;
+    font-size: 9px;
+    padding: 4px 6px;
+  }
+  #trackingCount {
+    right: 6px;
+  }
+  #stamp {
+    left: 6px;
+  }
+}
+@media (max-width: 356px) {
+  .viewTools svg {
+    display: none;
+  }
+  .viewTools button {
+    padding: 0 4px;
+  }
+}

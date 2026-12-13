@@ -102,6 +102,7 @@
   ];
   const num = (id) => ($(id).value === "" ? null : Number($(id).value));
   const team = (name) => FilmDuel.identify(name, db.teams);
+  const overlay = new DuelOverlay(video, capture, analyze);
   function fault(s = "") {
     text("fault", s);
     show("fault", !!s);
@@ -360,9 +361,9 @@
       text("situation", example.info);
       text(
         "scan",
-        "Guided film · " +
+        "Tap a marker to follow a player. " +
           (example === examples[0]
-            ? "Game book situation. The model uses later NFL seasons."
+            ? "The model uses later NFL seasons."
             : "NFL comparison with limited game context."),
       );
     } else {
@@ -385,6 +386,7 @@
     }
     file = src;
     example = src ? null : examples[index];
+    overlay.load(example?.key);
     if (!keep && (index === 0 || src)) {
       rows = [];
       clip = 0;
@@ -487,7 +489,7 @@
     );
     return c;
   }
-  async function analyze(c) {
+  async function analyze(c, detailed = true) {
     const w = c.width,
       h = c.height,
       img = c.getContext("2d").getImageData(0, 0, w, h).data;
@@ -501,9 +503,14 @@
           side: b.upper ? 0 : 1,
         })),
       });
-      return { n: overhead.length, gun: look === "Shotgun look" ? 1 : -1 };
+      return {
+        boxes: overhead,
+        sky: true,
+        n: overhead.length,
+        gun: look === "Shotgun look" ? 1 : -1,
+      };
     }
-    const field = Vision.terrain(img, w, h, true);
+    const field = Vision.terrain(img, w, h, detailed);
     if (!field) return null;
     const bitmap = await createImageBitmap(c);
     const worker = new Worker("detector.js");
@@ -516,10 +523,13 @@
         setTimeout(() => reject(Error("Detector timeout")), 13000);
       });
       const heads = Vision.heads(Vision.onField(boxes, img, w, h, field), true);
-      return Vision.formation(
-        heads.map((p) => ({ ...p, x: p.cx, y: p.cy })),
-        w,
-      );
+      return {
+        boxes: heads,
+        ...Vision.formation(
+          heads.map((p) => ({ ...p, x: p.cx, y: p.cy })),
+          w,
+        ),
+      };
     } finally {
       worker.terminate();
     }
@@ -558,7 +568,10 @@
           Promise.resolve().then(() => ScoreReader.read(ScoreReader.bands(c))),
           new Promise((_, reject) => setTimeout(reject, 15000)),
         ]),
-        analyze(c),
+        analyze(c).then((read) => {
+          if (token === generation) overlay.seed(c, read);
+          return read;
+        }),
       ]);
       if (token !== generation) return;
       board = Scout.parse(read.value || "", db.teams);
@@ -613,7 +626,10 @@
         board.sec == null ? "" : clock(board.sec),
         ...codes.map((t) => t + " " + board.teamScores[t]),
       ].filter(Boolean);
-      text("scan", found.join(" · ") + ". Check the read before you pick.");
+      text(
+        "scan",
+        found.join(" · ") + ". Check the read. Tap a helmet to follow it.",
+      );
       update();
     }, 240);
   }
@@ -707,6 +723,7 @@
     const a = context();
     if (!example && invalid(a)) return;
     start = video.currentTime;
+    overlay.freeze();
     const estimate = model.quote(a, rows);
     round = {
       ...estimate,
