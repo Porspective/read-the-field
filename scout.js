@@ -49,6 +49,7 @@ const Scout = (() => {
   function archive(db, results) {
     const { snaps, teams, games } = db;
     const caches = new Map();
+    const reference = snaps.filter((s) => games[s[0]][0].slice(0, 4) < "2025");
     function find(info) {
       const { down, yards, q, sec, teamScores } = info;
       if (
@@ -87,7 +88,10 @@ const Scout = (() => {
         if (year > "2023") {
           if (!caches.has(year)) {
             const past = snaps.filter((s) => games[s[0]][0].slice(0, 4) < year);
-            caches.set(year, [Forecast.index(past), Forecast.direction(past)]);
+            caches.set(year, [
+              Forecast.trained(Number(year) - 1),
+              Forecast.direction(past),
+            ]);
           }
           const [predict, direct] = caches.get(year);
           const input = row.slice(0, 11);
@@ -114,19 +118,25 @@ const Scout = (() => {
       const down = info?.down,
         yards = info?.yards;
       if ((!down || !yards) && gun === -1) return null;
+      if (down && yards) {
+        const late =
+          (info.q === 2 || info.q === 4) && info.sec != null && info.sec <= 120;
+        const stat = Forecast.tendency(reference, down, yards, gun, late);
+        if (!stat) return null;
+        return {
+          label: ord[down] + " & " + yards,
+          p: stat.p,
+          basis:
+            "NFL tendency · " +
+            stat.n.toLocaleString("en-US") +
+            " similar snaps in 2023–24" +
+            (stat.late ? " · Last 2 min of half" : ""),
+        };
+      }
       // Missing fields are marginalized. Never invent score, game state or offense.
       let n = 0,
         total = 0;
-      for (const s of snaps) {
-        if (games[s[0]][0].slice(0, 4) >= "2025") continue;
-        if (down && s[4] !== down) continue;
-        if (
-          yards &&
-          (yards === "goal"
-            ? s[5] !== s[6]
-            : Forecast.band(yards) !== Forecast.band(s[5]))
-        )
-          continue;
+      for (const s of reference) {
         if (gun !== -1 && s[10] !== gun) continue;
         n++;
         total += s[11];

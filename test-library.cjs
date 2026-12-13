@@ -23,10 +23,54 @@ const assert = require("node:assert/strict");
         n,
       );
     const model = page.locator("#modelSlot");
+    async function clickFilm(x, y) {
+      const b = await page.locator("#view").boundingBox();
+      const [u, v] = await page.evaluate(
+        ([x, y]) => [
+          ((x - crop.x) * crop.z) / raw.width,
+          ((y - crop.y) * crop.z) / raw.height,
+        ],
+        [x, y],
+      );
+      await page.mouse.click(b.x + u * b.width, b.y + v * b.height);
+    }
     await page.goto("https://localhost/index.html");
     await wait("buffalo");
     await model.locator("#app").waitFor();
     assert.equal(await model.locator("#distance").inputValue(), "1");
+    await page.waitForFunction(() => players.length >= 3);
+    const before = await page.evaluate(() =>
+      players.map((p) => [positionAt(p).x, positionAt(p).y]),
+    );
+    await clickFilm(...before[2]);
+    assert.equal(await page.innerText("#pickName"), "Track 3");
+    assert.deepEqual(
+      await page.evaluate(() =>
+        players.map((p) => [positionAt(p).x, positionAt(p).y]),
+      ),
+      before,
+    );
+    await page.click("#onlyPick");
+    assert(await page.isChecked("#solo"));
+    await page.click("#onlyPick");
+    await page.click("#follow");
+    await page.click("#movePick");
+    await clickFilm(before[2][0] - 12, before[2][1]);
+    assert(await page.evaluate(() => current().manual));
+    await page.click("#undoPick");
+    assert.equal(await page.evaluate(() => current().x), before[2][0]);
+    await page.click("#follow");
+    await page.click("#switchScan");
+    await clickFilm(552, 224);
+    assert(await page.evaluate(() => current().manual));
+    await page.click("#play");
+    await page.waitForFunction(() => selected.points.length > 3);
+    await page.click("#play");
+    console.log(
+      "Paused pick, zoom, solo, correction, undo and manual playback passed.",
+    );
+    await page.click('[data-clip="buffalo"]');
+    await wait("buffalo");
     const keys = await page
       .locator("[data-clip]")
       .evaluateAll((bs) => bs.map((b) => b.dataset.clip));
@@ -58,6 +102,29 @@ const assert = require("node:assert/strict");
     }
     await page.click('[data-clip="buffalo"]');
     await wait("buffalo");
+    await page.click("#quickOpen");
+    await page.click("#personal");
+    await page.fill("#callName", "Test");
+    await page.selectOption("#callDown", "3");
+    await page.fill("#callYards", "8");
+    await page.click('[data-look="1"]');
+    assert.match(await page.innerText("#localPick"), /Dropback/);
+    await page.click("#pin");
+    await page.evaluate(() => move(1.3));
+    await page.click("#wasRun");
+    await page.evaluate(() => move(1.7));
+    await page.click("#boardTitle");
+    await page.click("#personal");
+    assert.match(
+      await page.innerText("#support"),
+      /TEST logged 0 dropbacks in 1/,
+    );
+    await page.evaluate(() => move(0.6));
+    assert.doesNotMatch(await page.innerText("#support"), /TEST logged/);
+    await page.evaluate(() => move(1.7));
+    await page.click("#undoCue");
+    await page.click("#undoCue");
+    await page.evaluate(() => move(0));
     await model.locator("#distance").fill("3");
     await model.locator("#attach").click();
     assert.match(await page.innerText("#cueTitle"), /4th & 3/);

@@ -23,7 +23,7 @@ const FilmModel = (() => {
         : db.snaps;
       seasons.set(before, [
         snaps,
-        Forecast.index(snaps),
+        Forecast.trained(before ? Number(before) - 1 : 2025),
         Forecast.direction(snaps),
       ]);
     }
@@ -467,7 +467,7 @@ const FilmModel = (() => {
   function measure() {
     const train = db.snaps.filter((p) => season(p) < "2025");
     test = db.snaps.slice(train.length);
-    archiveModel = Forecast.index(train);
+    archiveModel = Forecast.trained(2024);
     const a = Forecast.evaluate(test, archiveModel),
       b = Forecast.evaluate(test, archiveModel, true);
     el("test").textContent =
@@ -629,6 +629,7 @@ const FilmModel = (() => {
       measure();
       setup();
       initialized = true;
+      FilmRead.refreshQuick();
       if (activeKey === "buffalo") sampleRead = readForFilm();
       el("attach").onclick = () => {
         if (!ready || endedFeed) {
@@ -664,6 +665,11 @@ const FilmModel = (() => {
     }
   }
   return {
+    tendency: (down, yards, look) =>
+      db && Forecast.tendency(db.snaps, down, yards, look),
+    get matched() {
+      return !!match;
+    },
     init,
     select,
     fromBroadcast,

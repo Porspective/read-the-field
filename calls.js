@@ -139,7 +139,11 @@ const FilmRead = (function () {
     }
     if (id !== session) return;
     sample = !file && !feed;
-    choose(false);
+    byId("localBoard").reset();
+    setLook(-1);
+    dirty = false;
+    byId("quickOpen").hidden = sample;
+    choose(!sample && FilmLibrary.current?.key !== "buffalo");
     live = feed;
     shown = true;
     clip = feed ? "live-" + Date.now() : fileKey;
@@ -178,6 +182,13 @@ const FilmRead = (function () {
       }
     rail.hidden = !rail.childElementCount;
   }
+  let dirty = false,
+    look = -1;
+  function setLook(v) {
+    look = v;
+    for (const b of byId("quickLook").children)
+      b.setAttribute("aria-pressed", +b.dataset.look === look);
+  }
   function teamRead() {
     const team = byId("callName").value.trim().toUpperCase(),
       down = +byId("callDown").value,
@@ -188,21 +199,59 @@ const FilmRead = (function () {
           (r) => r.mine && r.actual && (r.clip !== clip || r.end < stamp),
         ),
       )
-      .filter((r) => r.team === team);
+      .filter((r) => team && r.team === team);
     const same = all.filter(
-      (r) => r.down === down && Math.abs(r.yards - yards) <= 2,
+      (r) =>
+        r.down === down &&
+        Forecast.band(r.yards) === Forecast.band(yards) &&
+        (look === -1 || r.look === look),
     );
     const n = same.length,
       passed = same.filter((r) => (r.kind || r.actual) === "Dropback").length;
+    const stat = FilmModel.tendency(down, yards, look);
+    const valid = byId("localBoard").checkValidity();
+    // Use a modest league prior. Unnamed reads don't pool unrelated teams.
+    const p = stat
+      ? (passed + 8 * stat.p) / (n + 8)
+      : n >= 3
+        ? passed / n
+        : null;
     const pick =
-      n < 3
-        ? "Building history"
-        : passed * 2 === n
+      p === null
+        ? "No estimate"
+        : p === 0.5
           ? "Even split"
-          : passed * 2 > n
+          : p > 0.5
             ? "Dropback"
             : "Run";
-    const detail = passed + " dropbacks in " + n + " similar plays";
+    const pct = Math.max(1, Math.min(99, Math.round(100 * p)));
+    const detail =
+      pick === "Even split"
+        ? "Even split"
+        : (p >= 0.5 ? pct : 100 - pct) + "% " + pick.toLowerCase();
+    byId("balance").hidden = p === null || !valid;
+    byId("balance").firstElementChild.style.width = pct + "%";
+    byId("localPick").textContent = !valid
+      ? "Enter 1–99 yards."
+      : p === null
+        ? "Waiting for play history…"
+        : "Run " + (100 - pct) + "% · Dropback " + pct + "%";
+    byId("support").textContent = !valid
+      ? ""
+      : (stat
+          ? stat.n.toLocaleString("en-US") + " similar NFL snaps · 2023–25"
+          : "NFL data unavailable") +
+        (n
+          ? " · " +
+            team +
+            " logged " +
+            passed +
+            (passed === 1 ? " dropback in " : " dropbacks in ") +
+            n +
+            (n === 1 ? " similar play." : " similar plays.")
+          : "") +
+        (n && stat ? " The NFL rate counts as eight plays." : "") +
+        (stat && stat.n < 100 ? " Small sample." : "");
     const table = byId("myCalls");
     table.replaceChildren();
     for (const r of all.slice(-8).reverse())
@@ -212,10 +261,18 @@ const FilmRead = (function () {
         same.includes(r),
       );
     byId("lastCalls").textContent = "Recent calls · " + all.length + " logged";
-    byId("localPick").textContent = team
-      ? pick + " · " + detail
-      : "Enter the offense to see earlier calls.";
-    return { team, down, yards, pick, detail, label: team, mine: true };
+    if (!valid || p === null) return null;
+    return {
+      team: team || "Quick read",
+      down,
+      yards,
+      look,
+      pick,
+      detail,
+      label: team || "Quick read",
+      mine: !!team,
+      quick: true,
+    };
   }
   function choose(mine) {
     custom = mine;
@@ -230,11 +287,34 @@ const FilmRead = (function () {
   }
   scout.ontoggle = () => {
     if (scout.open && !sample && ready) {
-      if (!stream) pause("Choose the situation at this frame.");
+      if (!stream && mode !== "idle")
+        pause("Choose the situation at this frame.");
+      const cue = AutoFilm.situation();
+      if (!dirty && cue?.down && Number.isInteger(cue.yards)) {
+        byId("callDown").value = cue.down;
+        byId("callYards").value = cue.yards;
+        setLook(cue.gun);
+      }
       choose(custom);
+      scout.scrollIntoView({ block: "nearest" });
     }
   };
-  byId("localBoard").oninput = teamRead;
+  byId("quickOpen").onclick = () => {
+    if (!stream && mode !== "idle") pause();
+    choose(FilmLibrary.current?.key !== "buffalo" && !FilmModel.matched);
+    scout.open = true;
+    scout.scrollIntoView({ block: "nearest" });
+  };
+  byId("localBoard").oninput = () => {
+    dirty = true;
+    teamRead();
+  };
+  for (const b of byId("quickLook").children)
+    b.onclick = () => {
+      dirty = true;
+      setLook(+b.dataset.look);
+      teamRead();
+    };
   byId("localBoard").onsubmit = (e) => e.preventDefault();
   byId("league").onclick = () => choose(false);
   byId("personal").onclick = () => choose(true);
@@ -243,6 +323,7 @@ const FilmRead = (function () {
     rebuild();
     scout.open = false;
     draw();
+    byId("callNote").textContent = message;
     note(message + (persist ? "" : " Storage unavailable. This session only."));
   }
   byId("pin").onclick = () => {
@@ -286,6 +367,7 @@ const FilmRead = (function () {
       return;
     active.end = stamp;
     active.actual = kind;
+    dirty = false;
     commit(
       "Result marked at " + clock(stamp) + ". Set up the next play when ready.",
     );
@@ -409,6 +491,7 @@ const FilmRead = (function () {
       ? events.findLastIndex(([t]) => stamp + 0.001 >= t)
       : -1;
     active = pins.findLast((p) => p.t <= stamp + 0.001);
+    if (active?.actual && stamp - active.end > 5) active = null;
     const result = sample
       ? spot === 3
       : !!active?.actual && stamp + 0.001 >= active.end;
@@ -450,7 +533,7 @@ const FilmRead = (function () {
         (result ? "RESULT" : "READ") + " / " + heading,
         result
           ? r.actual + (scored ? (hit ? " · Hit" : " · Miss") : "")
-          : r.mine
+          : r.mine && !r.quick
             ? guess
             : r.detail,
         result,
@@ -458,7 +541,7 @@ const FilmRead = (function () {
       title = r.label + " · " + ord[r.down] + " & " + r.yards;
       desc =
         (result ? "Actual " + r.actual + " · " : "") +
-        (r.mine ? guess + " · " : "") +
+        (r.mine && !r.quick ? guess + " · " : "") +
         r.detail;
     } else {
       if (featured) {
@@ -506,12 +589,11 @@ const FilmRead = (function () {
             auto.badge !== "EST. ALIGNMENT",
           );
       } else {
-        title = pins.length
-          ? "Before the first prediction"
-          : "Predict this play";
-        desc = pins.length
-          ? "Select a marker to jump to a read."
-          : "Set the situation below to pin your read to this frame.";
+        title = "Predict this play";
+        desc =
+          pins.length && !live
+            ? "Pick a timestamp to review or predict the next play."
+            : "Enter the down and distance for a quick read.";
       }
     }
     const canLog = active && stamp - active.t >= 0.05 && !active.actual;
@@ -550,5 +632,14 @@ const FilmRead = (function () {
     choose(false);
     byId("pin").click();
   }
-  return { field, sync, hide, open, pinNFL };
+  return {
+    field,
+    sync,
+    hide,
+    open,
+    pinNFL,
+    refreshQuick: () => {
+      if (custom) teamRead();
+    },
+  };
 })();

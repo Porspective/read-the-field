@@ -417,6 +417,8 @@ const AutoFilm = (() => {
             sig,
             board: !!credible,
             gun: g,
+            down: board?.down,
+            yards: board?.yards,
             model: lib.model,
           });
           reads.sort((a, b) => a.t - b.t);
@@ -490,7 +492,7 @@ const AutoFilm = (() => {
       limit = Infinity;
       mode = "track";
     }
-    note("Tracks are numbered by detection. Tap a helmet to correct a track.");
+    note("Tracks are numbered by detection. Choose Move to correct a track.");
   }
   function headOf(b) {
     return { x: b.cx, y: b.cy };
@@ -517,9 +519,11 @@ const AutoFilm = (() => {
     const slots = players.filter(
       (a) =>
         a.auto &&
+        !a.chosen &&
         !a.edited &&
         (!a.points.length ||
           ((explicit ||
+            a.restart ||
             (a.lost &&
               stamp - a.points.at(-1).t >
                 (boxes.some((b) => b.close) ? 0.25 : 0.78))) &&
@@ -539,6 +543,7 @@ const AutoFilm = (() => {
       const next = advance(s, b);
       if (!next) continue;
       const a = slots.shift();
+      a.restart = false;
       a.auto = { height: b.h, rgb: b.rgb };
       markHelmet(a, next.x, next.y, img);
       Object.assign(a.points.at(-1), {
@@ -603,6 +608,7 @@ const AutoFilm = (() => {
         detected: true,
         error: null,
       };
+      if (a.points.at(-1) !== p) continue;
       a.points[a.points.length - 1] = point;
       anchor(a, point, pixels());
     }
@@ -718,6 +724,16 @@ const AutoFilm = (() => {
   }
   get("rescan").onclick = () => rescan();
   return {
+    newShot() {
+      if (!currentAuto()) return;
+      epoch++;
+      pendingFrame = null;
+      lastScan = lastOCR = -10;
+      lastGroup = null;
+      pendingScan = false;
+      status("New camera angle · Scanning…");
+      if (!busy) scan(false, true);
+    },
     resize: () => rescan(true),
     stop,
     open,
@@ -728,6 +744,10 @@ const AutoFilm = (() => {
       suspended = false;
     },
     detail,
+    situation() {
+      const r = enabled && reads.findLast((r) => r.t <= stamp + 0.001);
+      return r && stamp - r.t < 16 && r.board ? r : null;
+    },
     currentAuto,
     read,
     isExample: () => demo,

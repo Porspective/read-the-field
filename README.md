@@ -4,6 +4,12 @@
 
 The opening clip is Buffalo at Chicago. Choose **Run** or **Dropback** to start the play, then check your call against the outcome. **See model** pauses the film at its current timestamp. Change the situation, explore the field map and earlier plays, or pin a forecast to the video. The five-snap challenge uses separate 2025 plays.
 
+### Pick a player while paused
+
+Tap a ring, label or tracked player to select them without moving the other markers. **Solo** isolates the selection. Tap an unmarked helmet for a new track. At the six-player limit the app can reuse an unselected automatic slot with no later points. If all six are protected, choose **Move** on the track you want to change. Use **Undo** before playing or seeking to restore the last mark. **Play** tracks a new mark even with Auto off, including before the SMU reference frame.
+
+A change in both local tile colors and overall frame color can trigger a shot change. The tracker ends continuous paths there and can start fresh automatic segments. Reselect your player after the cut. Edits between similar angles can still be missed. Fast camera moves and flashes can trigger false cuts. A recorded clip can seek back to recover shorter steps after a large frame skip. A live feed cannot rewind.
+
 ## Clip library
 
 The six clips are available directly from the film strip. Select a clip to reset the tracks. You can share its URL with the `?clip=` key below. Save any CSV you want to keep before changing sources. The four TV replays open separately in the teams’ players via **4 NFL replays**. Share the video tab if the browser and player allow it. The tracker never needs your account details.
@@ -68,9 +74,9 @@ An independent portfolio project by Porter Robertson, built with AI assistance. 
 
 1. Choose **SMU vs LOU**, then **Track live** to follow four players on SMU’s touchdown against Louisville. Select **Jabari Mack** and choose **Next estimate** after playback. Watch where the defender disappears behind Romello Brinson. Use **Review** at quarter speed to check how the marker recovers.
 2. Pick **Yamir Knight** and **Solo** to see the scoring route. Choose a ring, box, arrow or spotlight, adjust the trail or dim the field around the selected player. The eye toggles a single overlay. Hidden players still track.
-3. Open your own clip to start Auto. To correct a track, tap a helmet and use **Edit player** for the name, number, position and team. Use **Add player** to mark up to six people. For the best start, mark them all on the same paused frame. The distant profile looks for a tiny light helmet above a saturated red or blue jersey.
+3. Open your own clip to start Auto. To correct a track, choose **Move**, tap a helmet and use **Edit player** for the name, number, position and team. Use **Add player** to mark up to six people. For the best start, mark them all on the same paused frame. The distant profile looks for a tiny light helmet above a saturated red or blue jersey.
 4. Use **Use camera** or **Share tab** for footage you have permission to share. Keep the tracker visible. Auto scans the preview as frames arrive. Resizing the live tab starts fresh automatic paths and retains the original coordinates for previous points. Re-mark custom players after a resize. The app asks for video only and neither uploads nor records the feed. **End live feed** releases the source. Save the CSV before switching clips.
-5. To correct a track, select its player and tap the right helmet. This replaces that player’s later points. **Clear** removes the selected path. **SMU vs LOU** restores the four initial marks.
+5. To correct a track, select its player, choose **Move** and tap the right helmet. This replaces that player’s later points. **Clear** removes the selected path. **SMU vs LOU** restores the four initial marks.
 
 ### Compare two routes
 
@@ -111,15 +117,17 @@ The question assumes a run or dropback. A sack or quarterback scramble counts as
 | Test on the 2025 season | Correct | Accuracy |
 | --- | ---: | ---: |
 | Always predict dropback | 20,647 / 34,273 | 60.2% |
-| Model without shotgun flag | 23,925 / 34,273 | 69.8% |
-| Model with shotgun flag | 25,380 / 34,273 | 74.1% |
-| Both call and area, with shotgun flag | 7,940 / 31,695 mapped | 25.1% |
+| Model without shotgun flag | 24,243 / 34,273 | 70.7% |
+| Model with shotgun flag | 25,509 / 34,273 | 74.4% |
+| Both call and area, with shotgun flag | 7,998 / 31,695 mapped | 25.2% |
+
+On the same 2025 records the previous model got 23,925 right without alignment and 25,380 with it. The Brier score (lower is better) improved from 0.1890 to 0.1837 and from 0.1744 to 0.1707 respectively. The 2024 check trained only on 2023 also improved both measures. These are repeated historical evaluations on structured fields. They exclude OCR errors, estimating the alignment from video and custom team logs.
 
 The final row requires the run side, or the throw's depth category and side, to match as well. It excludes plays with no mapped direction. The model cannot infer playbook names, routes, or a quarterback’s intended read. Accuracy on one held-out season does not establish performance in future games.
 
 ### Model and data
 
-The inputs are offense, defense, down, distance, yards to the goal line, quarter, time remaining, offensive score margin and optionally the shotgun flag. The model estimates a league dropback rate for down, distance band and alignment. It refines this using clock and score situations, then field zones. Each narrower estimate shrinks toward the broader one. The remaining average differences for offense and defense are regularized toward zero and weighted most strongly near a 50–50 split. Choose Unknown to omit the alignment entirely. See forecast.js for the groups and weights.
+The inputs are offense, defense, down, distance, yards to the goal line, quarter, time remaining, offensive score margin and optionally the shotgun flag. The browser uses 82 shallow gradient-boosted decision trees trained for binary log loss. The inputs include exact yards, goal-to-go, time to halftime or the end of regulation and the magnitude of the lead. Each snap contributes once with its recorded alignment and once with alignment masked. The models in models.js are trained through 2023, 2024 or 2025. Predictions for matched archived snaps use only prior seasons. The remaining average differences for offense and defense are regularized toward zero and weighted most strongly near a 50–50 split. Choose Unknown to omit the alignment entirely. See fit_model.py and forecast.js for training and inference.
 
 For the more specific area pick, the model assumes the top call and a mapped play. It combines the team's counts with 40 observations distributed according to league rates in the same down, distance band, alignment and red-zone group. Separately, the field map shows raw shares across all mapped calls for the selected scope, down, distance band and alignment. No row in the map represents field coordinates.
 
@@ -134,6 +142,8 @@ for year in 2023 2024 2025; do
   curl -fL "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_${year}.csv.gz" -o "data/$year.csv.gz"
 done
 python3 build_snaps.py
+# Requires NumPy
+python3 fit_model.py
 node test-forecast.cjs
 ```
 
@@ -152,9 +162,9 @@ Run `node test-auto.cjs` to verify score parsing, missing data handling, the uni
 
 Press **Play** on the SMU example to watch the read change as the film runs. Use the four buttons below the video to jump between the formation, snap, release and result. The overlay is included in **Save frame**. The sample read uses the 11 earlier SMU offensive third downs in the [official game log](https://smumustangs.com/sports/football/stats/2025/louisville/boxscore/13991). Seven of the eight with four to eight yards to go were passes. Four of those seven passes went short right, from the offense’s perspective. The end-zone region uses hand-aligned field landmarks. The play milestones and result are annotated for this example. The college demo is separate from the NFL accuracy test.
 
-Open a recording or connect a live feed, then choose **Set up a prediction here**. Enter an NFL situation or select **My team** for a local history. Press **Pin prediction here** before the snap. Mark **Run** or **Dropback** when the result is visible. The prediction is frozen at the original timestamp. The result appears from its own timestamp onward. Each additional pin starts a new play. On a recording, use the markers to jump back or undo a result and remove a pin. Live streams cannot rewind.
+Open a recording or connect a live feed, then choose **Predict**. Use **Quick read** with only down and distance or enter the full situation under **Full NFL model**. Press **Pin prediction here** before the snap. Mark **Run** or **Dropback** when the result is visible. The prediction is frozen at the original timestamp. The result appears from its own timestamp onward. Each additional pin starts a new play. On a recording, use the markers to jump back or undo a result and remove a pin. Live streams cannot rewind.
 
-The custom team read uses earlier entries on the same down within two yards to go, with a minimum of three similar calls. NFL estimates use the historical database above. Manual predictions take precedence over automatic estimates. The browser saves notes and timestamps locally when storage is available. A fingerprint of the recording size and its first and last 64 KiB links those markers to the clip when reopened. Video stays on the device. Local logs never enter the NFL benchmark.
+Quick read compares against 2023–25 NFL plays with the same down and distance band (1, 2–3, 4–6, 7–10 or 11+ yards). Optionally specify alignment and name a team to include its labeled results from the same situation. Earlier results on the current recording and previously logged calls from other videos are pooled using that name. The NFL reference rate gets the weight of eight observations. Without NFL history at least three local results are required. This is a heuristic for games with limited context, including college film. It has no measured non-NFL accuracy. A partial scoreboard read uses a 2023–24 reference and can narrow to the last two minutes of a half with 60 or more matching examples. NFL estimates use the historical database above. Manual predictions take precedence over automatic estimates. The browser saves notes and timestamps locally when storage is available. A fingerprint of the recording size and its first and last 64 KiB links those markers to the clip when reopened. Video stays on the device. Local logs never enter the NFL benchmark.
 
 ### Broadcast test
 

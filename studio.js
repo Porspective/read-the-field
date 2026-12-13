@@ -35,6 +35,7 @@ let inking = false,
   pending = null;
 const setPressed = (id, on) => $(id).setAttribute("aria-pressed", String(on));
 function resetStudio() {
+  scene = null;
   meter = pan = other = loopBounds = pending = null;
   ink = [];
   follow = false;
@@ -58,7 +59,59 @@ function cameraFrame(img, t) {
   }
   return pan;
 }
+// A hard edit changes many different parts of the image simultaneously.
+// Sample tile means to tolerate motion, uniforms and small graphic changes.
+let scene = null;
+function cameraCut(img, t, init = false) {
+  const w = raw.width,
+    h = raw.height,
+    prev = scene;
+  const colors = [];
+  const shift = [0, 0, 0];
+  let changes = 0,
+    total = 0;
+  for (let j = 0; j < 6; j++)
+    for (let i = 0; i < 10; i++) {
+      let r = 0,
+        g = 0,
+        b = 0;
+      for (let v = 0; v < 5; v++)
+        for (let u = 0; u < 5; u++) {
+          const k =
+            4 *
+            (Math.floor(((j * 5 + v + 0.5) * h) / 30) * w +
+              Math.floor(((i * 5 + u + 0.5) * w) / 50));
+          r += img[k];
+          g += img[k + 1];
+          b += img[k + 2];
+        }
+      const k = colors.length;
+      colors.push(r / 25, g / 25, b / 25);
+      if (prev && !init) {
+        let diff = 0;
+        for (let c = 0; c < 3; c++) {
+          const delta = colors[k + c] - prev.colors[k + c];
+          shift[c] += delta;
+          diff += Math.abs(delta) / 3;
+        }
+        total += diff;
+        if (diff > 26) changes++;
+      }
+    }
+  scene = { colors, t };
+  // A fast pan can move a player between tiles with little change
+  // to the overall palette. Require both cues for smaller edits.
+  const change = shift.reduce((sum, c) => sum + Math.abs(c), 0) / 180;
+  return (
+    !init &&
+    prev &&
+    t > prev.t &&
+    ((changes >= 33 && total / 60 > 36) ||
+      (changes >= 15 && change > 15 && total / 60 > 23))
+  );
+}
 function cameraStart(img) {
+  cameraCut(img, stamp, true);
   const sample = cameraFrame(img, stamp);
   for (const a of players) {
     const p = positionAt(a);

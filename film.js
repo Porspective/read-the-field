@@ -50,6 +50,7 @@ function preRoll() {
     ready &&
     !$("story").hidden &&
     stamp < 1.499 &&
+    !players.some((a) => a.chosen && a.points[0]?.t <= stamp + 0.001) &&
     players.some((a) => a.points[0]?.t === 1.5)
   );
 }
@@ -104,6 +105,7 @@ function controls() {
   $("clear").disabled = !selected.points.length;
   $("name").classList.toggle("onair", !!stream);
   studioControls();
+  Pick.status();
 }
 function draw() {
   crop = reframe();
@@ -130,6 +132,8 @@ function mark(x, y) {
   AutoFilm.cancelStart();
   AutoFilm.resume();
   selected.auto = null;
+  selected.restart = false;
+  Pick.marked(selected);
   const img = pixels();
   markHelmet(selected, x, y, img);
   cameraStart(img);
@@ -172,6 +176,7 @@ function release() {
 function endFeed(message) {
   if (!stream) return;
   release();
+  Pick.reset();
   resetStudio();
   FilmRead.hide();
   endedFeed = true;
@@ -187,6 +192,7 @@ function endFeed(message) {
 }
 function resetSource(name, libraryClip, unmarked) {
   release();
+  Pick.reset();
   resetStudio();
   FilmRead.hide();
   FilmLibrary.select(libraryClip, unmarked);
@@ -230,12 +236,14 @@ function seek(t) {
 }
 async function move(t) {
   if (!ready || stream) return false;
+  Pick.clear();
   pause();
   const n = cycle;
   try {
     await seek(t);
     if (n !== cycle) return false;
     capture(v.currentTime);
+    if ($("scout").open) FilmRead.refreshQuick();
     draw();
     note(
       current()?.predicted
@@ -410,7 +418,7 @@ function loop(n) {
     }
     const time = meta?.mediaTime ?? v.currentTime;
     if (stream && origin === null) origin = time;
-    const t = stream ? time - origin : time;
+    let t = stream ? time - origin : time;
     if (width !== v.videoWidth || height !== v.videoHeight) {
       if (!stream) {
         pause("Frame size changed. Open a fixed-size clip.");
@@ -461,8 +469,46 @@ function loop(n) {
         }
         return;
       }
+      // When a busy device drops a large chunk of recording, recover a
+      // nearby frame instead of guessing a jump across the missing time.
+      if (
+        !stream &&
+        mode === "track" &&
+        !preRoll() &&
+        t - stamp > 0.21 &&
+        v.duration - stamp > 0.22
+      ) {
+        v.pause();
+        try {
+          await seek(stamp + 0.1);
+          if (n !== cycle) return;
+          t = v.currentTime;
+          await v.play();
+          if (n !== cycle) return;
+        } catch {
+          if (n === cycle) pause("Playback interrupted. Press Play to resume.");
+          return;
+        }
+      }
       capture(t);
       const trackingImage = mode === "track" ? pixels() : null;
+      if (trackingImage && cameraCut(trackingImage, t)) {
+        for (const a of players) {
+          a.lost = !!a.points.length;
+          a.model = null;
+          if (a.auto && !a.chosen && !a.edited) a.restart = true;
+        }
+        meter = pan = null;
+        mode = stream ? "idle" : "play";
+        AutoFilm.newShot();
+        if (!stream && !AutoFilm.currentAuto()) pause();
+        note(
+          "Camera changed. Tap a helmet to restart your player in this shot.",
+        );
+        draw();
+        loop(n);
+        return;
+      }
       AutoFilm.watch(trackingImage);
       if (mode === "track" && preRoll()) {
         draw();
@@ -474,6 +520,20 @@ function loop(n) {
         // Process the unobscured bright helmets before looking for dark helmets
         // that might be behind them. All players read the same raw video frame.
         const camera = cameraFrame(img, t);
+        // Keep the original guided starters even when a manually added
+        // player starts tracking before their reference frame.
+        if (!$("story").hidden && t >= 1.5 && t < 1.72) {
+          for (const a of players) {
+            if (
+              !a.model &&
+              !a.lost &&
+              a.points.length === 1 &&
+              a.points[0].t === 1.5
+            ) {
+              anchor(a, a.points[0], img);
+            }
+          }
+        }
         const peers = [];
         const active = players
           .filter((a) => a.model)
@@ -482,6 +542,7 @@ function loop(n) {
               Number(a.model.identity.dark) - Number(b.model.identity.dark),
           );
         for (const a of active) {
+          if (t <= a.model.time + 0.001) continue;
           const p = a.model.step(img, t, peers);
           if (p?.lost) {
             a.model = null;
@@ -520,6 +581,9 @@ function startMark() {
 async function run(action, seconds = Infinity) {
   if (!ready || stream || v.seeking) return;
   if (inking) setDrawing(false);
+  const manual = Pick.armed;
+  if (action === "play" && manual && !atFinish()) action = "track";
+  Pick.clear();
   if (
     action === "play" &&
     stamp < 0.05 &&
@@ -541,9 +605,7 @@ async function run(action, seconds = Infinity) {
   } else if (atFinish() && !(await move(0))) return;
   if (
     action === "play" &&
-    AutoFilm.currentAuto() &&
     players.some(canTrack) &&
-    (FilmLibrary.paused || players.some((a) => a.auto)) &&
     !players.some((a) => a.points.at(-1)?.t > stamp + 0.01)
   )
     action = "track";
@@ -559,7 +621,10 @@ async function run(action, seconds = Infinity) {
     if (!players.some(canTrack)) return;
     const img = pixels();
     for (const a of players) {
-      if (!canTrack(a)) {
+      if (
+        !canTrack(a) ||
+        (manual && a !== manual && a.points.at(-1)?.t > stamp + 0.01)
+      ) {
         a.model = null;
         continue;
       }
@@ -583,9 +648,9 @@ async function run(action, seconds = Infinity) {
     action === "repeat"
       ? "Looping the matchup. Select Loop again to stop."
       : action === "track"
-        ? "Tracking live. Dashed orange marks are estimates. Select a player and tap to correct."
+        ? "Tracking live. Dashed orange marks are estimates. Select a player and choose Move to correct."
         : action === "review"
-          ? "Reviewing saved positions. Tap the player to restart here."
+          ? "Reviewing saved positions. Choose Move to correct a track."
           : "Playing film. Tap a helmet to track it.",
   );
   controls();
@@ -597,15 +662,13 @@ async function run(action, seconds = Infinity) {
       pause("Playback blocked. Try again or open a supported clip.");
   }
 }
-view.onclick = (e) => {
-  if (!ready || v.seeking || inking) return;
-  if (preRoll() && mode === "track") pause();
-  mark(...inkPoint(e));
-};
+view.onclick = Pick.tap;
+view.addEventListener("pointermove", Pick.hover);
 view.onkeydown = (e) => {
   const p = current();
   if (ready && !inking && p && e.key.startsWith("Arrow")) {
     e.preventDefault();
+    Pick.save(selected);
     mark(
       p.x + (e.key === "ArrowRight") - (e.key === "ArrowLeft"),
       p.y + (e.key === "ArrowDown") - (e.key === "ArrowUp"),
@@ -629,6 +692,7 @@ $("back").onclick = () => move(stamp - 1 / 30);
 $("forward").onclick = () => move(stamp + 1 / 30);
 $("clear").onclick = () => {
   if (!stream) pause();
+  Pick.clear();
   selected.auto = null;
   selected.edited = true;
   selected.points = [];
@@ -640,7 +704,7 @@ $("clear").onclick = () => {
 };
 $("play").onclick = () =>
   mode !== "idle"
-    ? pause("Paused. Tap to mark a player or resume playback.")
+    ? pause("Paused. Tap a marker to select it or a free helmet to track.")
     : run("play");
 $("track").onclick = () => {
   if (mode !== "track") return run("track");
@@ -701,6 +765,7 @@ window.addEventListener("pagehide", () => {
   if (stream) endFeed();
   else if (ready) pause("Paused.");
 });
+Pick.setup();
 setupStudio();
 setupPanel();
 FilmLibrary.initial();

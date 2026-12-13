@@ -521,7 +521,7 @@
         }
       }
     </style>
-    <link href="analysis.css?v=10" rel="stylesheet" />
+    <link href="analysis.css?v=11" rel="stylesheet" />
   </head>
   <body>
     <header>
@@ -680,7 +680,7 @@
               width="1152"
               height="450"
               tabindex="0"
-              aria-label="Game film. Tap a helmet or use the arrow keys to adjust the current marker."
+              aria-label="Game film. Tap a marker or label to select it. Tap a free helmet to track, or use Move to correct the selected player. Arrow keys adjust its position."
             ></canvas>
           </div>
           <div class="time">
@@ -719,6 +719,33 @@
               <option value="0.25">¼×</option>
             </select>
           </div>
+          <div id="pickBar" hidden>
+            <div>
+              <strong id="pickName"></strong
+              ><span id="pickHint" role="status"></span>
+            </div>
+            <button
+              id="onlyPick"
+              aria-pressed="false"
+              title="Show only the selected player"
+            >
+              Solo
+            </button>
+            <button
+              id="movePick"
+              aria-pressed="false"
+              title="Move the selected marker to another helmet"
+            >
+              Move
+            </button>
+            <button
+              id="undoPick"
+              disabled
+              title="Undo the most recent mark before playing"
+            >
+              Undo
+            </button>
+          </div>
           <section id="readDeck" hidden aria-label="Play prediction">
             <div id="callPlay" hidden>
               <b id="yourPick">Your call</b
@@ -732,7 +759,8 @@
                 <strong id="cueTitle"></strong><span id="cueDetail"></span
                 ><a id="plainModel" hidden href="#predict">NFL predictions ↓</a>
               </div>
-              <button id="overlayToggle" aria-pressed="true">Hide read</button>
+              <button id="quickOpen" aria-controls="scout">Predict</button
+              ><button id="overlayToggle" aria-pressed="true">Hide read</button>
             </div>
             <div id="verdict" hidden>
               <b>Actual call</b><button id="wasRun">Run</button
@@ -764,8 +792,8 @@
             </div>
             <div id="buildCue">
               <div class="models">
-                <button id="league" aria-pressed="true">NFL history</button
-                ><button id="personal" aria-pressed="false">My team</button>
+                <button id="personal" aria-pressed="false">Quick read</button
+                ><button id="league" aria-pressed="true">Full NFL model</button>
               </div>
               <div id="nflPanel">
                 <strong id="pinPreview"></strong
@@ -773,15 +801,14 @@
               </div>
               <form id="localBoard" hidden>
                 <p>
-                  Use your own earlier calls on the same down within two yards
-                  to go. Log at least three similar plays for a prediction.
+                  Enter the down and distance. Add a team name to learn from its
+                  previous calls on this device.
                 </p>
                 <div>
                   <label
                     >Offense<input
-                      required
                       id="callName"
-                      placeholder="Team"
+                      placeholder="Optional"
                       maxlength="22"
                       autocomplete="off"
                   /></label>
@@ -803,7 +830,24 @@
                       required
                   /></label>
                 </div>
+                <div
+                  id="quickLook"
+                  role="group"
+                  aria-label="Quarterback alignment"
+                >
+                  <button type="button" data-look="-1" aria-pressed="true">
+                    Unknown
+                  </button>
+                  <button type="button" data-look="1" aria-pressed="false">
+                    Shotgun
+                  </button>
+                  <button type="button" data-look="0" aria-pressed="false">
+                    Other
+                  </button>
+                </div>
                 <strong id="localPick" role="status"></strong>
+                <div id="balance"><i></i></div>
+                <p id="support"></p>
 
                 <details>
                   <summary id="lastCalls">Recent calls</summary>
@@ -1038,7 +1082,7 @@
         </div>
         <section id="modelSlot" aria-label="Explore NFL history">
           <template shadowrootmode="open"
-            ><link rel="stylesheet" href="predict.css?v=10" />
+            ><link rel="stylesheet" href="predict.css?v=11" />
             <div class="heading">
               <div>
                 <h1>NFL predictions<span>.</span></h1>
@@ -1232,13 +1276,12 @@
                     shotgun flag. Use “Unknown” if you can’t see the alignment.
                   </p>
                   <p>
-                    The model groups past snaps by down, yards needed and
-                    alignment, then adjusts for score and clock situations,
-                    field position and each team’s tendencies. Small groups lean
-                    on broader league rates. Nearby values can produce the same
-                    forecast. The main tool uses all three seasons. The
-                    challenge and accuracy test use only 2023–24 to predict
-                    2025.
+                    A set of decision trees combines down, distance, field
+                    position, time, score and alignment. It adjusts for each
+                    team’s tendencies. These tests use recorded situations.
+                    Video recognition can misread them. The main tool uses all
+                    three seasons. The challenge and accuracy test use only
+                    2023–24 to predict 2025.
                   </p>
                   <p>
                     The area pick assumes the predicted call has a recorded
@@ -1265,7 +1308,7 @@
           players, a hand-marked starting point lets you track right away. The
           browser downloads the detector, English text reader and play data on
           first use. Frames stay on your device. Turn Auto off to pause
-          detection, or tap a player to correct a track.
+          detection. Choose Move to correct a track.
         </p>
         <p>
           The scanner picks up to six likely players on turf or snow. After a
@@ -1289,19 +1332,21 @@
         <p>
           Choose Use camera or Share tab and allow video access. Select a tab
           playing footage you have permission to share. Keep this tracker
-          visible alongside it. Auto starts with the preview. Tap a player to
+          visible alongside it. Auto starts with the preview. Choose Move to
           correct a mark. End live feed releases the source and keeps the points
           for CSV export. The app requests no audio and does not record video.
           Some browsers or protected streams may block sharing.
         </p>
         <p>
           Select a row to edit its marker, color and position. Use the eye to
-          hide a player or Solo to isolate the selection. Tap a helmet to mark
-          or correct the selected player. For a new track, choose Add player
-          first. Corrections replace that player’s later points. Use Clear for
-          just the selected path or Clips to choose another play. The sample
-          names come from visible jerseys, the game log and rosters. Other
-          videos start with blank player details.
+          hide a player or Solo to isolate the selection. Tap a ring or name to
+          select a player. Tap an unmarked helmet for a new track. To correct a
+          marker, choose Move and tap its new location. Undo is available until
+          playback or seeking resumes. For a new track, choose Add player first.
+          Corrections replace that player’s later points. Use Clear for just the
+          selected path or Clips to choose another play. The sample names come
+          from visible jerseys, the game log and rosters. Other videos start
+          with blank player details.
         </p>
         <p>
           The tracker compares the helmet with the starting patch, recent
@@ -1360,17 +1405,19 @@
       · <a href="https://github.com/Porspective/read-the-field">Code</a>
     </footer>
     <script src="tracker.js?v=4"></script>
-    <script src="players.js?v=10"></script>
+    <script src="players.js?v=11"></script>
     <script src="motion.js?v=5"></script>
-    <script src="studio.js?v=10"></script>
-    <script src="calls.js?v=10"></script>
-    <script src="forecast.js?v=1"></script>
-    <script src="vision.js?v=10"></script>
-    <script src="scout.js?v=10"></script>
-    <script src="read-score.js?v=10"></script>
-    <script src="auto.js?v=10"></script>
-    <script src="library.js?v=10"></script>
-    <script src="predict.js?v=10"></script>
-    <script src="film.js?v=10"></script>
+    <script src="studio.js?v=11"></script>
+    <script src="calls.js?v=11"></script>
+    <script src="models.js?v=11"></script>
+    <script src="forecast.js?v=11"></script>
+    <script src="vision.js?v=11"></script>
+    <script src="scout.js?v=11"></script>
+    <script src="read-score.js?v=11"></script>
+    <script src="auto.js?v=11"></script>
+    <script src="library.js?v=11"></script>
+    <script src="predict.js?v=11"></script>
+    <script src="selection.js?v=11"></script>
+    <script src="film.js?v=11"></script>
   </body>
 </html>

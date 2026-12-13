@@ -4,6 +4,78 @@
 const Forecast = (() => {
   const band = (y) => (y === 1 ? 0 : y <= 3 ? 1 : y <= 6 ? 2 : y <= 10 ? 3 : 4);
   const bands = ["1", "2–3", "4–6", "7–10", "11+"];
+  const models =
+    typeof module !== "undefined" ? require("./models.js") : FilmTrees;
+  function trained(lastYear) {
+    const [bias, trees, offense, defense] = models[lastYear];
+    return (s) => {
+      const [, , o, d, down, y, goal, q, sec, lead, g] = s;
+      const features = [
+        down,
+        y,
+        goal,
+        q,
+        sec,
+        lead + 100,
+        g + 1,
+        Number(y === goal),
+        (q % 2) * 900 + sec,
+        (4 - q) * 900 + sec,
+        Math.abs(lead),
+      ];
+      let score = bias;
+      for (let node of trees) {
+        while (typeof node !== "number")
+          node = node[features[node[0]] <= node[1] ? 2 : 3];
+        score += node;
+      }
+      const base = 1 / (1 + Math.exp(-score));
+      const scale = 4 * base * (1 - base);
+      const attack = o === -1 ? 0 : offense[(g + 1) * 32 + o] * scale;
+      const defend = d === -1 ? 0 : defense[(g + 1) * 32 + d] * scale;
+      return {
+        base,
+        p: Math.max(0.005, Math.min(0.995, base + attack + defend)),
+        attack,
+        defense: defend,
+      };
+    };
+  }
+  // Partial context only. No fabricated possession, score, clock, or QB alignment.
+  function tendency(snaps, down, yards, gun, lateHalf = false) {
+    if (
+      !Number.isInteger(down) ||
+      down < 1 ||
+      down > 4 ||
+      !(
+        yards === "goal" ||
+        (Number.isInteger(yards) && yards >= 1 && yards <= 99)
+      )
+    )
+      return null;
+    let count = 0,
+      drops = 0,
+      late = 0,
+      passes = 0;
+    for (const s of snaps) {
+      if (
+        s[4] !== down ||
+        (yards === "goal" ? s[5] !== s[6] : band(yards) !== band(s[5])) ||
+        (gun !== -1 && gun !== s[10])
+      )
+        continue;
+      count++;
+      drops += s[11];
+      if (lateHalf && s[7] % 2 === 0 && s[8] <= 120) {
+        late++;
+        passes += s[11];
+      }
+    }
+    if (count < 30) return null;
+    return late >= 60
+      ? { p: passes / late, n: late, late: true }
+      : { p: drops / count, n: count, late: false };
+  }
   function keys(s, gun) {
     const [, , , , d, y, goal, q, sec, lead] = s;
     const phase =
@@ -129,6 +201,15 @@ const Forecast = (() => {
     }
     return { n: test.length, correct, baseline, brier: brier / test.length };
   }
-  return { index, band, bands, evaluate, direction, checkDirection };
+  return {
+    trained,
+    tendency,
+    index,
+    band,
+    bands,
+    evaluate,
+    direction,
+    checkDirection,
+  };
 })();
 if (typeof module !== "undefined") module.exports = Forecast;

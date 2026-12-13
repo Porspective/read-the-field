@@ -83,7 +83,7 @@ function startPlayers(example = false) {
   $("buildCue").hidden = example;
   $("boardTitle").textContent = example
     ? "See the 11 earlier SMU third downs"
-    : "Set up a prediction here";
+    : "Predict a play · Quick read or full NFL model";
   if (example) {
     const img = pixels();
     [
@@ -119,7 +119,7 @@ function choose(a) {
     entry.status = document.createElement("small");
     pick.children[1].append(entry.status);
     pick.onclick = () => {
-      choose(entry);
+      Pick.focus(entry);
       entry.button.focus({ preventScroll: true });
     };
     entry.button = pick;
@@ -165,6 +165,7 @@ function visible(a) {
 }
 function editPlayer(add) {
   if (!stream && mode !== "idle") pause("Paused for player details.");
+  Pick.clear();
   creating = add;
   const a = add ? player("") : selected;
   $("formTitle").textContent = add ? "Add player" : "Edit player";
@@ -433,6 +434,7 @@ function highlight() {
       left = clamp(left, crop.x + 1, crop.x + view.width / crop.z - w - 1);
       top = clamp(top, crop.y + 1, crop.y + view.height / crop.z - h - 1);
       captions.push({
+        a,
         x: left,
         y: top,
         w,
@@ -448,6 +450,7 @@ function highlight() {
     }
     ctx.restore();
   }
+  Pick.labels(captions);
   // Keep route trails behind every nameplate, including during a crossing.
   ctx.save();
   for (const { x, y, w, h, color, text, font } of captions) {
