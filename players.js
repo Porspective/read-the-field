@@ -42,7 +42,7 @@ function positionAt(a, t = stamp) {
     else hi = mid;
   }
   const p = list[lo - 1];
-  return p && t - p.t < 0.055 ? p : null;
+  return p && !p.archived && t - p.t < 0.055 ? p : null;
 }
 function markHelmet(a, x, y, img) {
   const p = {
@@ -321,7 +321,11 @@ function highlight() {
       };
       for (const sample of a.points) {
         if (sample.t > p.t) break;
-        if (sample.t < start || (locked && sample.pan?.id !== p.pan.id))
+        if (
+          sample.archived ||
+          sample.t < start ||
+          (locked && sample.pan?.id !== p.pan.id)
+        )
           continue;
         const q = locked
           ? {

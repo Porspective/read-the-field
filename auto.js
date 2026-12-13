@@ -3,7 +3,9 @@
 // and one capture timestamp, even if the decoder advances during inference.
 const AutoFilm = (() => {
   const get = (id) => document.getElementById(id);
-  let detector,
+  let pendingFrame = null,
+    suspended = false,
+    detector,
     library,
     pass = 0,
     enabled = false,
@@ -20,8 +22,14 @@ const AutoFilm = (() => {
     lastGroup = null,
     stable = 0,
     epoch = 0;
+  let customTrail = false;
+  get("trail").addEventListener("change", () => {
+    customTrail = true;
+  });
   function stop() {
     pass++;
+    pendingFrame = null;
+    suspended = false;
     epoch++;
     enabled = init = pendingScan = busy = ocr = false;
     reads = [];
@@ -67,6 +75,7 @@ const AutoFilm = (() => {
   function open(example = false, unmarked = false) {
     stop();
     curated = example;
+    if (!customTrail) get("trail").value = example ? "all" : "0.6";
     demo = unmarked;
     enabled = !curated;
     describe();
@@ -100,7 +109,20 @@ const AutoFilm = (() => {
     }
     open(false, demo);
   }
-  function watch() {
+  function suspend() {
+    suspended = true;
+  }
+  function watch(img) {
+    // Save a short sequence only while a detector pass is in flight.
+    // A person can move several helmet widths before the worker returns.
+    if (
+      pendingFrame &&
+      stamp > pendingFrame.time &&
+      stamp - pendingFrame.time <= 0.3 &&
+      pendingFrame.frames.length < 8
+    ) {
+      pendingFrame.frames.push({ time: stamp, img: img || pixels() });
+    }
     if (
       !currentAuto() ||
       !ready ||
@@ -163,6 +185,8 @@ const AutoFilm = (() => {
     if (!enabled || !ready || busy || v.seeking) return;
     busy = true;
     const s = sampleData();
+    s.frames = [];
+    pendingFrame = s;
     lastScan = s.time;
     const isNew = () => s.token === pass && s.epoch === epoch && ready;
     let incoming;
@@ -204,11 +228,13 @@ const AutoFilm = (() => {
       failure = true;
       console.warn("Player detection unavailable", String(e));
     }
+    if (pendingFrame === s) pendingFrame = null;
     if (s.token === pass) busy = false;
     if (!isNew()) return;
     const candidates = Vision.heads(group),
       alignment = Vision.alignment(group);
-    const scene = group.length >= 3;
+    const closeView = group.some((b) => b.close);
+    const scene = group.length >= 3 || closeView;
     const settled =
       scene &&
       lastGroup &&
@@ -216,7 +242,11 @@ const AutoFilm = (() => {
         lastGroup.some((a) => Math.hypot(a.x - b.x, a.y - b.y) < b.h * 0.18),
       ).length >= Math.max(3, group.length * 0.48);
     stable = settled ? stable + 1 : 0;
-    const lineup = scene && (first || !lastGroup || stable === 1);
+    const lineup =
+      scene &&
+      group.length >= 5 &&
+      !group.some((b) => b.h > s.w * 0.17) &&
+      (first || !lastGroup || stable === 1);
     lastGroup = scene ? group : null;
     scans++;
     const predictedFormation = !!alignment && alignment.backs.length > 1;
@@ -225,20 +255,48 @@ const AutoFilm = (() => {
       stream
         ? stamp - s.time < 0.43
         : stamp >= s.time - 0.001 && stamp - s.time < 0.43;
-    if (!failure && validTime() && s.cycle === cycle && scene && !scoutOpen()) {
+    if (
+      !failure &&
+      validTime() &&
+      s.cycle === cycle &&
+      !suspended &&
+      !scoutOpen() &&
+      mode === "track" &&
+      players.some((a) => a.auto)
+    ) {
+      if (s.field) reconcile(s, group);
+      else
+        for (const a of players)
+          if (a.auto && a.model) {
+            a.auto.unverified = (a.auto.unverified || 0) + 1;
+            if (a.auto.unverified >= 2) {
+              a.model = null;
+              a.lost = true;
+            }
+          }
+    }
+    if (
+      !suspended &&
+      !failure &&
+      validTime() &&
+      s.cycle === cycle &&
+      scene &&
+      !scoutOpen()
+    ) {
       if (
         !count() &&
         players.length === 1 &&
         !players[0].edited &&
-        candidates.length >= 2 &&
+        (candidates.length >= 2 || (closeView && candidates.length)) &&
         !inking
       )
         seed(s, candidates);
       else {
-        if (mode === "track") reconcile(s, group);
         if (
           !inking &&
-          (rescan || settled || (group.length >= 5 && stamp - s.time < 0.24))
+          (rescan ||
+            settled ||
+            ((group.length >= 4 || closeView) && stamp - s.time < 0.3))
         )
           refill(s, candidates, rescan);
       }
@@ -248,7 +306,9 @@ const AutoFilm = (() => {
       failure
         ? "Detector unavailable"
         : scene
-          ? group.length + " field candidates"
+          ? (s.field.snow ? "Snow · " : "") +
+            group.length +
+            (group.length === 1 ? " field candidate" : " field candidates")
           : "Waiting for a wider field view",
     );
     status(
@@ -265,6 +325,7 @@ const AutoFilm = (() => {
               (scans === 1 ? " scan" : " scans")
             : "Scan complete",
     );
+    s.frames.length = 0;
     const lib = await db;
     if (!isNew()) return;
     const r = incoming && (await incoming);
@@ -278,8 +339,13 @@ const AutoFilm = (() => {
           ? "Text reader unavailable"
           : board?.down
             ? [
-                ...teams,
+                ...teams.map((t) => t + " " + board.teamScores[t]),
                 board.q ? "Q" + board.q : "",
+                board.sec !== null
+                  ? Math.floor(board.sec / 60) +
+                    ":" +
+                    String(board.sec % 60).padStart(2, "0")
+                  : "",
                 ["", "1st", "2nd", "3rd", "4th"][board.down] +
                   " & " +
                   board.yards,
@@ -337,22 +403,48 @@ const AutoFilm = (() => {
       }
     }
   }
+  function advance(s, b) {
+    const p = headOf(b);
+    if (stamp <= s.time + 0.001) return p;
+    if (stamp - s.time > 0.3) return null;
+    // Match in timestamp order so the current image never receives an
+    // uncorrected box from a past frame. Reject an ambiguous propagation.
+    const m = new FeatureTrack(
+      s.img,
+      s.w,
+      s.h,
+      clamp(Math.round(p.x), 10, s.w - 11),
+      clamp(Math.round(p.y), 10, s.h - 11),
+      s.time,
+    );
+    let end = null;
+    for (const frame of s.frames) {
+      end = m.step(frame.img, frame.time);
+      if (!end || end.lost) return null;
+    }
+    if (!end || end.predicted || stamp - end.t > 0.045) return null;
+    return end;
+  }
   function seed(s, boxes) {
     if (!enabled || !ready || v.seeking) return;
     const img = stream || stamp !== s.time ? pixels() : s.img;
-    const found = boxes.map((b, i) => {
+    const found = [];
+    for (const b of boxes) {
+      const head = advance(s, b);
+      if (!head) continue;
+      const i = found.length;
       const a = player("Track " + (i + 1), "", "", "", i);
       a.auto = { height: b.h, rgb: b.rgb };
       a.style = "ring";
-      const head = headOf(b);
       markHelmet(a, head.x, head.y, img);
       const p = a.points[0];
       p.segmentStart = true;
       p.manual = false;
       p.detected = true;
       p.error = null;
-      return a;
-    });
+      found.push(a);
+    }
+    if (!found.length) return;
     players = found;
     choose(players[0]);
     if (stream || mode === "play") {
@@ -368,13 +460,32 @@ const AutoFilm = (() => {
   // Reuse a vacant numbered slot only after a gap. A new segment is a
   // separate detection and makes no assertion about the previous identity.
   function refill(s, boxes, explicit) {
+    // If a close-up was the first image, expand the roster once the
+    // camera widens. Never replace an edited or manually corrected slot.
+    if (
+      players.length < 6 &&
+      players.every((a) => a.auto && !a.edited) &&
+      boxes.length > players.length
+    ) {
+      const n = players.length;
+      for (let i = n; i < boxes.length; i++) {
+        const a = player("Track " + (i + 1), "", "", "", i);
+        a.auto = {};
+        a.lost = true;
+        players.push(a);
+      }
+      choose(selected);
+    }
     const slots = players.filter(
       (a) =>
         a.auto &&
         !a.edited &&
-        a.points.length &&
-        (explicit || (a.lost && stamp - a.points.at(-1).t > 1.2)) &&
-        a.points.at(-1).t <= stamp + 0.001,
+        (!a.points.length ||
+          ((explicit ||
+            (a.lost &&
+              stamp - a.points.at(-1).t >
+                (boxes.some((b) => b.close) ? 0.25 : 0.78))) &&
+            a.points.at(-1).t <= stamp + 0.001)),
     );
     if (!slots.length) return;
     const occupied = players
@@ -387,9 +498,11 @@ const AutoFilm = (() => {
       if (!slots.length) break;
       if (occupied.some((p) => Math.hypot(p.x - b.cx, p.y - b.cy) < b.h * 0.45))
         continue;
+      const next = advance(s, b);
+      if (!next) continue;
       const a = slots.shift();
       a.auto = { height: b.h, rgb: b.rgb };
-      markHelmet(a, b.cx, b.cy, img);
+      markHelmet(a, next.x, next.y, img);
       Object.assign(a.points.at(-1), {
         manual: false,
         segmentStart: true,
@@ -425,7 +538,7 @@ const AutoFilm = (() => {
           dx = h.x - p.x,
           dy = h.y - p.y,
           dist = Math.hypot(dx, dy);
-        if (color > 105 || dist > Math.min(28, 0.53 * b.h)) continue;
+        if (color > 105 || dist > Math.min(58, 0.48 * b.h)) continue;
         pairs.push({ b, a, dx, dy, dist, cost: dist / b.h + color / 320 });
       }
     }
@@ -434,10 +547,12 @@ const AutoFilm = (() => {
     for (const item of pairs.sort((a, b) => a.cost - b.cost)) {
       const { a, b, dx, dy, dist } = item;
       if (matched.has(a) || taken.has(b)) continue;
+      // Adapt to gradual zoom without changing the original jersey signature.
+      a.auto.height = 0.45 * a.auto.height + 0.55 * b.h;
       matched.add(a);
       taken.add(b);
       if (
-        dist < b.h * 0.2 ||
+        dist < Math.min(16, b.h * 0.17) ||
         pairs.some((k) => k !== item && k.a === a && k.cost - item.cost < 0.13)
       )
         continue;
@@ -456,6 +571,16 @@ const AutoFilm = (() => {
     for (const a of players) {
       if (!a.auto || !a.model) continue;
       const p = positionAt(a, s.time);
+      if (
+        p?.predicted &&
+        stamp - a.model.time > 0.2 &&
+        a.auto.height > 80 &&
+        !boxes.some((b) => Math.hypot(p.x - b.cx, p.y - b.cy) < 0.42 * b.h)
+      ) {
+        a.model = null;
+        a.lost = true;
+        continue;
+      }
       if (!p || matched.has(a) || p.predicted) {
         a.auto.empty = a.auto.unverified = 0;
         continue;
@@ -477,7 +602,11 @@ const AutoFilm = (() => {
       a.auto.empty =
         !nearby && (grass >= 8 || turf >= 18) ? (a.auto.empty || 0) + 1 : 0;
       a.auto.unverified = nearby ? 0 : (a.auto.unverified || 0) + 1;
-      if (a.auto.empty >= 2 || a.auto.unverified >= 4) {
+      if (
+        (grass === 9 && turf > 21 && !nearby) ||
+        a.auto.empty >= 2 ||
+        a.auto.unverified >= (a.auto.height > 80 ? 2 : 3)
+      ) {
         a.lost = true;
         a.model = null;
       }
@@ -498,8 +627,15 @@ const AutoFilm = (() => {
       return {
         title: "Possible match · " + g.label,
         badge: "POSSIBLE GAME LOG",
-        body: result.kind + " · " + (result.kind === kind ? "Hit" : "Miss"),
-        desc: result.detail + " · Predicted " + prediction,
+        body:
+          result.kind +
+          " · " +
+          (result.kind === kind ? "Call hit" : "Call miss"),
+        desc:
+          result.detail +
+          (result.area ? " · " + result.area : "") +
+          " · Predicted " +
+          prediction,
         result: true,
       };
     }
@@ -519,16 +655,19 @@ const AutoFilm = (() => {
         };
   }
   get("switchScan").onclick = change;
-  get("rescan").onclick = () => {
-    if (pendingScan) return;
+  function rescan(resized = false) {
+    if (!currentAuto()) return;
+    if (!resized) suspended = false;
+    if (pendingScan && !resized) return;
+    pendingFrame = null;
     pendingScan = true;
     const token = pass;
     if (!stream) pause("Scanning this frame…");
-    epoch++;
+    const expected = ++epoch;
     lastGroup = null;
     status("Scanning this frame…");
     const retry = () => {
-      if (token !== pass) return;
+      if (token !== pass || expected !== epoch) return;
       if (busy || ocr || v.seeking) {
         setTimeout(retry, 60);
         return;
@@ -537,12 +676,18 @@ const AutoFilm = (() => {
       scan(true, true);
     };
     retry();
-  };
+  }
+  get("rescan").onclick = () => rescan();
   return {
+    resize: () => rescan(true),
     stop,
     open,
     watch,
     cancelStart,
+    suspend,
+    resume: () => {
+      suspended = false;
+    },
     detail,
     currentAuto,
     read,

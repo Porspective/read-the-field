@@ -122,6 +122,7 @@ function capture(t) {
 }
 function mark(x, y) {
   AutoFilm.cancelStart();
+  AutoFilm.resume();
   selected.auto = null;
   const img = pixels();
   markHelmet(selected, x, y, img);
@@ -395,9 +396,38 @@ function loop(n) {
     if (stream && origin === null) origin = time;
     const t = stream ? time - origin : time;
     if (width !== v.videoWidth || height !== v.videoHeight) {
-      if (stream)
-        endFeed("Source size changed. Save your points, then reconnect.");
-      else pause("Frame size changed. Open a fixed-size clip.");
+      if (!stream) {
+        pause("Frame size changed. Open a fixed-size clip.");
+        return;
+      }
+      // A shared tab may resize on entering full screen. Preserve old
+      // source coordinates without stretching trails onto the new image.
+      if (v.videoWidth >= 24 && v.videoHeight >= 24) {
+        for (const a of players) {
+          a.model = null;
+          a.lost = !!a.points.length;
+          for (let i = a.points.length - 1; i >= 0; i--) {
+            const p = a.points[i];
+            if (p.archived) break;
+            p.archived = true;
+            p.sourceX = (p.x * width) / raw.width;
+            p.sourceY = (p.y * height) / raw.height;
+          }
+        }
+        mode = "idle";
+        meter = pan = null;
+        if (!setup()) {
+          endFeed("The new video is too small to track.");
+          return;
+        }
+        capture(Math.max(t, stamp + 0.002));
+        AutoFilm.resize();
+        draw();
+        note(
+          "Live picture resized. Previous points saved. Tap to restart a custom track.",
+        );
+      }
+      loop(n);
       return;
     }
     if (t > stamp + 0.001) {
@@ -416,14 +446,15 @@ function loop(n) {
         return;
       }
       capture(t);
-      AutoFilm.watch();
+      const trackingImage = mode === "track" ? pixels() : null;
+      AutoFilm.watch(trackingImage);
       if (mode === "track" && preRoll()) {
         draw();
         loop(n);
         return;
       }
       if (mode === "track") {
-        const img = pixels();
+        const img = trackingImage;
         // Process the unobscured bright helmets before looking for dark helmets
         // that might be behind them. All players read the same raw video frame.
         const camera = cameraFrame(img, t);
@@ -448,7 +479,7 @@ function loop(n) {
         if (!players.some((a) => a.model)) {
           if (AutoFilm.currentAuto()) {
             mode = stream ? "idle" : "play";
-            note("Lost the group. Rescan or tap to correct.");
+            note("Looking for players again. Tap a helmet to mark one.");
           } else pause("Lost the match. Tap a helmet to mark it again.");
         } else if (t >= limit - 0.001)
           pause("Segment complete. Check the marks before continuing.");
@@ -578,14 +609,15 @@ $("play").onclick = () =>
   mode !== "idle"
     ? pause("Paused. Tap to mark a player or resume playback.")
     : run("play");
-$("track").onclick = () =>
-  mode === "track"
-    ? pause(
-        stream
-          ? "Preview only. Tap a player to track again."
-          : "Paused. Choose Track live to continue.",
-      )
-    : run("track");
+$("track").onclick = () => {
+  if (mode !== "track") return run("track");
+  if (stream) AutoFilm.suspend();
+  pause(
+    stream
+      ? "Preview only. Tap a player or rescan to start tracking."
+      : "Paused. Choose Track live to continue.",
+  );
+};
 $("short").onclick = () => run("track", 2);
 $("go").onclick = () => run("review");
 $("download").onclick = () => {
@@ -599,8 +631,8 @@ $("download").onclick = () => {
       rows.push(
         [
           p.t.toFixed(4),
-          ((p.x * width) / raw.width).toFixed(1),
-          ((p.y * height) / raw.height).toFixed(1),
+          (p.sourceX ?? (p.x * width) / raw.width).toFixed(1),
+          (p.sourceY ?? (p.y * height) / raw.height).toFixed(1),
           p.error?.toFixed(2) ?? "",
           p.segmentStart
             ? "new detection"

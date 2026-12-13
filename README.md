@@ -46,7 +46,7 @@ An independent portfolio project by Porter Robertson, built with AI assistance. 
 1. Choose **Track live** to follow four players on SMU’s touchdown against Louisville. Select **Jabari Mack** and choose **Next estimate** after playback. Watch where the defender disappears behind Romello Brinson. Use **Review** at quarter speed to check how the marker recovers.
 2. Pick **Yamir Knight** and **Solo** to see the scoring route. Choose a ring, box, arrow or spotlight, adjust the trail or dim the field around the selected player. The eye toggles a single overlay. Hidden players still track.
 3. Open your own clip to start Auto. To correct a track, tap a helmet and use **Edit player** for the name, number, position and team. Use **Add player** to mark up to six people. For the best start, mark them all on the same paused frame. The distant profile looks for a tiny light helmet above a saturated red or blue jersey.
-4. Use **Use camera** or **Share tab** for footage you have permission to share. Keep the tracker visible. Auto scans the preview as frames arrive. The app asks for video only and neither uploads nor records the feed. **End live feed** releases the source. Save the CSV before switching clips.
+4. Use **Use camera** or **Share tab** for footage you have permission to share. Keep the tracker visible. Auto scans the preview as frames arrive. Resizing the live tab starts fresh automatic paths and retains the original coordinates for previous points. Re-mark custom players after a resize. The app asks for video only and neither uploads nor records the feed. **End live feed** releases the source. Save the CSV before switching clips.
 5. To correct a track, select its player and tap the right helmet. This replaces that player’s later points. **Clear** removes the selected path. **Example** restores the four initial marks.
 
 ### Compare two routes
@@ -119,11 +119,11 @@ node test-forecast.cjs
 [Try Auto on the raw clip](https://porspective.github.io/read-the-field/film.html?auto=1) or open a recording, camera or shared tab. Auto scans the video before drawing overlays. The first run downloads the [local detection and text models](engine/README.md) and play data. Use a recent browser with WebAssembly SIMD, OffscreenCanvas and DecompressionStream. Camera and screen capture require permission and a secure context.
 
 - The detector checks overlapping field crops for people, ranks them using size, turf and neighboring players, and starts up to six numbered tracks. It uses motion and local appearance between scans. A lost slot can start a new path, marked **new detection** in CSV. Numbers identify slots. They can switch people. Edit the name or correct a mark to keep a slot from automatic reassignment. Rescan starts new segments on available automatic tracks.
-- A backfield pair behind a cluster suggests a possible shotgun alignment. The English text reader looks for the down and distance near the top and bottom edges. Either can trigger a league tendency from 2023–24. A college clip can show an NFL comparison. Estimates can start after the snap if the camera misses the setup.
+- A backfield pair behind a cluster suggests a possible shotgun alignment. The English text reader checks common CBS and NBC score graphics in a full 16:9 picture, including letterboxed feeds. It also looks for down and distance near the top and bottom edges. Either can trigger a league tendency from 2023–24. A college clip can show an NFL comparison. Estimates can start after the snap if the camera misses the setup.
 - For a possible game match, both team abbreviations, both scores, quarter, clock, down and distance must resolve to one archived snap within a small clock tolerance. For 2024 and 2025 matches, the forecast uses earlier seasons only. Five seconds after the read, the possible game log appears. It supplies names and the recorded outcome. The video does not establish that the play is the same or that the result occurred at that time. The companion results.json stores both pre-play scores and indexes into a player name list for each row of snaps.json, from the same nflverse data and license.
-- Wide, uninterrupted views of green turf work best. Cuts, occlusion, camera motion, distant players and officials can throw off tracks. Partial graphics, unusual layouts and compression can change or prevent a read. The benchmark above used clean structured data. It does not measure automatic recognition accuracy.
+- Wide, uninterrupted views of green turf work best. The field filter also checks for snow and isolated runners in closer shots. Cuts, occlusion, camera motion, distant players and officials can throw off tracks. Partial graphics, unusual layouts and compression can change or prevent a read. The benchmark above used clean structured data. It does not measure automatic recognition accuracy.
 
-Run `node test-auto.cjs` to verify score parsing, missing data handling, the unique-play lookup and separation between the target result and the forecast. Browser checks used three real clips, a simulated live stream and a synthetic scoreboard over game footage. They test the pipeline, not broadcast accuracy.
+Run `node test-auto.cjs` to verify score parsing, missing data handling, the unique-play lookup and separation between the target result and the forecast. For browser checks with real clips, see [the broadcast test](#broadcast-test).
 
 ### Use with film
 
@@ -132,3 +132,24 @@ Press **Play** on the SMU example to watch the read change as the film runs. Use
 Open a recording or connect a live feed, then choose **Set up a prediction here**. Enter an NFL situation or select **My team** for a local history. Press **Pin prediction here** before the snap. Mark **Run** or **Dropback** when the result is visible. The prediction is frozen at the original timestamp. The result appears from its own timestamp onward. Each additional pin starts a new play. On a recording, use the markers to jump back or undo a result and remove a pin. Live streams cannot rewind.
 
 The custom team read uses earlier entries on the same down within two yards to go, with a minimum of three similar calls. NFL estimates use the historical database above. Manual predictions take precedence over automatic estimates. The browser saves notes and timestamps locally when storage is available. A fingerprint of the recording size and its first and last 64 KiB links those markers to the clip when reopened. Video stays on the device. Local logs never enter the NFL benchmark.
+
+### Broadcast test
+
+The test set has **four plays**. These are development checks on a small sample. Multiple frames from one play share the same scoreboard and many of the same players. The Ravens play was added after developing the scoreboard templates. Player placement was evaluated on the same clips used to refine the field filters.
+
+| Check | Earlier version (99720d4) | Updated |
+| --- | ---: | ---: |
+| Correct play found in the archive from the scoreboard | 0 / 12 | 12 / 12 |
+| Frames with at least one automatic candidate selected | 22 / 36 | 36 / 36 |
+| Frames with a selected marker within 20 pixels of the runner’s helmet | 1 / 16 | 9 / 16 |
+
+A selected candidate may be a different player, official or sideline worker. The last check compares up to six estimated centers with a hand-marked helmet location in a 1152 × 648 picture. It does not measure identity continuity or whether the model knows who has the ball. A helmet near a pile of players is especially hard to score. Archive lookup measures recognition of past plays. These numbers do not measure prediction accuracy on live games.
+
+The test uses the following public highlights. No NFL footage is included in the repository.
+
+- `bark` uses the [Eagles’ backward hurdle highlight](https://www.philadelphiaeagles.com/video/highlight-saquon-barkley-leaps-backwards-over-jaguars-defender).
+- `allen` uses the [Bills’ fourth-down touchdown highlight](https://www.buffalobills.com/video/can-t-miss-play-josh-allen-s-clutch-td-run-on-fourth-down-boosts-bills-lead-to-30-21-bills-vs-chiefs).
+- `snow` uses the [Eagles’ 78-yard playoff run](https://www.philadelphiaeagles.com/video/highlight-rams-eagles-saquon-barkley-rushes-for-a-78-yard-td-vs-rams).
+- `ravens` uses the [Eagles’ touchdown in Baltimore](https://www.philadelphiaeagles.com/video/highlight-eagles-ravens-saquon-barkley-rushes-for-a-25-yard-touchdown-vs-baltimore-ravens).
+
+To repeat the check with local frames you have permission to use, install Playwright and its Chromium browser. Run `node test-broadcast.cjs /path/to/frames`. Use 1280 × 720 PNGs named like `bark-0.15.png` for each clip at 0.15, 1.3, 3.2, 5.6, 7.6, 9.5, 10.45, 11.5 and 12.5 seconds. The script reads the scoreboard on the first three frames and compares helmet locations on the last four. Different edits, player controls, compression or renderers can change the results. The script runs locally in an isolated browser and reports regressions against the counts above.

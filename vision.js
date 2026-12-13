@@ -3,42 +3,82 @@ const Vision = (() => {
   const median = (a) =>
     a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)];
   function terrain(rgba, w, h) {
+    let snow = false;
     const green = (x, y) => {
       if (x < 0 || x >= w || y < 0 || y >= h) return false;
       const i = 4 * ((y | 0) * w + (x | 0)),
         r = rgba[i],
         g = rgba[i + 1],
         b = rgba[i + 2];
+      if (snow)
+        return (
+          r > 152 &&
+          g > 160 &&
+          b > 165 &&
+          b - r >= -6 &&
+          b - r < 52 &&
+          Math.abs(g - r) < 30
+        );
       return g > 36 && g >= 0.94 * r && g > b + 10 && r > b - 12 && g < 240;
     };
-    const rows = [];
+    const rows = [],
+      dense = [];
     for (let y = 0; y < h; y += 5) {
       let n = 0;
       for (let x = 0; x < w; x += 6) n += green(x, y);
       if (n > (w / 6) * 0.18) rows.push(y);
+      if (n > (w / 6) * 0.5) dense.push(y);
+    }
+    // Snow must cover a substantial contiguous portion of the field.
+    // A few white jerseys or isolated graphics are insufficient.
+    if (rows.length < (h / 5) * 0.14) {
+      snow = true;
+      const white = [];
+      for (let y = 0; y < h; y += 5) {
+        let n = 0;
+        for (let x = 0; x < w; x += 6) n += green(x, y);
+        if (n > (w / 6) * 0.46) white.push(y);
+      }
+      if (white.length >= (h / 5) * 0.3 && white.some((y) => y > h * 0.56)) {
+        rows.splice(0, rows.length, ...white);
+      } else snow = false;
     }
     if (rows.length < (h / 5) * 0.07) return null;
+    // A thin strip of green behind the bench is not a sideline.
+    // Require rows of continuous turf across most of the picture.
+    const edge = dense.find((y, i) => dense[i + 3] - y <= 25);
     const low = rows[0],
       high = rows.at(-1),
-      mid = low + 0.35 * (high - low);
+      mid = low + (high - low > w * 0.38 ? 0.5 : 0.35) * (high - low);
     const dim = Math.max(w * 0.44, Math.min(w * 0.6, (high - low) * 2.1));
-    const top = Math.round(mid - dim * 0.54);
+    const top = Math.round(mid - dim * (high - low > w * 0.38 ? 0.5 : 0.54));
     // Overlap the tiles around midfield so a player on a seam has a complete box.
     const tiles = [0, 0.5, 1].map((x) => [Math.round((w - dim) * x), top, dim]);
-    return { green, tiles, low, high };
+    return { green, tiles, low, high, snow, edge: snow ? low : (edge ?? low) };
   }
   function onField(boxes, img, w, h, field) {
-    const { green, low, high } = field;
+    const { green, low, high, edge } = field;
+    // Large bodies and isolated runners are expected on a broadcast zoom.
+    // Require strong detector evidence and field coverage around the player.
+    const broad = high - low > w * 0.35;
+    const sideline = low > h * 0.24 && high - low < w * 0.32;
+    const closeLimit = Math.min(w * 0.36, h * 0.64);
     const viable = [];
     for (const b of boxes) {
       const foot = b.y + 0.5 * b.h;
       if (
         b.score < 0.21 ||
         b.h < Math.max(14, w * 0.015) ||
-        b.h > Math.min(w * 0.142, h * 0.34) ||
+        b.h > closeLimit ||
+        (b.h > Math.min(w * 0.142, h * 0.34) &&
+          (!(broad || sideline) || b.score < 0.52)) ||
         b.w > b.h * 0.98 ||
-        foot < low + 0.38 * b.h ||
-        foot > (low > h * 0.2 ? low + 0.67 * (high - low) : high) ||
+        foot <
+          Math.max(low + 0.38 * b.h, edge + Math.min(0.48 * b.h, w * 0.036)) ||
+        foot >
+          (low > h * 0.2 && !broad && !sideline
+            ? low + 0.67 * (high - low)
+            : high + 0.075 * b.h) ||
         b.x < w * 0.04 ||
         b.x > w * 0.96
       )
@@ -47,7 +87,13 @@ const Vision = (() => {
       for (const f of [-0.45, -0.16, 0.08])
         for (const i of [-0.9, -0.6, 0.6, 0.9])
           grass += green(b.x + i * b.w, foot + f * b.h);
-      if (grass < 5 || (grass < 8 && foot - low < b.h)) continue;
+      if (
+        grass < ((broad || sideline) && b.score > 0.68 ? 3 : 5) ||
+        (grass < 8 &&
+          foot - low < b.h &&
+          !(sideline && b.score > 0.64 && b.h > w * 0.11))
+      )
+        continue;
       // Sample the jersey, suppressing field pixels and white stripes.
       let r = 0,
         g = 0,
@@ -71,8 +117,9 @@ const Vision = (() => {
         cy = b.y - b.h * 0.35,
         best = -Infinity;
       const radius = Math.max(2, Math.round(b.h * 0.074));
-      for (let y = b.y - b.h * 0.43; y < b.y - b.h * 0.2; y += 2)
-        for (let x = b.x - b.w * 0.39; x <= b.x + b.w * 0.39; x += 2) {
+      const step = Math.max(2, Math.round(b.h / 46));
+      for (let y = b.y - b.h * 0.43; y < b.y - b.h * 0.2; y += step)
+        for (let x = b.x - b.w * 0.39; x <= b.x + b.w * 0.39; x += step) {
           let peak = 0,
             body = 0,
             turf = 0;
@@ -110,15 +157,21 @@ const Vision = (() => {
         (a) =>
           a !== b && Math.hypot(b.x - a.x, (b.y - a.y) * 0.6) < typical * 4.4,
       ).length;
+      b.close =
+        (broad || sideline) &&
+        b.h > w * 0.075 &&
+        b.score > 0.61 &&
+        b.grass >= 4;
       b.rank =
         b.score +
         0.03 * b.grass +
-        0.07 * Math.min(b.near, 5) -
+        0.07 * Math.min(b.near, 5) +
+        (b.close ? 0.12 : 0) -
         0.5 * Math.abs(b.x / w - 0.5);
       if (b.w / b.h < 0.35 && b.light > 78 && b.light < 158) b.rank -= 0.38;
     }
     return group
-      .filter((b) => b.near >= 2 || (b.near === 1 && b.score > 0.55))
+      .filter((b) => b.near >= 2 || (b.near === 1 && b.score > 0.55) || b.close)
       .sort((a, b) => b.rank - a.rank);
   }
   // A likely line needs a dense cluster with bodies spaced behind it.
@@ -179,3 +232,5 @@ const Vision = (() => {
   }
   return { terrain, onField, heads, alignment };
 })();
+
+if (typeof module !== "undefined") module.exports = Vision;

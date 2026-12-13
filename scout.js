@@ -2,15 +2,29 @@
 // Parsing and lookup stay separate from media timing and DOM code.
 const Scout = (() => {
   const ord = ["", "1st", "2nd", "3rd", "4th"];
+  const zones = [
+    "",
+    "Run left",
+    "Run middle",
+    "Run right",
+    "Short left",
+    "Short middle",
+    "Short right",
+    "Deep left",
+    "Deep middle",
+    "Deep right",
+  ];
   const aliases = { LAR: "LA", WSH: "WAS", WAS: "WAS", JAC: "JAX" };
   function parse(raw, teams) {
     const text = raw
       .toUpperCase()
       .replace(/[|•·]/g, " ")
+      .replace(/\b15T(?=\s*&)/g, "1ST")
+      .replace(/\b4(?:1|I)?H(?=\s*&)/g, "4TH")
       .replace(/\s+/g, " ")
       .trim();
     const down = text.match(
-      /\b([1I234])\s*(?:ST|ND|RD|TH)?\s*(?:&|AND|AN[D0])\s*(\d{1,2}|GOAL)\b/,
+      /\b([1I234])\s*(?:ST|ND|R[DO0]|TH)?\s*(?:&|AND|AN[D0])\s*(\d{1,2}|GOAL)\b/,
     );
     const quarter = text
       .replace(down?.[0] || "", "")
@@ -18,7 +32,7 @@ const Scout = (() => {
     const clock = text.match(/\b(1[0-5]|[0-9])\s*:\s*([0-5][0-9])\b/);
     const teamScores = {};
     for (const m of text.matchAll(
-      /\b([A-Z]{2,3})\s*(\d{1,2}|O)(?![\d:A-Z])/g,
+      /\b([A-Z]{2,3})\s*(\d{1,2}|O)(?![\d:A-Z-])/g,
     )) {
       const t = aliases[m[1]] || m[1];
       if (teams.includes(t)) teamScores[t] = m[2] === "O" ? 0 : +m[2];
@@ -88,18 +102,6 @@ const Scout = (() => {
             ord[row[4]] +
             " & " +
             row[5];
-          const zones = [
-            "",
-            "Run left",
-            "Run middle",
-            "Run right",
-            "Short left",
-            "Short middle",
-            "Short right",
-            "Deep left",
-            "Deep middle",
-            "Deep right",
-          ];
           return {
             label,
             p,
@@ -148,6 +150,7 @@ const Scout = (() => {
         .filter(Boolean);
       return {
         kind: s[11] ? "Dropback" : "Run",
+        area: zones[s[12]] || "",
         detail: [
           people.join(" → "),
           [

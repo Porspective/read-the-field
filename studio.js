@@ -79,11 +79,13 @@ function chartSeries() {
     series.push({
       t: p.t,
       gap: Math.hypot(
-        ((p.x - q.x) * width) / raw.width,
-        ((p.y - q.y) * height) / raw.height,
+        (p.sourceX ?? (p.x * width) / raw.width) -
+          (q.sourceX ?? (q.x * width) / raw.width),
+        (p.sourceY ?? (p.y * height) / raw.height) -
+          (q.sourceY ?? (q.y * height) / raw.height),
       ),
       inferred: !!(p.predicted || q.predicted),
-      start: p.manual || q.manual,
+      start: p.manual || q.manual || p.segmentStart || q.segmentStart,
     });
   }
   return series;
