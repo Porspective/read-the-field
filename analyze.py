@@ -172,6 +172,6 @@ assert sum(c["depth"] == "deep" for c in cards) == 5 and not any(
 )
 assert max(x for c in cards for x, y, s in c["dots"]) <= 600
 template = (ROOT / "layout.html").read_text()
-(ROOT / "index.html").write_text(
+(ROOT / "data.html").write_text(
     template.replace("DATA_PLACEHOLDER", json.dumps(cards, separators=(",", ":")))
 )

@@ -139,6 +139,7 @@ const FilmRead = (function () {
     }
     if (id !== session) return;
     sample = !file && !feed;
+    choose(false);
     live = feed;
     shown = true;
     clip = feed ? "live-" + Date.now() : fileKey;
@@ -226,19 +227,6 @@ const FilmRead = (function () {
       teamRead();
       return;
     }
-    if (byId("modelSlot").firstChild) return;
-    const frame = document.createElement("iframe");
-    frame.title = "NFL run or dropback prediction";
-    frame.src = "predict.html?panel=1&v=7";
-    frame.onload = () => {
-      const body = frame.contentDocument?.body;
-      if (body)
-        new ResizeObserver(() => {
-          if (body.offsetHeight)
-            frame.style.height = body.offsetHeight + 3 + "px";
-        }).observe(body);
-    };
-    byId("modelSlot").append(frame);
   }
   scout.ontoggle = () => {
     if (scout.open && !sample && ready) {
@@ -264,9 +252,7 @@ const FilmRead = (function () {
       return;
     }
     if (!stream) pause();
-    const cue = custom
-      ? teamRead()
-      : byId("modelSlot").firstChild?.contentWindow?.readForFilm?.();
+    const cue = custom ? teamRead() : FilmModel.readForFilm();
     if (!cue || !cue.team || (custom && !byId("localBoard").reportValidity())) {
       byId("callNote").textContent =
         "Check the team and situation, then wait for the read to load.";
@@ -426,7 +412,11 @@ const FilmRead = (function () {
     const result = sample
       ? spot === 3
       : !!active?.actual && stamp + 0.001 >= active.end;
-    const auto = !active && !sample ? AutoFilm.detail() : null;
+    const c = FilmLibrary.current;
+    const reveal = FilmLibrary.sync(active);
+    const featured = c?.key === "buffalo" && !active;
+    const auto =
+      !active && !sample && !FilmLibrary.paused ? AutoFilm.detail() : null;
     let title, desc;
     if (sample) {
       const label = ["PRE-SNAP", "SNAP", "RELEASE", "RESULT"][spot];
@@ -471,7 +461,41 @@ const FilmRead = (function () {
         (r.mine ? guess + " · " : "") +
         r.detail;
     } else {
-      if (auto) {
+      if (featured) {
+        const r = FilmModel.buffalo;
+        title = "BUF · 4th & 1 · CHI 14";
+        desc = reveal
+          ? "Run left · 14-yard touchdown" +
+            (r
+              ? (r.pick === "Run" ? " · Correct call" : " · Missed call") +
+                (r.area
+                  ? r.area === "Run left"
+                    ? " and direction"
+                    : ", missed direction"
+                  : "")
+              : "")
+          : r
+            ? r.detail + " · Based on 2023–25 snaps"
+            : FilmModel.failed
+              ? "NFL history unavailable. You can still track this play."
+              : "Loading NFL history…";
+        bug(
+          reveal ? "RESULT / BUF" : "BUF 4TH & 1  /  Q1 10:02",
+          reveal
+            ? "Singletary · TD"
+            : r
+              ? r.detail.split(" · ").at(-1).toUpperCase()
+              : "Ball on CHI 14",
+          reveal,
+          true,
+        );
+      } else if (FilmLibrary.paused) {
+        title = c.name;
+        desc =
+          c.key === "ucf"
+            ? "Watch the far side of the field."
+            : "Falcons minicamp · 2018";
+      } else if (auto) {
         title = auto.title;
         desc = auto.desc;
         if (auto.body)
@@ -504,7 +528,8 @@ const FilmRead = (function () {
     last = state;
     byId("cueTitle").textContent = title;
     byId("cueDetail").textContent = desc;
-    byId("overlayToggle").hidden = !sample && !active && !auto?.body;
+    byId("overlayToggle").hidden =
+      !featured && !sample && !active && !auto?.body;
     byId("verdict").hidden = !active;
     for (const id of ["wasRun", "wasPass"]) {
       byId(id).disabled = !canLog;
@@ -521,5 +546,9 @@ const FilmRead = (function () {
         Number(b.dataset.at) === mark ? "step" : "false",
       );
   }
-  return { field, sync, hide, open };
+  function pinNFL() {
+    choose(false);
+    byId("pin").click();
+  }
+  return { field, sync, hide, open, pinNFL };
 })();

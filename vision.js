@@ -215,9 +215,27 @@ const Vision = (() => {
     }
     return best;
   }
-  function heads(boxes) {
+  function heads(boxes, spread = false) {
     const selected = [];
-    for (const b of boxes) {
+    // On wide library openers avoid spending every slot on one cluster.
+    // Keep the highest-ranked starter, then balance confidence with separation.
+    const remaining = boxes.slice();
+    while (remaining.length) {
+      if (spread && selected.length) {
+        const score = (b) =>
+          b.score +
+          0.32 *
+            Math.min(
+              1,
+              ...selected.map(
+                (a) =>
+                  Math.hypot(a.cx - b.cx, a.cy - b.cy) /
+                  (1.7 * Math.max(a.h, b.h)),
+              ),
+            );
+        remaining.sort((a, b) => score(b) - score(a));
+      }
+      const b = remaining.shift();
       if (
         b.score < 0.27 ||
         selected.some(

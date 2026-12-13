@@ -7,14 +7,14 @@
       property="og:title"
       content="Track a player in real football film | Read the Field"
     />
-    <title>Game film | Read the Field</title>
+    <title>Film &amp; predictions | Read the Field</title>
     <meta
       name="description"
-      content="Pick a player in a real football clip and track their movement in your browser. Bring your own film or try a college touchdown."
+      content="Pick a player in a real football clip and track their movement in your browser. Call fourth and one for Buffalo, review similar NFL snaps or open your own video."
     />
     <meta
       property="og:image"
-      content="https://porspective.github.io/read-the-field/film-cover.jpg"
+      content="https://porspective.github.io/read-the-field/clips/buffalo.jpg"
     />
     <style>
       * {
@@ -521,25 +521,21 @@
         }
       }
     </style>
-    <link href="analysis.css?v=9" rel="stylesheet" />
+    <link href="analysis.css?v=10" rel="stylesheet" />
   </head>
   <body>
     <header>
       <b>Read the Field</b>
       <nav>
-        <a href="./">NFL data</a
-        ><a aria-current="page" href="film.html">Game film</a
-        ><a href="predict.html">Predict</a>
+        <a aria-current="page" href="#film">Film &amp; predictions</a
+        ><a href="data.html">NFL data</a>
       </nav>
     </header>
-    <main>
+    <main id="film">
       <div class="row">
         <div>
-          <h1>Break down a play<span>.</span></h1>
-          <p>
-            Open a clip or share a feed to scan for players and read the
-            scoreboard.
-          </p>
+          <h1>Film room<span>.</span></h1>
+          <p>Pick a clip, call the play and track the players.</p>
         </div>
         <div class="sources">
           <label class="load"
@@ -562,7 +558,48 @@
           <button id="end" hidden>End live feed</button>
         </div>
       </div>
-      <div class="workspace">
+      <div id="shelf">
+        <div id="reel" role="group" aria-label="Trackable clips"></div>
+        <button
+          id="broadcasts"
+          aria-expanded="false"
+          aria-controls="broadcastList"
+        >
+          4 NFL replays <span>＋</span>
+        </button>
+      </div>
+      <section hidden id="broadcastList">
+        <h2>Track a broadcast</h2>
+        <p>
+          Open a team video, pause before the snap, then come back here and
+          share its tab. Keep the scoreboard visible. Some players block
+          capture.
+        </p>
+        <div>
+          <a
+            href="https://www.philadelphiaeagles.com/video/highlight-saquon-barkley-leaps-backwards-over-jaguars-defender"
+            target="_blank"
+            rel="noopener"
+            >Jaguars at Eagles · Barkley ↗</a
+          ><a
+            href="https://www.buffalobills.com/video/can-t-miss-play-josh-allen-s-clutch-td-run-on-fourth-down-boosts-bills-lead-to-30-21-bills-vs-chiefs"
+            target="_blank"
+            rel="noopener"
+            >Chiefs at Bills · Allen ↗</a
+          ><a
+            href="https://www.philadelphiaeagles.com/video/highlight-rams-eagles-saquon-barkley-rushes-for-a-78-yard-td-vs-rams"
+            target="_blank"
+            rel="noopener"
+            >Rams at Eagles · Snow game ↗</a
+          ><a
+            href="https://www.philadelphiaeagles.com/video/highlight-eagles-ravens-saquon-barkley-rushes-for-a-25-yard-touchdown-vs-baltimore-ravens"
+            target="_blank"
+            rel="noopener"
+            >Eagles at Ravens · Barkley ↗</a
+          ><button id="shareReplay">Share video tab</button>
+        </div>
+      </section>
+      <div id="watch" class="workspace">
         <section>
           <div id="scanner" hidden>
             <button id="switchScan" aria-pressed="false">
@@ -613,8 +650,7 @@
               </button>
             </div>
             <div class="bar">
-              <span id="name">SMU vs Louisville • 2025 • Sample film</span
-              ><span id="count"></span>
+              <span id="name">Buffalo at Chicago</span><span id="count"></span>
             </div>
           </div>
           <div id="inkbar" hidden>
@@ -684,10 +720,17 @@
             </select>
           </div>
           <section id="readDeck" hidden aria-label="Play prediction">
+            <div id="callPlay" hidden>
+              <b id="yourPick">Your call</b
+              ><button data-choice="Run">Run</button
+              ><button data-choice="Dropback">Dropback</button
+              ><a href="#predict">See model ↓</a>
+            </div>
             <div id="events"></div>
             <div id="readLine">
               <div>
-                <strong id="cueTitle"></strong><span id="cueDetail"></span>
+                <strong id="cueTitle"></strong><span id="cueDetail"></span
+                ><a id="plainModel" hidden href="#predict">NFL predictions ↓</a>
               </div>
               <button id="overlayToggle" aria-pressed="true">Hide read</button>
             </div>
@@ -725,11 +768,8 @@
                 ><button id="personal" aria-pressed="false">My team</button>
               </div>
               <div id="nflPanel">
-                <p>
-                  Enter the situation shown in your video. The NFL model uses
-                  2023–25 history.
-                </p>
-                <div id="modelSlot"></div>
+                <strong id="pinPreview"></strong
+                ><a href="#predict">Edit situation &amp; see earlier plays ↓</a>
               </div>
               <form id="localBoard" hidden>
                 <p>
@@ -793,7 +833,7 @@
                   <path
                     d="M2 4h20v16H2zM6 4v16M18 4v16M2 9h4m-4 6h4M18 9h4m-4 6h4"
                   /></svg
-                >Example
+                >Clips
               </button>
               <button id="clear">
                 <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -809,7 +849,8 @@
               </button>
             </div>
           </div>
-          <div id="status" role="status">Preparing example…</div>
+          <div id="status" role="status">Preparing video…</div>
+          <div id="credit"></div>
           <section id="duel" hidden>
             <div class="duelHead">
               <strong id="first"></strong><small>vs</small>
@@ -991,14 +1032,240 @@
           >Louisville roster</a
         >
       </p>
+      <div id="predict">
+        <div id="returnBar">
+          <span id="sourceLabel"></span><a href="#watch">Back to film ↑</a>
+        </div>
+        <section id="modelSlot" aria-label="Explore NFL history">
+          <template shadowrootmode="open"
+            ><link rel="stylesheet" href="predict.css?v=10" />
+            <div class="heading">
+              <div>
+                <h1>NFL predictions<span>.</span></h1>
+                <p id="sub">Loading NFL play history…</p>
+              </div>
+              <button id="challenge" class="primary" disabled>
+                Play vs model <span aria-hidden="true">→</span>
+              </button>
+            </div>
+            <div id="error" role="alert" hidden>
+              Play history couldn’t load.
+              <button onclick="location.reload()">Try again</button>
+            </div>
+            <p id="context"></p>
+            <div id="app" hidden>
+              <section id="quiz" hidden>
+                <div class="between">
+                  <b id="round"></b
+                  ><button id="exit">Back to predictions</button>
+                </div>
+                <div id="question"></div>
+                <div class="between">
+                  <div id="answers">
+                    <button data-guess="0">Run</button
+                    ><button data-guess="1">Dropback</button>
+                  </div>
+                  <strong id="score"></strong>
+                </div>
+                <div aria-live="polite" id="result"></div>
+                <button class="primary" id="next" hidden>Next snap →</button>
+              </section>
+              <div id="research">
+                <div class="desk">
+                  <section class="settings">
+                    <div class="between">
+                      <h2>Game situation</h2>
+                      <button id="reset" class="link">Reset</button>
+                    </div>
+                    <form id="setup">
+                      <label class="half"
+                        >Offense<select id="off"></select
+                      ></label>
+                      <label class="half"
+                        >Defense<select id="def"></select
+                      ></label>
+                      <label
+                        >Down<select id="down">
+                          <option value="1">1st</option>
+                          <option value="2">2nd</option>
+                          <option value="3">3rd</option>
+                          <option value="4">4th</option>
+                        </select></label
+                      >
+                      <label
+                        >To go (yd)<input
+                          type="number"
+                          id="distance"
+                          min="1"
+                          max="99"
+                          required
+                          inputmode="numeric"
+                      /></label>
+                      <label
+                        >To goal (yd)<input
+                          type="number"
+                          id="goal"
+                          min="1"
+                          max="99"
+                          required
+                          inputmode="numeric"
+                      /></label>
+                      <label
+                        >Quarter<select id="qtr">
+                          <option value="1">Q1</option>
+                          <option value="2">Q2</option>
+                          <option value="3">Q3</option>
+                          <option value="4">Q4</option>
+                        </select></label
+                      >
+                      <label
+                        >Time left<input
+                          type="text"
+                          id="clock"
+                          required
+                          maxlength="5"
+                          pattern="(0?[0-9]|1[0-4]):[0-5][0-9]|15:00"
+                      /></label>
+                      <label
+                        >Lead (+/−)<input
+                          type="number"
+                          id="margin"
+                          min="-99"
+                          max="99"
+                          required
+                      /></label>
+                      <fieldset>
+                        <legend>Quarterback alignment</legend>
+                        <div id="guns">
+                          <button type="button" data-gun="-1">Unknown</button
+                          ><button type="button" data-gun="1">Shotgun</button
+                          ><button type="button" data-gun="0">Other</button>
+                        </div>
+                      </fieldset>
+                    </form>
+                    <p id="invalid" role="alert" hidden></p>
+                    <div id="comparison">
+                      <div class="eyebrow">
+                        Next snap <span id="match"></span>
+                      </div>
+                      <div id="pick" aria-live="polite">
+                        <strong></strong><b></b>
+                      </div>
+                      <div class="split"><i></i></div>
+                      <div class="between" id="odds"></div>
+                      <p id="lean"></p>
+                      <p id="why"></p>
+                      <button id="attach" class="primary">Pin to film</button>
+                      <p id="feedback" role="status"></p>
+                    </div>
+                  </section>
+                  <section class="tendencies">
+                    <div class="between">
+                      <h2>Where they go</h2>
+                      <select
+                        id="scope"
+                        aria-label="Whose plays to show"
+                      ></select>
+                    </div>
+                    <p id="basis"></p>
+                    <div class="pitch">
+                      <div class="lane">
+                        <span></span><span>Left</span><span>Middle</span
+                        ><span>Right</span>
+                      </div>
+                      <div id="zones"></div>
+                      <div class="lineup" aria-hidden="true">
+                        <i></i><i></i><i></i><i></i><i></i>
+                      </div>
+                    </div>
+                    <p id="location"></p>
+                    <div id="key">
+                      <span>Share of mapped plays</span
+                      ><span>Lower <i></i> Higher</span>
+                    </div>
+                  </section>
+                </div>
+                <section id="archive">
+                  <div class="between">
+                    <h2>Previous plays <span id="count"></span></h2>
+                    <div id="filters">
+                      <select id="season" aria-label="Season">
+                        <option value="">All seasons</option>
+                        <option>2025</option>
+                        <option>2024</option>
+                        <option>2023</option>
+                      </select>
+                      <select id="call" aria-label="Play type">
+                        <option value="">All calls</option>
+                        <option value="1">Dropbacks</option>
+                        <option value="0">Runs</option>
+                      </select>
+                      <button id="all" aria-pressed="false">
+                        All situations
+                      </button>
+                    </div>
+                  </div>
+                  <div class="between">
+                    <p id="explain"></p>
+                    <button class="link" id="clear" hidden>Clear zone ×</button>
+                  </div>
+                  <div id="list"></div>
+                  <div class="between" id="paging">
+                    <button id="prev">← Previous</button><span id="page"></span
+                    ><button id="more">Next →</button>
+                  </div>
+                </section>
+              </div>
+              <section id="evaluation">
+                <h2>How often was it right?</h2>
+                <p id="test"></p>
+                <div id="scores"></div>
+                <p id="exact"></p>
+                <details>
+                  <summary>What the model knows before the snap</summary>
+                  <p>
+                    Adjust the teams and situation, then pin the estimate to the
+                    paused frame. The estimate assumes a run or dropback. Punts,
+                    kicks, no-plays, spikes, kneels, two-point tries and
+                    overtime are outside the model. Dropbacks include sacks and
+                    quarterback scrambles. “Other” means the record has no
+                    shotgun flag. Use “Unknown” if you can’t see the alignment.
+                  </p>
+                  <p>
+                    The model groups past snaps by down, yards needed and
+                    alignment, then adjusts for score and clock situations,
+                    field position and each team’s tendencies. Small groups lean
+                    on broader league rates. Nearby values can produce the same
+                    forecast. The main tool uses all three seasons. The
+                    challenge and accuracy test use only 2023–24 to predict
+                    2025.
+                  </p>
+                  <p>
+                    The area pick assumes the predicted call has a recorded
+                    direction. It combines the offense’s mapped plays with 40
+                    league-weighted examples for the same down, distance band,
+                    alignment and red-zone status. The map shows historical
+                    direction by run side or intended throw area, excluding
+                    plays without a recorded direction. It shows what happened
+                    in similar situations. You can’t infer a specific route,
+                    playbook name or intended target from these records alone.
+                  </p>
+                </details>
+              </section>
+            </div>
+          </template>
+        </section>
+      </div>
       <details>
         <summary>Automatic analysis, privacy and tracking limits</summary>
         <p>
           Opening a video, camera or shared tab starts Auto. Try Auto runs the
-          raw example without saved labels. The browser downloads the detector,
-          English text reader and play data on first use. Frames stay on your
-          device. Turn Auto off to pause detection, or tap a player to correct a
-          track.
+          raw SMU example without saved labels. Other library clips start
+          paused. If you play before the first detection or the scanner finds no
+          players, a hand-marked starting point lets you track right away. The
+          browser downloads the detector, English text reader and play data on
+          first use. Frames stay on your device. Turn Auto off to pause
+          detection, or tap a player to correct a track.
         </p>
         <p>
           The scanner picks up to six likely players on turf or snow. After a
@@ -1032,9 +1299,9 @@
           hide a player or Solo to isolate the selection. Tap a helmet to mark
           or correct the selected player. For a new track, choose Add player
           first. Corrections replace that player’s later points. Use Clear for
-          just the selected path or Example to reload the original four marks.
-          The sample names come from visible jerseys, the game log and rosters.
-          Other videos start with blank player details.
+          just the selected path or Clips to choose another play. The sample
+          names come from visible jerseys, the game log and rosters. Other
+          videos start with blank player details.
         </p>
         <p>
           The tracker compares the helmet with the starting patch, recent
@@ -1081,25 +1348,29 @@
       </details>
     </main>
     <footer>
-      Porter Robertson • Sample from
-      <a
-        href="https://commons.wikimedia.org/wiki/File:Southern_Methodist_University_vs._Louisville_2025_touchdown_pass.webm"
-        >OutlawRun, SMU vs. Louisville touchdown pass</a
-      >. Cropped, trimmed, muted and re-encoded under
-      <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a
-      >. No team affiliation.
-      <a href="https://github.com/Porspective/read-the-field">Code</a>
+      Porter Robertson · Independent project · Adapted from
+      <a href="https://github.com/nflverse/nflverse-data/releases/tag/pbp"
+        >nflverse</a
+      >
+      under
+      <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> ·
+      <a href="https://github.com/Porspective/read-the-field#clip-library"
+        >Film credits</a
+      >
+      · <a href="https://github.com/Porspective/read-the-field">Code</a>
     </footer>
     <script src="tracker.js?v=4"></script>
-    <script src="players.js?v=9"></script>
+    <script src="players.js?v=10"></script>
     <script src="motion.js?v=5"></script>
-    <script src="studio.js?v=9"></script>
-    <script src="calls.js?v=9"></script>
+    <script src="studio.js?v=10"></script>
+    <script src="calls.js?v=10"></script>
     <script src="forecast.js?v=1"></script>
-    <script src="vision.js?v=9"></script>
-    <script src="scout.js?v=9"></script>
-    <script src="read-score.js?v=9"></script>
-    <script src="auto.js?v=9"></script>
-    <script src="film.js?v=9"></script>
+    <script src="vision.js?v=10"></script>
+    <script src="scout.js?v=10"></script>
+    <script src="read-score.js?v=10"></script>
+    <script src="auto.js?v=10"></script>
+    <script src="library.js?v=10"></script>
+    <script src="predict.js?v=10"></script>
+    <script src="film.js?v=10"></script>
   </body>
 </html>

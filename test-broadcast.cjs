@@ -60,7 +60,7 @@ const games = {
       const u = new URL(r.request().url());
       if (
         u.origin !== "https://localhost" ||
-        !/^\/(engine\/)?[a-zA-Z0-9_.-]+$/.test(u.pathname)
+        !/^\/(?:(?:engine|clips)\/)?[a-zA-Z0-9_.-]+$/.test(u.pathname)
       )
         return r.abort();
       const f = u.pathname.slice(1);

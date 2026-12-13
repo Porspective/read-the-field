@@ -952,3 +952,218 @@ dialog p {
     font-size: 11px;
   }
 }
+/* Film library */
+.row {
+  margin: 18px 0;
+}
+.row p {
+  font-size: 15px;
+  margin-top: 4px;
+}
+h1 {
+  font-size: clamp(33px, 3.2vw, 46px);
+}
+#shelf,
+#reel,
+#callPlay,
+#broadcastList div,
+#returnBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#shelf {
+  margin: 0 0 16px;
+}
+#reel {
+  min-width: 0;
+  flex: 1;
+  overflow: auto;
+  scrollbar-width: thin;
+  scroll-snap-type: x proximity;
+  padding: 3px 0;
+}
+#reel button {
+  scroll-snap-align: start;
+  background: #11272a;
+  flex: 1 0 auto;
+  height: 60px;
+  text-align: left;
+  justify-content: start;
+  border: 1px solid var(--line);
+  padding: 5px 10px 5px 5px;
+  font-size: 14px;
+  gap: 9px;
+}
+#reel button:focus-visible {
+  outline-offset: -3px;
+}
+#reel img {
+  width: clamp(49px, 4.7vw, 76px);
+  height: 48px;
+  object-fit: cover;
+  border-radius: 3px;
+}
+#reel small {
+  display: block;
+  font: 600 10px/1.8 var(--mono);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+#reel button:hover {
+  background: #1b3639;
+}
+#reel button[aria-pressed="true"] {
+  border-color: var(--lime);
+  background: #223734;
+}
+#reel [aria-pressed="true"] small,
+#broadcasts,
+#callPlay a,
+#returnBar a,
+#nflPanel a {
+  color: var(--lime);
+}
+#broadcasts {
+  border: 1px solid var(--line);
+  height: 60px;
+  font-size: 13px;
+}
+#broadcastList {
+  border-block: 1px solid var(--line);
+  padding: 15px 0;
+  margin-bottom: 14px;
+}
+#broadcastList div {
+  gap: 15px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+#broadcastList a,
+#broadcastList p,
+#callPlay a,
+#returnBar {
+  font-size: 14px;
+}
+#shareReplay,
+#callPlay button {
+  color: var(--ink);
+  background: var(--lime);
+  height: 34px;
+  font-size: 13px;
+}
+#callPlay {
+  padding: 7px 0 5px;
+  min-height: 46px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+#callPlay button + button {
+  background: #73e7de;
+}
+#callPlay a {
+  margin-left: auto;
+  font-weight: 600;
+}
+#credit {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 8px 0 16px;
+}
+#returnBar {
+  justify-content: space-between;
+  color: var(--muted);
+  margin-bottom: 18px;
+}
+#nflPanel a {
+  display: block;
+  margin-top: 8px;
+}
+#predict {
+  padding: 22px 0;
+  border-top: 1px solid var(--line);
+}
+#watch,
+#predict {
+  scroll-margin: 12px;
+}
+#modelSlot {
+  max-width: 1160px;
+  margin: auto;
+}
+@media (max-width: 1230px) {
+  #shelf {
+    display: block;
+  }
+  #broadcasts {
+    height: 30px;
+    margin: 5px 0 0 auto;
+    padding: 0;
+    border: none;
+  }
+  #shelf {
+    margin-bottom: 6px;
+  }
+}
+@media (max-width: 720px) {
+  .row {
+    margin: 14px 0 10px;
+    gap: 11px;
+  }
+  .row p {
+    font-size: 14px;
+  }
+  #reel button {
+    font-size: 13px;
+    gap: 7px;
+    height: 55px;
+  }
+  #reel img {
+    height: 43px;
+    width: 46px;
+  }
+  #reel small {
+    font-size: 9px;
+  }
+  #callPlay {
+    gap: 5px;
+    font-size: 12px;
+  }
+  #callPlay a {
+    font-size: 12px;
+  }
+  #callPlay button {
+    padding: 0 7px;
+  }
+  #sourceLabel {
+    max-width: 60%;
+  }
+}
+@media (max-width: 390px) {
+  nav {
+    gap: 10px;
+  }
+  nav a {
+    font-size: 11px;
+  }
+  header b {
+    font-size: 15px;
+    gap: 5px;
+  }
+  header b:before {
+    width: 16px;
+  }
+}
+#plainModel {
+  display: inline-block;
+  color: var(--lime);
+  font-size: 13px;
+  font-weight: 600;
+  margin-left: 8px;
+}
+@media (max-width: 760px) {
+  #plainModel {
+    margin-left: 0;
+  }
+}

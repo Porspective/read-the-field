@@ -1,6 +1,18 @@
 "use strict";
 // Video analysis runs on the undecorated frame. Each reply belongs to one source
 // and one capture timestamp, even if the decoder advances during inference.
+let snapRequest;
+function loadSnaps() {
+  return (snapRequest ??= fetch("snaps.json?v=1")
+    .then((r) => {
+      if (!r.ok) throw Error("Play history unavailable");
+      return r.json();
+    })
+    .catch((e) => {
+      snapRequest = null;
+      throw e;
+    }));
+}
 const AutoFilm = (() => {
   const get = (id) => document.getElementById(id);
   let pendingFrame = null,
@@ -42,13 +54,14 @@ const AutoFilm = (() => {
   }
   function sources() {
     if (!library)
-      library = Promise.all(
-        ["snaps.json?v=1", "results.json"].map(async (f) => {
-          const r = await fetch(f);
+      library = Promise.all([
+        loadSnaps(),
+        (async () => {
+          const r = await fetch("results.json");
           if (!r.ok) throw Error("No play archive");
           return r.json();
-        }),
-      )
+        })(),
+      ])
         .then(([data, scores]) => ({
           teams: data.teams,
           model: Scout.archive(data, scores),
@@ -84,9 +97,16 @@ const AutoFilm = (() => {
       return;
     }
     text("visionStats", "Looking for players");
-    text("scoreStats", "Reading scoreboard");
+    text(
+      "scoreStats",
+      FilmLibrary.paused
+        ? FilmLibrary.current.key === "buffalo"
+          ? "Situation from NFL game book"
+          : "No broadcast scoreboard"
+        : "Reading scoreboard",
+    );
     status("Scanning on this device…");
-    init = !count();
+    init = !count() && !FilmLibrary.paused;
     scan(true);
   }
   function cancelStart() {
@@ -190,7 +210,7 @@ const AutoFilm = (() => {
     lastScan = s.time;
     const isNew = () => s.token === pass && s.epoch === epoch && ready;
     let incoming;
-    if (!ocr && (first || stamp - lastOCR >= 2.1)) {
+    if (!FilmLibrary.paused && !ocr && (first || stamp - lastOCR >= 2.1)) {
       ocr = true;
       lastOCR = stamp;
       const bands = ScoreReader.bands(raw);
@@ -206,7 +226,7 @@ const AutoFilm = (() => {
           if (s.token === pass) ocr = false;
         });
     }
-    const db = sources().catch(() => null);
+    const db = FilmLibrary.paused ? null : sources().catch(() => null);
     let group = [],
       failure = false;
     try {
@@ -231,7 +251,7 @@ const AutoFilm = (() => {
     if (pendingFrame === s) pendingFrame = null;
     if (s.token === pass) busy = false;
     if (!isNew()) return;
-    const candidates = Vision.heads(group),
+    const candidates = Vision.heads(group, FilmLibrary.paused && first),
       alignment = Vision.alignment(group);
     const closeView = group.some((b) => b.close);
     const scene = group.length >= 3 || closeView;
@@ -301,6 +321,18 @@ const AutoFilm = (() => {
           refill(s, candidates, rescan);
       }
     }
+    if (
+      first &&
+      FilmLibrary.current?.mark &&
+      stamp < 0.05 &&
+      s.cycle === cycle &&
+      !count() &&
+      players.length === 1 &&
+      !players[0].edited &&
+      !inking &&
+      !scoutOpen()
+    )
+      startMark();
     text(
       "visionStats",
       failure
@@ -326,6 +358,12 @@ const AutoFilm = (() => {
             : "Scan complete",
     );
     s.frames.length = 0;
+    // The library has no broadcast scorebug. Keep its video tracking
+    // independent of the optional game archive and OCR worker.
+    if (FilmLibrary.paused) {
+      draw();
+      return;
+    }
     const lib = await db;
     if (!isNew()) return;
     const r = incoming && (await incoming);
@@ -617,6 +655,7 @@ const AutoFilm = (() => {
     const cue = reads.findLast((r) => r.t <= t + 0.001);
     if (!cue || t - cue.t > 16) return null;
     const { guess: g, gun, model } = cue;
+    if (g.idx != null) FilmModel.fromBroadcast(g.idx, gun);
     const kind = g.p >= 0.5 ? "Dropback" : "Run",
       pct = Math.round(100 * Math.max(g.p, 1 - g.p));
     const inference = gun === 1 && cue.board ? " · shotgun look" : "";

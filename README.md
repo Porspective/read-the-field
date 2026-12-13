@@ -1,6 +1,29 @@
 # Read the Field
 
-[Predict a play](https://porspective.github.io/read-the-field/predict.html) · [Break down film](https://porspective.github.io/read-the-field/film.html) · [Explore 42 completed passes](https://porspective.github.io/read-the-field/)
+[Open the film room](https://porspective.github.io/read-the-field/film.html) · [NFL predictions](https://porspective.github.io/read-the-field/film.html#predict) · [Explore 42 completed passes](https://porspective.github.io/read-the-field/data.html)
+
+The opening clip is Buffalo at Chicago. Choose **Run** or **Dropback** to start the play, then check your call against the outcome. **See model** pauses the film at its current timestamp. Change the situation, explore the field map and earlier plays, or pin a forecast to the video. The five-snap challenge uses separate 2025 plays.
+
+## Clip library
+
+The six clips are available directly from the film strip. Select a clip to reset the tracks. You can share its URL with the `?clip=` key below. Save any CSV you want to keep before changing sources. The four TV replays open separately in the teams’ players via **4 NFL replays**. Share the video tab if the browser and player allow it. The tracker never needs your account details.
+
+| Clip key | Original film on Wikimedia Commons | Creator | Clip and thumbnail license |
+| --- | --- | --- | --- |
+| buffalo | [Buffalo at Chicago](https://commons.wikimedia.org/wiki/File:Devin_Singletary_touchdown_(51394753691).webm) | Ryan Dickey | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+| bethel | [Team drill](https://commons.wikimedia.org/wiki/File:Justin_Bethel_interception_from_minicamp_day_3.webm) | Atlanta Falcons | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| ridley | [Calvin Ridley](https://commons.wikimedia.org/wiki/File:Minicamp_day_1_highlights_of_WR_Calvin_Ridley.webm) | Atlanta Falcons | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| saubert | [Eric Saubert](https://commons.wikimedia.org/wiki/File:Minicamp_day_1_highlights_of_TE_Eric_Saubert.webm) | Atlanta Falcons | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| smu | [SMU vs Louisville](https://commons.wikimedia.org/wiki/File:Southern_Methodist_University_vs._Louisville_2025_touchdown_pass.webm) | OutlawRun | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| ucf | [UCF vs FAU](https://commons.wikimedia.org/wiki/File:Milton_Touchdown_Pass_to_Davis.webm) | [Flickr 127662106@N04](https://www.flickr.com/photos/127662106@N04/) | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) |
+
+Clips are trimmed, muted, resized and re-encoded. The Buffalo, SMU and UCF footage is also cropped. Thumbnails are extracted from those edits. No endorsement is implied. The tracker scans the opening frame of each new clip and accounts for spacing when choosing markers. If you play before the initial scan finishes or it finds no starters, one hand-marked helmet provides a starting point. The guided SMU clip uses its own four starting marks. All later tracking uses decoded frames. Challenges and result times are annotated for the library. The two individual route drills have no run/dropback challenge.
+
+The [NFL game book, page 11](https://static.www.nfl.com/image/upload/v1677629326/gamecenter/55d0de4f-ca11-11eb-a5bf-7852384af74d.pdf#page=11) supplies Buffalo’s pre-snap situation and the outcome. The model receives only the situation. The estimate compares a 2021 preseason play with **later** seasons, 2023–25. This retrospective example is excluded from the benchmark. The displayed percentage is for run versus dropback. Direction is a separate estimate. For a unique 2024 or 2025 scoreboard match on your own footage, the form and archive use earlier seasons only. Editing the inputs prevents incoming reads from overwriting your changes until you reset.
+
+With Playwright and Chromium installed, run `node test-library.cjs` to check all clips, challenge scoring, pins, legacy links and narrow layouts locally.
+
+## NFL tracking data
 
 If you freeze the field as the quarterback throws, how often does the player with the most room end up catching the ball?
 
@@ -24,7 +47,7 @@ This is a descriptive baseline. All examples are known completions. Some players
 
 ## Reproduce
 
-The self-contained index.html works offline. To regenerate it, use Python 3.10 or later with the standard library. Download the three public files directly from the [NFL Big Data Bowl sample](https://github.com/nfl-football-ops/Big-Data-Bowl/tree/master/Data).
+The self-contained data.html works offline. To regenerate it, use Python 3.10 or later with the standard library. Download the three public files directly from the [NFL Big Data Bowl sample](https://github.com/nfl-football-ops/Big-Data-Bowl/tree/master/Data).
 
 ```sh
 mkdir -p data
@@ -43,21 +66,21 @@ An independent portfolio project by Porter Robertson, built with AI assistance. 
 
 [Open the film tracker](https://porspective.github.io/read-the-field/film.html). This is a separate experiment. The video does not supply the NFL statistics above.
 
-1. Choose **Track live** to follow four players on SMU’s touchdown against Louisville. Select **Jabari Mack** and choose **Next estimate** after playback. Watch where the defender disappears behind Romello Brinson. Use **Review** at quarter speed to check how the marker recovers.
+1. Choose **SMU vs LOU**, then **Track live** to follow four players on SMU’s touchdown against Louisville. Select **Jabari Mack** and choose **Next estimate** after playback. Watch where the defender disappears behind Romello Brinson. Use **Review** at quarter speed to check how the marker recovers.
 2. Pick **Yamir Knight** and **Solo** to see the scoring route. Choose a ring, box, arrow or spotlight, adjust the trail or dim the field around the selected player. The eye toggles a single overlay. Hidden players still track.
 3. Open your own clip to start Auto. To correct a track, tap a helmet and use **Edit player** for the name, number, position and team. Use **Add player** to mark up to six people. For the best start, mark them all on the same paused frame. The distant profile looks for a tiny light helmet above a saturated red or blue jersey.
 4. Use **Use camera** or **Share tab** for footage you have permission to share. Keep the tracker visible. Auto scans the preview as frames arrive. Resizing the live tab starts fresh automatic paths and retains the original coordinates for previous points. Re-mark custom players after a resize. The app asks for video only and neither uploads nor records the feed. **End live feed** releases the source. Save the CSV before switching clips.
-5. To correct a track, select its player and tap the right helmet. This replaces that player’s later points. **Clear** removes the selected path. **Example** restores the four initial marks.
+5. To correct a track, select its player and tap the right helmet. This replaces that player’s later points. **Clear** removes the selected path. **SMU vs LOU** restores the four initial marks.
 
 ### Compare two routes
 
-1. Starting from **Example**, turn on **Matchup**, **Follow** and **Track live**. Follow keeps the selected player or pair in view. Use the menu below the film to change opponents.
+1. Starting from **SMU vs LOU**, turn on **Matchup**, **Follow** and **Track live**. Follow keeps the selected player or pair in view. Use the menu below the film to change opponents.
 2. Click **Widest** after the play and choose **Loop 1s** to replay the moment. Click the chart to jump to any other point. The graph shows helmet separation in source video pixels. **Closest** and **Widest** skip estimated positions. Players at different depths can look close together on screen.
 3. Use **Draw** to pause a clip and add an arrow, oval or freehand line to the current frame. **Save frame** downloads a local PNG of the view, with the chart in Matchup mode. A live feed supports stills, while drawing and seeking require a clip.
 
 ### How it works
 
-Playback starts before the snap. Tracking starts at 1.50 seconds with four hand-marked helmet centers. All subsequent positions come from the decoded pixels and frame timestamps. The sample labels use visible jerseys and the [SMU roster](https://smumustangs.com/sports/football/roster/2025), [Louisville roster](https://gocards.com/sports/football/roster/2025) and [official play log](https://smumustangs.com/sports/football/stats/2025/louisville/boxscore/13991). Kevin Jennings threw the touchdown to Knight on the far side. Brinson runs the near route. On uploaded footage the detector assigns temporary track numbers. Names and positions require confirmation.
+In the guided SMU example, playback starts before the snap. Tracking starts at 1.50 seconds with four hand-marked helmet centers. All subsequent positions come from the decoded pixels and frame timestamps. The sample labels use visible jerseys and the [SMU roster](https://smumustangs.com/sports/football/roster/2025), [Louisville roster](https://gocards.com/sports/football/roster/2025) and [official play log](https://smumustangs.com/sports/football/stats/2025/louisville/boxscore/13991). Kevin Jennings threw the touchdown to Knight on the far side. Brinson runs the near route. On uploaded footage the detector assigns temporary track numbers. Names and positions require confirmation.
 
 The matcher combines a center-weighted patch, helmet brightness, shoulder and torso colors, recent motion and the initial reference. When a dark helmet and light jersey pass behind a nearby player moving in the same direction, that other track can constrain the search. Weak matches hold the reference fixed. For about half a second the algorithm can project motion and search for a reappearance. Large timestamp gaps or extended losses require another mark. Similar uniforms, dropped frames, crowding and cuts can still cause identity switches. Check the selected player in the magnified view.
 
@@ -79,7 +102,7 @@ Chromium tests covered local video, roster changes, review, highlights, matchup 
 
 ## Predict the next play
 
-[Call the next play](https://porspective.github.io/read-the-field/predict.html) uses 104,292 regulation snaps from 855 games, including the postseason, across all 32 teams in the 2023–25 NFL seasons. Change the game situation or try **Play vs model** for five 2025 snaps excluded from training. Change the scope above the field to compare an offense, opponents facing a particular defense, a matchup or the whole league. Click any populated zone to filter the history. The season and call filters only affect the list.
+[Call the next play](https://porspective.github.io/read-the-field/film.html#predict) uses 104,292 regulation snaps from 855 games, including the postseason, across all 32 teams in the 2023–25 NFL seasons. Change the game situation or try **Play vs model** for five 2025 snaps excluded from training. Change the scope above the field to compare an offense, opponents facing a particular defense, a matchup or the whole league. Click any populated zone to filter the history. The season and call filters only affect the list.
 
 ### What counts as a hit
 
@@ -145,7 +168,7 @@ The test set has **four plays**. These are development checks on a small sample.
 
 A selected candidate may be a different player, official or sideline worker. The last check compares up to six estimated centers with a hand-marked helmet location in a 1152 × 648 picture. It does not measure identity continuity or whether the model knows who has the ball. A helmet near a pile of players is especially hard to score. Archive lookup measures recognition of past plays. These numbers do not measure prediction accuracy on live games.
 
-The test uses the following public highlights. No NFL footage is included in the repository.
+The test uses the following public highlights. These broadcast clips are linked externally. Only the separately credited library footage is bundled.
 
 - `bark` uses the [Eagles’ backward hurdle highlight](https://www.philadelphiaeagles.com/video/highlight-saquon-barkley-leaps-backwards-over-jaguars-defender).
 - `allen` uses the [Bills’ fourth-down touchdown highlight](https://www.buffalobills.com/video/can-t-miss-play-josh-allen-s-clutch-td-run-on-fourth-down-boosts-bills-lead-to-30-21-bills-vs-chiefs).

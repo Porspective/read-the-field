@@ -21,7 +21,13 @@ let origin = null,
   width = 0,
   height = 0;
 const pixels = () => source.getImageData(0, 0, raw.width, raw.height).data;
-const sample = () => openFilm(null);
+const sample = () => {
+  $("reel").scrollIntoView({ block: "center" });
+  (
+    $("reel").querySelector('[aria-pressed="true"]') ||
+    $("reel").firstElementChild
+  ).focus({ preventScroll: true });
+};
 function current() {
   return positionAt(selected);
 }
@@ -179,10 +185,11 @@ function endFeed(message) {
   );
   controls();
 }
-function resetSource(name) {
+function resetSource(name, libraryClip, unmarked) {
   release();
   resetStudio();
   FilmRead.hide();
+  FilmLibrary.select(libraryClip, unmarked);
   endedFeed = false;
   origin = null;
   stamp = 0;
@@ -245,13 +252,18 @@ async function move(t) {
     return false;
   }
 }
-async function openFilm(file, unmarked = false) {
-  resetSource(file ? file.name : "SMU vs Louisville • 2025");
+async function openFilm(
+  file,
+  unmarked = false,
+  item = file ? null : FilmLibrary.guided,
+) {
+  const guided = item?.key === "smu" && !unmarked;
+  resetSource(file ? file.name : item.name, item, unmarked);
   const id = session;
   try {
     const clip =
       file ||
-      (await fetch("sample.webm").then((r) => {
+      (await fetch(item.video).then((r) => {
         if (!r.ok) throw Error();
         return r.blob();
       }));
@@ -270,7 +282,7 @@ async function openFilm(file, unmarked = false) {
         return;
       }
       $("time").max = Math.max(0, v.duration - 0.002);
-      if (!file && !unmarked) {
+      if (guided) {
         try {
           await seek(1.5);
           if (id !== session) return;
@@ -284,12 +296,16 @@ async function openFilm(file, unmarked = false) {
         }
       }
       if (id !== session) return;
-      await FilmRead.open(file || (unmarked ? clip : null));
+      await FilmRead.open(guided ? null : clip);
       if (id !== session) return;
       ready = true;
       capture(v.currentTime);
-      if (file || unmarked) {
-        note("Analyzing the opening frame. Playback will start automatically.");
+      if (!guided) {
+        note(
+          FilmLibrary.paused
+            ? "Press play to track. Tap a helmet to adjust a marker."
+            : "Analyzing the opening frame. Playback will start automatically.",
+        );
         AutoFilm.open(false, unmarked);
         draw();
       } else {
@@ -495,9 +511,26 @@ function loop(n) {
   if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(next);
   else requestAnimationFrame(next);
 }
+function startMark() {
+  const [x, y] = FilmLibrary.current.mark;
+  markHelmet(players[0], x, y, pixels());
+  choose(players[0]);
+  note("Starting from a hand-marked helmet. Tap to correct it.");
+}
 async function run(action, seconds = Infinity) {
   if (!ready || stream || v.seeking) return;
   if (inking) setDrawing(false);
+  if (
+    action === "play" &&
+    stamp < 0.05 &&
+    FilmLibrary.current?.mark &&
+    !count() &&
+    players.length === 1 &&
+    !players[0].edited
+  ) {
+    startMark();
+    action = "track";
+  }
   if (action === "repeat") {
     if (!loopBounds || !(await move(loopBounds.start))) return;
   } else if (action === "review" || (atFinish() && action === "track")) {
@@ -510,7 +543,7 @@ async function run(action, seconds = Infinity) {
     action === "play" &&
     AutoFilm.currentAuto() &&
     players.some(canTrack) &&
-    players.some((a) => a.auto) &&
+    (FilmLibrary.paused || players.some((a) => a.auto)) &&
     !players.some((a) => a.points.at(-1)?.t > stamp + 0.01)
   )
     action = "track";
@@ -670,4 +703,5 @@ window.addEventListener("pagehide", () => {
 });
 setupStudio();
 setupPanel();
-openFilm(null, new URLSearchParams(location.search).get("auto") === "1");
+FilmLibrary.initial();
+FilmModel.init();

@@ -350,7 +350,7 @@ function downloadFrame() {
   const w = (exportView.width = Math.max(960, view.width)),
     h = Math.round((view.height * w) / view.width);
   const withGraph = comparing && chartSeries().length > 1;
-  const sampleClip = !$("story").hidden || AutoFilm.isExample();
+  const sampleClip = FilmLibrary.current;
   exportView.height = h + 78 + (withGraph ? 167 : 0) + (sampleClip ? 48 : 0);
   g.fillStyle = "#08171a";
   g.fillRect(0, 0, w, exportView.height);
@@ -411,17 +411,18 @@ function downloadFrame() {
   if (sampleClip) {
     g.font = "14px Arial";
     g.fillText(
-      "SMU vs. Louisville (2025) by OutlawRun  ·  Cropped, trimmed, muted and annotated  ·  CC BY-SA 4.0  ·  creativecommons.org/licenses/by-sa/4.0/",
+      [
+        sampleClip.name,
+        sampleClip.author,
+        "Edited, muted and annotated",
+        sampleClip.rights,
+        sampleClip.terms,
+      ].join(" · "),
       18,
       y + 43,
       w - 36,
     );
-    g.fillText(
-      "commons.wikimedia.org/wiki/File:Southern_Methodist_University_vs._Louisville_2025_touchdown_pass.webm",
-      18,
-      y + 63,
-      w - 36,
-    );
+    g.fillText(sampleClip.src, 18, y + 63, w - 36);
   }
   exportView.toBlob((blob) => {
     if (!blob) {

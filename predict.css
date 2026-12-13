@@ -4,7 +4,7 @@
 [hidden] {
   display: none !important;
 }
-:root {
+:host {
   --ink: #08171a;
   --lime: #daff59;
   --line: #32494b;
@@ -12,86 +12,18 @@
   --mono: ui-monospace, Menlo, Consolas, monospace;
   color-scheme: dark;
 }
-body {
-  margin: 0 auto;
-  width: min(92%, 1152px);
-  font:
-    16px/1.45 -apple-system,
-    BlinkMacSystemFont,
-    "Helvetica Neue",
-    Arial,
-    sans-serif;
-  background: var(--ink);
-  color: #f8f6e7;
+:host {
+  --aqua: #73e7de;
+  --soft: #11272a;
+  display: block;
+}
+button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 a {
   color: inherit;
-  text-underline-offset: 4px;
-}
-header,
-header b,
-nav,
-.row,
-.sources,
-.bar,
-.tools,
-.time,
-.action,
-button,
-.load {
-  display: flex;
-  align-items: center;
-}
-header,
-.row,
-.bar,
-.action {
-  justify-content: space-between;
-}
-header {
-  border-bottom: 1px solid var(--line);
-  height: 66px;
-}
-header b {
-  font-size: 21px;
-  letter-spacing: -0.8px;
-  gap: 11px;
-}
-header b:before {
-  content: "";
-  height: 21px;
-  width: 27px;
-  transform: skewX(-20deg);
-  background: repeating-linear-gradient(
-    90deg,
-    var(--lime) 0 6px,
-    transparent 6px 10px
-  );
-}
-nav {
-  gap: 24px;
-  height: 100%;
-}
-nav a {
-  display: grid;
-  align-items: center;
-  font-weight: 600;
-  font-size: 14px;
-  text-decoration: none;
-  height: 100%;
-  color: var(--muted);
-  border-bottom: 2px solid transparent;
-}
-nav a[aria-current] {
-  color: var(--lime);
-  border-color: currentColor;
-}
-:root {
-  --aqua: #73e7de;
-  --soft: #11272a;
-}
-body {
-  width: min(94%, 1160px);
 }
 h1,
 h2,
@@ -644,50 +576,20 @@ footer {
 #pick {
   letter-spacing: -0.05em;
 }
-.panel {
-  width: 100%;
-  max-width: 480px;
+#context {
+  margin: 0 0 18px;
+  color: var(--aqua);
 }
-.panel header,
-.panel .tendencies,
-.panel #archive,
-.panel #evaluation,
-.panel footer,
-.panel h1,
-.panel #challenge,
-.panel #app:not([hidden]) ~ * {
-  display: none;
+.heading {
+  margin: 12px 0 16px;
 }
-.panel:has(#app:not([hidden])) .heading {
-  display: none;
+h1 {
+  font-size: clamp(29px, 3vw, 42px);
 }
-.panel .desk {
-  display: block;
-}
-.panel .settings {
-  padding: 0 0 12px;
-}
-.panel #pick {
-  font-size: 32px;
-}
-.panel input,
-.panel select {
+#attach {
+  margin: 12px 0 4px;
   font-size: 14px;
 }
-.panel #guns button {
-  padding: 0 2px;
-  font-size: 13px;
-}
-.panel form {
-  gap: 8px;
-  margin-top: 6px;
-}
-.panel #comparison {
-  padding-top: 10px;
-}
-.panel .half {
-  grid-column: span 3;
-}
-.panel #lean {
-  font-size: 13px;
+#feedback {
+  margin-top: 4px;
 }
