@@ -1,6 +1,6 @@
 # Read the Field
 
-[Open the film room](https://porspective.github.io/read-the-field/film.html) · [NFL predictions](https://porspective.github.io/read-the-field/film.html#predict) · [Explore 42 completed passes](https://porspective.github.io/read-the-field/data.html)
+[Beat the model on film](https://porspective.github.io/read-the-field/duel.html) · [Open the film room](https://porspective.github.io/read-the-field/film.html) · [NFL predictions](https://porspective.github.io/read-the-field/film.html#predict) · [Explore 42 completed passes](https://porspective.github.io/read-the-field/data.html)
 
 The opening clip is Buffalo at Chicago. Choose **Run** or **Dropback** to start the play, then check your call against the outcome. **See model** pauses the film at its current timestamp. Change the situation, explore the field map and earlier plays, or pin a forecast to the video. The five-snap challenge uses separate 2025 plays.
 
@@ -11,6 +11,21 @@ The opening clip is Buffalo at Chicago. Choose **Run** or **Dropback** to start 
 The challenge samples from 5,349 plays at or inside the 20. A deterministic seed picks five different games and offenses by down, distance and clock before looking at results. Each set has fourth and one, first down, a second down near the goal line, third down and a close late game. Five picks aren't a benchmark. The [full comparison](#predict-the-next-play) uses all 34,273 eligible snaps, including those outside the red zone. The 2023–24 model made 1,266 more correct calls when given the shotgun flag. The comparison uses structured game data. Film tracking has separate tests.
 
 Rebuild the nflverse subset with `node build-redzone.cjs` after updating the data. Run `node test-redzone.cjs` for row alignment, reproducibility and isolation of pre-snap inputs, and `node test-challenge.cjs` with Playwright and Chromium for touch, replay, sharing and error recovery. The preview photo shows the tracker on [Jaxon Matthew Willis’s practice footage](https://www.pexels.com/video/football-from-a-drone-s-perspective-17879644/).
+
+### Beat the model on film
+
+[Open the film challenge](https://porspective.github.io/read-the-field/duel.html). Start with Buffalo, SMU and UCF, or select **Upload film**. From the tracker, open a local file, pause it and choose **Beat the model from this frame**. The game uses a second local video player at the same timestamp. Uploaded files and the round log stay in this tab. Reloading, leaving the challenge or selecting a new game clears them.
+
+1. Pause before the snap. Check the team with the ball, the defense and the situation. Enter custom team names or select NFL teams. **⇄** swaps possession and the two scores. The score reader and formation detector can miss or misread details. Correct them before you call.
+2. Tap **Run** or **Dropback**. Both picks lock before playback. **Just show the prediction** instead opens the odds without playing the film or awarding a point. The area estimate is conditional on the model's top call and a mapped direction. It is not part of scoring.
+3. After playback, confirm the result or skip kicks, penalties, replays and unclear clips. Use **Correct result** before moving on. The sample plays have annotated results. For uploads, an archive match can suggest an answer only at review. Sacks and scrambles count as dropbacks.
+4. **Next snap** searches up to 75 seconds of the same recording. A muted decoder samples for low motion and textured turf. This is a cue to check, not a validated snap detector. Use the timeline to correct it, or **Add next clip** to keep the same teams and score across files.
+
+The challenge reads just the paused frame for a scoreboard and possible shotgun look. A unique match by both NFL teams, scores, quarter, clock and any readable down and distance can supply missing game context from 2024–25. A 2024 match uses the 2023 model. Otherwise the model uses 2023–24, including unmatched clips unless the 2024 season is selected. Unmatched historical footage might overlap training. The 2021 Buffalo demo is a retrospective comparison with later data. College and custom team names have no NFL team adjustment. The standalone 74.4% benchmark below does not measure this video workflow.
+
+With missing inputs, the browser averages up to 384 estimates over earlier NFL situations, keeping supplied fields fixed and using the unknown-alignment model when necessary. Earlier confirmed plays for the same offense and down in this session each receive one vote against ten votes for the initial model probability. With no down supplied it uses all earlier graded snaps for that offense. The team adjustments, prior results and situation affect the odds. Names and routes of individual players are not inputs.
+
+Run `node test-duel.cjs` for model checks. Serve this directory at http://127.0.0.1:8411/ and run `node test-duel-ui.cjs` with Playwright and Chrome for real file playback, custom teams, mobile layouts, error recovery, scoring, manual corrections, finding the next setup and the handoff from the tracker. A base URL can be passed as the first argument. Optional second and third arguments are local pre-snap JAX–PHI and LA–PHI broadcast fixtures. They are not distributed with the code.
 
 ### Automatic game log
 

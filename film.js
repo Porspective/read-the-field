@@ -199,7 +199,35 @@ function endFeed(message) {
   controls();
 }
 let overheadView = false;
+let challengeFile = null;
+const challengeDialog = $("filmChallenge");
+const challengeFrame = challengeDialog.querySelector("iframe");
+$("openChallenge").onclick = () => {
+  if (!challengeFile || !ready || stream) return;
+  pause();
+  challengeFrame.src = "duel.html?tracker";
+  challengeDialog.showModal();
+};
+window.addEventListener("message", (event) => {
+  if (
+    event.origin !== location.origin ||
+    !challengeDialog.open ||
+    event.source !== challengeFrame.contentWindow ||
+    event.data !== "duel-ready" ||
+    !challengeFile
+  )
+    return;
+  event.source.postMessage(
+    { type: "duel-film", file: challengeFile, at: v.currentTime },
+    location.origin,
+  );
+});
+challengeDialog.addEventListener("close", () =>
+  challengeFrame.removeAttribute("src"),
+);
 function resetSource(name, libraryClip, unmarked) {
+  challengeFile = null;
+  $("playUpload").hidden = true;
   GameRoom.open(null, false);
   delete $("skyFile").dataset.forced;
   $("csvLabel").textContent = "Save CSV";
@@ -352,6 +380,8 @@ async function openFilm(
         return r.blob();
       }));
     if (id !== session) return;
+    challengeFile = file || null;
+    $("playUpload").hidden = !file;
     url = URL.createObjectURL(clip);
     v.onerror = () => {
       if (id === session) {

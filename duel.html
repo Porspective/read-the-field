@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Beat the model on film | Read the Field</title>
+    <meta
+      name="description"
+      content="Freeze your football footage before the snap. Call run or dropback against a model trained on NFL plays, then roll the tape and keep score."
+    />
+    <link rel="stylesheet" href="call.css" />
+    <link rel="stylesheet" href="duel.css" />
+    <script defer src="models.js"></script>
+    <script defer src="forecast.js"></script>
+    <script defer src="scout.js"></script>
+    <script defer src="read-score.js"></script>
+    <script defer src="vision.js"></script>
+    <script defer src="overhead.js"></script>
+    <script defer src="game.js?v=duel"></script>
+    <script defer src="duel-model.js"></script>
+    <script defer src="duel.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="logo" href="film.html">Read the Field</a>
+      <nav><a href="call.html">Red zone</a><a href="film.html">Tracker</a></nav>
+    </header>
+    <main>
+      <div class="title">
+        <div>
+          <p class="kicker">Film challenge</p>
+          <h1>Beat the model<span>.</span></h1>
+        </div>
+        <div class="pick">
+          <button class="lime" id="upload">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <path d="M3 16v5h18v-5M12 16V3m-6 6 6-6 6 6" /></svg
+            >Upload film</button
+          ><input id="local" type="file" accept="video/*" hidden /><small
+            >Your video stays on this device.</small
+          >
+        </div>
+      </div>
+      <p role="alert" id="fault" hidden></p>
+      <div class="strip">
+        <strong id="round">Play 01</strong><span id="sequence"></span
+        ><span>You <b id="mine">0</b></span
+        ><span>Model <b id="theirs">0</b></span>
+      </div>
+      <section id="stage">
+        <div class="left">
+          <div id="screen">
+            <video
+              id="tape"
+              playsinline
+              muted
+              preload="auto"
+              aria-label="Game film"
+            ></video
+            ><span id="stamp">Pre-snap</span>
+          </div>
+          <div class="controls">
+            <button id="play" aria-label="Play film" title="Play or pause">
+              ▶</button
+            ><span id="timer"></span
+            ><input
+              type="range"
+              id="seek"
+              min="0"
+              max="1"
+              step=".01"
+              value="0"
+              aria-label="Film position"
+            /><button id="backward" aria-label="Back a quarter second">
+              −.25</button
+            ><button id="forward" aria-label="Forward a quarter second">
+              +.25
+            </button>
+          </div>
+          <div class="cue">
+            <span id="source"></span
+            ><button id="find" hidden>Find next setup</button
+            ><button id="replay" hidden>↺ Replay</button>
+          </div>
+          <p class="note" role="status" id="scan"></p>
+        </div>
+        <aside>
+          <div id="setup">
+            <p class="kicker" id="tag">Before the snap</p>
+            <div id="demo">
+              <h2 id="question"></h2>
+              <p id="situation"></p>
+            </div>
+            <form id="inputs" hidden autocomplete="off">
+              <div class="teams">
+                <label
+                  >Offense<input
+                    id="offense"
+                    list="clubs"
+                    placeholder="Team name"
+                    maxlength="45"
+                    required /></label
+                ><button type="button" id="swap" aria-label="Swap possession">
+                  ⇄</button
+                ><label
+                  >Defense<input
+                    id="defense"
+                    list="clubs"
+                    placeholder="Team name"
+                    maxlength="45"
+                    required
+                /></label>
+              </div>
+              <datalist id="clubs"></datalist>
+              <div class="fields">
+                <label
+                  >Down<select id="down">
+                    <option value="">—</option>
+                    <option value="1">1st</option>
+                    <option value="2">2nd</option>
+                    <option value="3">3rd</option>
+                    <option value="4">4th</option>
+                  </select></label
+                >
+                <label
+                  >To go<input
+                    id="yards"
+                    type="number"
+                    min="1"
+                    max="99"
+                    placeholder="yd"
+                /></label>
+                <label
+                  >QB alignment<select id="gun">
+                    <option value="-1">Unknown</option>
+                    <option value="1">Shotgun</option>
+                    <option value="0">Under center</option>
+                  </select></label
+                >
+              </div>
+              <details id="extra">
+                <summary>Field position, clock &amp; score</summary>
+                <div class="fields">
+                  <label
+                    >To end zone<input
+                      type="number"
+                      id="goal"
+                      min="1"
+                      max="99"
+                      placeholder="yd" /></label
+                  ><label
+                    >Quarter<select id="quarter">
+                      <option value="">—</option>
+                      <option>1</option>
+                      <option>2</option>
+                      <option>3</option>
+                      <option>4</option>
+                    </select></label
+                  ><label
+                    >Time left<input
+                      id="clock"
+                      placeholder="mm:ss"
+                      pattern="(1[0-4]|[0-9]|0[0-9]):[0-5][0-9]|15:00"
+                  /></label>
+                  <label
+                    >Off. pts<input
+                      type="number"
+                      min="0"
+                      max="99"
+                      id="os" /></label
+                  ><label
+                    >Def. pts<input
+                      type="number"
+                      min="0"
+                      max="99"
+                      id="ds" /></label
+                  ><label
+                    >NFL season<select id="year">
+                      <option value="">Auto</option>
+                      <option>2024</option>
+                      <option>2025</option>
+                      <option value="2026">Later</option>
+                    </select></label
+                  >
+                </div>
+              </details>
+              <p class="note" id="basis"></p>
+            </form>
+            <div class="buttons">
+              <button id="rush" disabled>Run</button
+              ><button id="pass" disabled>Dropback</button>
+            </div>
+            <button class="plain" id="showOnly" hidden>
+              Just show the prediction →
+            </button>
+            <p class="note" id="hint">
+              Lock your call to reveal the model’s pick and roll the film.
+            </p>
+          </div>
+          <div id="result" hidden aria-live="polite">
+            <p class="kicker" id="picked"></p>
+            <h2 id="prediction"></h2>
+            <div id="meter"><i></i></div>
+            <div class="spread">
+              <span id="runPct"></span><span id="dropPct"></span>
+            </div>
+            <p id="reason"></p>
+            <p id="direction"></p>
+            <p class="note" id="shift"></p>
+            <button id="watch" class="lime" hidden>Watch play →</button>
+            <div id="review" hidden>
+              <strong id="verify">What happened?</strong>
+              <div class="buttons">
+                <button id="actualRun">Run</button
+                ><button id="actualPass">Dropback</button>
+              </div>
+              <button id="skip" class="plain">Skip this play</button>
+            </div>
+            <div id="graded" hidden>
+              <strong id="outcome"></strong>
+              <p id="breakdown"></p>
+              <button class="lime" id="next">Next play →</button
+              ><button id="more" class="plain" hidden>Add next clip</button
+              ><button id="correct" class="plain">Correct result</button>
+            </div>
+          </div>
+        </aside>
+      </section>
+      <section id="history" hidden>
+        <h3>Play log</h3>
+        <p id="tendencies"></p>
+        <table>
+          <thead>
+            <tr>
+              <th>Play</th>
+              <th>You</th>
+              <th>Model</th>
+              <th>Actual</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </section>
+      <details class="info">
+        <summary>How the film challenge works</summary>
+        <p>
+          Upload a recording or drop it here. Pause on a wide shot just before
+          the snap. The reader looks for a scoreboard and a possible shotgun
+          formation. Check possession and edit any fields it misses. Use yards
+          remaining to the opponent’s end zone for field position. For
+          goal-to-go, enter that distance in both yardage fields.
+        </p>
+        <p>
+          Each pick uses the frozen frame and the situation you confirm. Unknown
+          details are averaged over NFL situations. For a stronger read, fill in
+          the clock, score and spot. Custom teams start with league tendencies.
+          Each earlier graded play by that offense on the same down adds one
+          vote against ten votes for the initial estimate. Use Add next clip for
+          another play from the same game. Upload film starts a new score.
+          History stays in this tab.
+        </p>
+        <p>
+          A possible 2024 or 2025 NFL archive match uses the previous seasons
+          for prediction. Otherwise the model uses 2023–24 data unless you
+          select 2024. Older and non-NFL games are comparisons, not unseen NFL
+          tests. The separate 74.4% benchmark used recorded NFL data. Video
+          accuracy is unmeasured.
+        </p>
+        <p>
+          Watch the snap and confirm the result. Count a sack or scramble as a
+          dropback. Skip kicks, penalties, replays and unclear footage. The
+          setup finder looks for still formations, so check the frame before
+          calling. Camera cuts and tight shots can fool it.
+        </p>
+      </details>
+      <footer>
+        Built by Porter Robertson
+        <span
+          >Data from
+          <a href="https://github.com/nflverse/nflverse-data/releases/tag/pbp"
+            >nflverse</a
+          >
+          ·
+          <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> ·
+          <a href="https://github.com/Porspective/read-the-field#clip-library"
+            >Film credits</a
+          ></span
+        >
+      </footer>
+    </main>
+  </body>
+</html>

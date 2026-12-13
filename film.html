@@ -529,10 +529,35 @@
       <b>Read the Field</b>
       <nav>
         <a aria-current="page" href="#film">Film</a
-        ><a href="call.html" style="color: var(--lime)">Challenge</a
+        ><a href="duel.html" style="color: var(--lime)">Challenge</a
         ><a href="data.html">NFL data</a>
       </nav>
     </header>
+    <dialog
+      id="filmChallenge"
+      style="
+        width: min(1200px, 98vw);
+        height: 94dvh;
+        max-width: 98vw;
+        max-height: 94dvh;
+        padding: 0;
+        background: #08171a;
+        border: 1px solid #486366;
+      "
+    >
+      <form method="dialog" style="text-align: right">
+        <button style="margin: 6px 10px">Back to tracker ×</button>
+      </form>
+      <iframe
+        title="Beat the model on your film"
+        style="
+          display: block;
+          width: 100%;
+          height: calc(100% - 62px);
+          border: 0;
+        "
+      ></iframe>
+    </dialog>
     <main id="film">
       <div class="row">
         <div>
@@ -961,6 +986,14 @@
               </button>
             </div>
           </div>
+          <div id="playUpload" hidden>
+            <button
+              id="openChallenge"
+              style="width: 100%; color: var(--lime); margin: 8px 0"
+            >
+              Beat the model from this frame →
+            </button>
+          </div>
           <div id="status" role="status">Preparing video…</div>
           <div id="credit"></div>
           <section id="duel" hidden>
@@ -1038,7 +1071,9 @@
               aria-label="Marker for selected player"
             >
               <button data-style="focus" title="Follow with a broadcast label">
-                <svg viewBox="0 0 24 24"><path d="M3 4h18l-2 7H5zM9 15l3 3 3-3"/></svg>Focus
+                <svg viewBox="0 0 24 24">
+                  <path d="M3 4h18l-2 7H5zM9 15l3 3 3-3" /></svg
+                >Focus
               </button>
               <button data-style="ring">
                 <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /></svg
@@ -1438,14 +1473,14 @@
         </p>
         <p>
           Select a row to edit its marker, color and position. Use the eye to
-          hide a player or Solo to isolate the selection. Tap a marker or name to
-          select a player. Tap an unmarked helmet for a new track. To correct a
-          marker, choose Move and tap its new location. Undo is available until
-          playback or seeking resumes. For a new track, choose Add player first.
-          Corrections replace that player’s later points. Use Clear for just the
-          selected path or Clips to choose another play. The sample names come
-          from visible jerseys, the game log and rosters. Other videos start
-          with blank player details.
+          hide a player or Solo to isolate the selection. Tap a marker or name
+          to select a player. Tap an unmarked helmet for a new track. To correct
+          a marker, choose Move and tap its new location. Undo is available
+          until playback or seeking resumes. For a new track, choose Add player
+          first. Corrections replace that player’s later points. Use Clear for
+          just the selected path or Clips to choose another play. The sample
+          names come from visible jerseys, the game log and rosters. Other
+          videos start with blank player details.
         </p>
         <p>
           Use one steady shot with the formation visible. Step forward while
@@ -1522,6 +1557,6 @@
     <script src="library.js?v=16"></script>
     <script src="predict.js?v=12"></script>
     <script src="selection.js?v=16"></script>
-    <script src="film.js?v=18"></script>
+    <script src="film.js?v=19"></script>
   </body>
 </html>

@@ -302,6 +302,6 @@ const GameEngine = (() => {
       }
     }
   }
-  return { Session, overhead, motion, forecast };
+  return { Session, overhead, motion, forecast, formation };
 })();
 if (typeof module !== "undefined") module.exports = GameEngine;

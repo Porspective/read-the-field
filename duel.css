@@ -1,0 +1,445 @@
+body {
+  width: min(1180px, 92%);
+}
+h1 span,
+#mine,
+#outcome {
+  color: var(--grass);
+}
+.title {
+  margin: 29px 0 25px;
+  align-items: center;
+}
+.pick {
+  display: grid;
+  gap: 7px;
+  justify-items: center;
+}
+.pick button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 0 26px;
+  font-size: 17px;
+  min-height: 48px;
+}
+.pick svg {
+  width: 19px;
+}
+#round {
+  color: var(--grass);
+}
+#sequence {
+  margin-right: auto;
+  display: flex;
+  gap: 5px;
+}
+#sequence i {
+  height: 6px;
+  width: 20px;
+  background: var(--grass);
+}
+#sequence i.miss {
+  background: #ff9774;
+}
+#stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1.83fr) minmax(338px, 1fr);
+  gap: 3.6%;
+  padding: 28px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.left,
+aside {
+  min-width: 0;
+}
+aside {
+  align-self: center;
+}
+#screen {
+  background: #020809;
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px 8px 0 0;
+}
+video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16/9;
+  object-fit: contain;
+}
+#stamp {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  text-transform: uppercase;
+  font: 700 11px var(--mono);
+  background: #061415e6;
+  padding: 6px 9px;
+  color: var(--grass);
+  letter-spacing: 0.07em;
+  border-radius: 3px;
+}
+.controls,
+.cue,
+.spread,
+.teams {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.controls {
+  background: #142a2e;
+  border-radius: 0 0 8px 8px;
+  padding: 1px 8px;
+  font: 12px var(--mono);
+}
+.controls button,
+.cue button,
+.plain,
+#swap {
+  flex: none;
+  background: none;
+  min-height: 42px;
+  font-size: 14px;
+  border: none;
+  color: var(--ice);
+  padding: 0 8px;
+}
+.controls button {
+  font: 600 13px var(--mono);
+  color: white;
+}
+.controls button:hover,
+.cue button:hover,
+.plain:hover,
+#swap:hover {
+  color: var(--grass);
+}
+#seek {
+  min-width: 0;
+  flex: 1;
+  accent-color: var(--grass);
+  cursor: pointer;
+  height: 36px;
+}
+button:disabled,
+input:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.cue {
+  justify-content: space-between;
+  margin-top: 9px;
+  min-height: 40px;
+}
+#source {
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.note {
+  font-size: 14px;
+  line-height: 1.45;
+}
+#situation {
+  font-size: 18px;
+  margin-top: 10px;
+}
+.buttons {
+  margin: 22px 0 11px;
+}
+.buttons button {
+  background: var(--grass);
+  color: var(--ink);
+  border: none;
+}
+.buttons button + button {
+  background: var(--ice);
+}
+.buttons button:hover:enabled {
+  background: white;
+}
+#result h2,
+#demo h2 {
+  font-size: clamp(33px, 3.25vw, 46px);
+}
+#meter {
+  height: 7px;
+  background: var(--ice);
+  margin: 20px 0 8px;
+}
+#meter i {
+  display: block;
+  height: 100%;
+  background: var(--grass);
+}
+.spread {
+  font: 700 13px var(--mono);
+  color: var(--grass);
+  justify-content: space-between;
+}
+.spread span + span {
+  color: var(--ice);
+}
+#reason,
+#breakdown,
+#direction {
+  font-size: 15px;
+  margin-top: 10px;
+}
+#review,
+#graded {
+  border-top: 1px solid var(--rule);
+  padding-top: 16px;
+  margin-top: 18px;
+}
+#review .buttons {
+  margin: 10px 0 0;
+}
+#next {
+  width: 100%;
+  margin-top: 14px;
+  min-height: 48px;
+}
+.plain {
+  padding: 0;
+}
+#outcome {
+  font-size: 21px;
+}
+#fault {
+  padding: 15px 0;
+  color: #ffb397;
+}
+.teams {
+  align-items: end;
+  gap: 5px;
+}
+.fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.6fr;
+  gap: 10px;
+  margin: 12px 0;
+}
+label {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+  min-width: 0;
+  color: var(--dim);
+  flex: 1;
+}
+select,
+input:not([type="range"]) {
+  font-weight: 500;
+  font-family: inherit;
+  font-size: 16px;
+  display: block;
+  color: white;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #486366;
+  background: #112629;
+  border-radius: 5px;
+  padding: 0 8px;
+  height: 43px;
+}
+select:focus,
+input:focus {
+  outline: 2px solid var(--ice);
+}
+#extra {
+  font-size: 14px;
+  margin: 10px 0;
+  padding: 0;
+  border: 0;
+}
+#extra summary {
+  font-size: 14px;
+  color: var(--ice);
+}
+#basis {
+  font-size: 13px;
+}
+#inputs:not([hidden]) + .buttons {
+  margin-top: 13px;
+}
+#history {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rule);
+}
+#history table {
+  table-layout: fixed;
+}
+#history th:first-child {
+  width: 34%;
+}
+#history td {
+  overflow-wrap: anywhere;
+}
+#history .hit {
+  color: var(--grass);
+}
+@media (max-width: 880px) {
+  body {
+    max-width: 660px;
+  }
+  #stage {
+    display: block;
+    padding: 16px 0;
+  }
+  aside {
+    margin-top: 20px;
+  }
+  .title {
+    display: flex;
+    gap: 6px;
+  }
+  .title h1 {
+    font-size: clamp(23px, 6vw, 38px);
+  }
+  .pick small {
+    display: none;
+  }
+  .pick button {
+    font-size: 14px;
+    padding: 0 13px;
+    min-height: 44px;
+  }
+  .pick svg {
+    width: 16px;
+  }
+  .title .kicker {
+    font-size: 11px;
+    margin-bottom: 5px;
+  }
+  .controls {
+    gap: 3px;
+    padding: 1px 3px;
+  }
+  .controls button {
+    padding: 0 6px;
+  }
+  .cue {
+    margin: 0;
+    min-height: 33px;
+  }
+  #source,
+  .note {
+    font-size: 13px;
+  }
+  .buttons {
+    margin: 14px 0 10px;
+  }
+  #demo h2,
+  #result h2 {
+    font-size: 30px;
+  }
+  #situation {
+    font-size: 16px;
+  }
+  #history {
+    font-size: 13px;
+  }
+  #sequence i {
+    width: 8px;
+  }
+  .strip {
+    gap: 8px;
+  }
+  #timer {
+    font-size: 11px;
+  }
+}
+@media (max-width: 450px) {
+  .title {
+    margin: 18px 0;
+  }
+  .title h1 {
+    font-size: 6.3vw;
+  }
+  .pick button {
+    font-size: 13px;
+    padding: 0 8px;
+    gap: 4px;
+  }
+  .pick svg {
+    width: 14px;
+  }
+  .controls button {
+    font-size: 11px;
+  }
+  #history table {
+    font-size: 12px;
+  }
+  .fields {
+    gap: 5px;
+  }
+  #swap {
+    padding: 0 5px;
+  }
+  .cue button {
+    font-size: 13px;
+    padding: 0 2px;
+  }
+  .fields label {
+    font-size: 12px;
+  }
+}
+
+#shift {
+  margin-top: 10px;
+}
+#watch {
+  width: 100%;
+  margin-top: 15px;
+}
+#more {
+  margin-right: 16px;
+}
+#showOnly {
+  display: block;
+  margin: 0 auto;
+}
+#showOnly:not([hidden]) + #hint {
+  display: none;
+}
+.controls button {
+  min-width: 36px;
+}
+#stamp {
+  pointer-events: none;
+}
+@media (max-width: 880px) {
+  #stage {
+    padding-top: 10px;
+  }
+  aside {
+    margin-top: 12px;
+  }
+  #scan {
+    line-height: 1.35;
+  }
+  #source {
+    max-width: 55%;
+  }
+  .fields {
+    margin: 7px 0;
+  }
+  #extra {
+    margin: 8px 0;
+  }
+  #inputs:not([hidden]) + .buttons {
+    margin: 10px 0 0;
+  }
+}
+
+#tendencies {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+#reason {
+  overflow-wrap: anywhere;
+}

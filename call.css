@@ -503,3 +503,20 @@ td.good {
     font-size: 20px;
   }
 }
+
+.film.playfilm {
+  background: #142c30;
+  padding: 10px 16px 10px 10px;
+  margin-bottom: 16px;
+  border: none;
+  border-radius: 7px;
+}
+.playfilm img {
+  width: min(22%, 115px);
+}
+.playfilm strong {
+  color: var(--grass);
+}
+.playfilm:hover strong {
+  color: white;
+}
