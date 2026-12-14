@@ -1116,6 +1116,11 @@
               ><span>Follow camera pan</span
               ><input id="correct" type="checkbox" checked
             /></label>
+            <label class="trail panOption">
+              <span>Field boundaries</span>
+              <input id="filmEdges" type="checkbox" checked />
+            </label>
+            <div id="filmEdgeState" style="font-size:13px;color:#aac3c4"></div>
             <div id="panState"></div>
           </div>
         </aside>
@@ -1560,6 +1565,7 @@
     <script src="library.js?v=16"></script>
     <script src="predict.js?v=12"></script>
     <script src="selection.js?v=16"></script>
-    <script src="film.js?v=19"></script>
+    <script src="field-edges.js"></script>
+    <script src="film.js?v=20"></script>
   </body>
 </html>

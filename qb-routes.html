@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Read the QB | Read the Field</title>
+    <meta
+      name="description"
+      content="Five real passes. Read the coverage a fifth of a second before release. Who does the quarterback target?"
+    />
+    <link rel="stylesheet" href="call.css" />
+    <link rel="stylesheet" href="qb.css?v=2" />
+    <script src="qb-model.js?v=2" defer></script>
+    <script src="qb.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <a class="logo" href="film.html">Read the Field</a>
+      <nav>
+        <a href="duel.html">Film challenge</a><a href="lab.html">Model Lab</a>
+      </nav>
+    </header>
+    <main>
+      <div class="title">
+        <div>
+          <p class="kicker">Kansas City at New England · 2017</p>
+          <h1>Who gets the throw?</h1>
+        </div>
+        <p>
+          Five passes. Pick the intended target<br />
+          before the quarterback lets go.
+        </p>
+      </div>
+      <nav class="tabs" aria-label="Challenge">
+        <a href="qb.html">Game film</a
+        ><a aria-current="page" href="qb-routes.html">Route view</a>
+      </nav>
+      <p id="load" role="status">Loading the second half…</p>
+      <section id="game" hidden>
+        <div class="strip">
+          <strong id="progressText"></strong>
+          <div id="dots" aria-hidden="true"></div>
+          <span>You <b id="human">0</b></span
+          ><span>Model <b id="cpu">0</b></span>
+        </div>
+        <div class="court">
+          <div>
+            <div class="tape">
+              <span id="match"></span><b id="stamp">−0.2 s</b>
+            </div>
+            <div id="pitch">
+              <svg id="grid" viewBox="0 0 720 495" aria-hidden="true"></svg>
+              <div id="markers"></div>
+            </div>
+            <div class="under">
+              <button id="replay">↺ Replay routes</button
+              ><span><i></i> Defense</span><span><i></i> Blockers</span>
+            </div>
+          </div>
+          <aside>
+            <p class="kicker" id="prompt">You're in the pocket</p>
+            <h2 id="question" tabindex="-1"></h2>
+            <p id="instruction">Pick a letter on the field or a name below.</p>
+            <div id="choices"></div>
+            <div id="result" aria-live="polite" hidden>
+              <b id="verdict"></b>
+              <p id="explain"></p>
+              <button id="next" class="lime">Next pass →</button>
+            </div>
+          </aside>
+        </div>
+      </section>
+      <details>
+        <summary>How the game and model work</summary>
+        <p>
+          These diagrams use real NFL tracking positions from the 2017 opener.
+          The offense moves up the screen. You see one second of motion ending
+          0.2 seconds before release. Each line across the field represents five
+          yards. The scale changes to keep the players in view. The dashed line
+          shows who was targeted at the freeze, without estimating the ball’s
+          flight.
+        </p>
+        <p>
+          You score for picking the intended receiver, including on incomplete
+          throws. The five choices are the offensive backs, wide receivers and
+          tight ends on the field. Some stay in to block. The play description
+          supplies the answer after you pick.
+        </p>
+        <p>
+          The browser trains a small ranking model on 34 first-half passes. It
+          compares separation, movement, depth, position and defenders in the
+          throwing lane. It gets the same five choices and the same freeze frame
+          as you. The percentages after each pick are model estimates.
+          <span id="record"></span> This is a one-game experiment.
+        </p>
+        <p>
+          <a
+            href="https://github.com/nfl-football-ops/Big-Data-Bowl/tree/master/Data"
+            >NFL Big Data Bowl sample</a
+          >
+          ·
+          <a
+            href="https://github.com/Porspective/read-the-field/blob/main/qb-model.js"
+            >Model code</a
+          >
+        </p>
+      </details>
+    </main>
+    <footer>
+      Built by Porter Robertson with AI assistance
+      <a href="data.html">Explore the completions →</a>
+    </footer>
+  </body>
+</html>

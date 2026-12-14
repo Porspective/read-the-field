@@ -9,7 +9,7 @@
       content="Freeze your football footage before the snap. Call run or dropback against a model trained on NFL plays, then roll the tape and keep score."
     />
     <link rel="stylesheet" href="call.css" />
-    <link rel="stylesheet" href="duel.css?v=3" />
+    <link rel="stylesheet" href="duel.css?v=4" />
     <script defer src="models.js"></script>
     <script defer src="forecast.js"></script>
     <script defer src="scout.js?v=3"></script>
@@ -20,7 +20,8 @@
     <script defer src="duel-model.js"></script>
     <script defer src="field-track.js?v=3"></script>
     <script defer src="motion.js"></script>
-    <script defer src="duel-overlay.js?v=3"></script>
+    <script defer src="field-edges.js"></script>
+    <script defer src="duel-overlay.js?v=4"></script>
     <script defer src="recognition.js"></script>
     <script defer src="duel.js?v=3"></script>
     <link rel="stylesheet" href="lab-nav.css?v=2" />
@@ -119,6 +120,13 @@
               aria-label="Follow next player"
             >
               Next player ↻
+            </button>
+            <button
+              id="duelEdges"
+              aria-pressed="true"
+              title="Field boundaries • cyan sideline, gold goal line"
+            >
+              Bounds
             </button>
             <button id="slow" aria-label="Half speed" aria-pressed="false">
               ½×
@@ -321,6 +329,11 @@
           yardage.
         </p>
         <p>
+          Bounds highlights visible sidelines in cyan and possible goal lines in
+          gold. These estimates can miss lines or follow other field markings.
+          Turn Bounds off to hide them without losing the player trails.
+        </p>
+        <p>
           The three guided replays use video tracks computed from hand-marked
           starting points with some manual corrections. The featured player can
           change during a play. Uploaded footage is analyzed on this device and
@@ -328,12 +341,12 @@
           pick.
         </p>
         <p>
-          During playback, the jersey reader looks for two matching number reads
-          on a clear, isolated player. Check the number or enter it yourself.
-          The roster lists possibilities for both teams in the chosen NFL
-          season. Players can change teams and numbers. A matched game log can
-          name the passer, rusher or intended receiver after playback. It cannot
-          assign those names to moving dots.
+          During playback, the jersey reader looks for three matching number
+          reads on a clear, isolated player. Check the number or enter it
+          yourself. The roster lists possibilities for both teams in the chosen
+          NFL season. Players can change teams and numbers. A matched game log
+          can name the passer, rusher or intended receiver after playback. It
+          cannot assign those names to moving dots.
         </p>
         <p>
           Upload a recording or drop it here. Pause on a wide shot just before

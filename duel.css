@@ -622,3 +622,29 @@ input:focus {
 #candidates {
   margin: 6px 0 0;
 }
+
+.viewTools {
+  flex-wrap: wrap;
+}
+@media (max-width: 600px) {
+  .viewTools {
+    gap: 3px;
+  }
+  .viewTools svg {
+    display: none;
+  }
+  .viewTools button {
+    padding: 0 5px;
+    min-width: 32px;
+  }
+}
+@media (max-width: 375px) {
+  .viewTools button {
+    font-size: 11px;
+    min-width: 29px;
+    padding: 0 4px;
+  }
+  #cyclePlayer:before {
+    font-size: 11px;
+  }
+}

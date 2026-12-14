@@ -327,3 +327,221 @@ summary {
     font-size: 10px;
   }
 }
+.tabs {
+  display: flex;
+  gap: 23px;
+  font-size: 15px;
+  font-weight: 650;
+  border-bottom: 1px solid var(--rule);
+}
+.tabs a {
+  padding: 6px 0 12px;
+  text-decoration: none;
+  color: var(--dim);
+  border-bottom: 3px solid transparent;
+}
+.tabs [aria-current] {
+  color: var(--grass);
+  border-color: var(--grass);
+}
+.tabs a:hover {
+  color: white;
+}
+.tabs + #load {
+  padding: 25px 0;
+}
+.tabs ~ #game .strip {
+  border-top: none;
+}
+.filmQB #pitch {
+  aspect-ratio: 16/9;
+  background: #030a0c;
+}
+#broadcast {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.filmQB .court {
+  align-items: start;
+}
+.filmQB .tape b {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.filmQB #markers button {
+  box-shadow:
+    0 0 0 1px #f0ffad,
+    0 2px 6px #0009;
+}
+.filmQB .under {
+  gap: 6px;
+}
+.filmQB .under button {
+  padding: 0 12px;
+  font-size: 14px;
+  min-height: 38px;
+  background: none;
+  color: var(--dim);
+  border: 1px solid var(--rule);
+  font-weight: 600;
+}
+.filmQB .under button[aria-pressed="true"] {
+  background: #173437;
+  color: var(--ice);
+  border-color: #356265;
+}
+.filmQB .under button:hover {
+  color: white;
+}
+.filmQB #replay {
+  border: 0;
+  color: var(--ice);
+  padding-left: 0;
+}
+#timeline {
+  height: 4px;
+  background: #365254;
+  position: relative;
+}
+#played {
+  height: 100%;
+  background: var(--ice);
+  width: 0;
+}
+#freeze {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 3px;
+  background: var(--grass);
+}
+.filmMeta {
+  font: 12px var(--mono);
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  color: var(--dim);
+}
+#edgeState {
+  color: var(--ice);
+}
+#notice {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-direction: column;
+  background: #07171bc9;
+}
+#resume {
+  background: var(--grass);
+  color: var(--ink);
+  border: 0;
+}
+.filmQB aside {
+  padding-top: 5px;
+}
+.filmQB .option {
+  min-height: 59px;
+}
+.filmQB .option:disabled:not(.answer, .wrong, .modelPick, .other) {
+  opacity: 0.6;
+}
+.filmQB #instruction {
+  min-height: 42px;
+}
+.filmQB #result {
+  margin-top: 12px;
+}
+.filmQB #stamp {
+  white-space: nowrap;
+}
+@media (max-width: 850px) {
+  .filmQB #choices {
+    grid-template-columns: 1fr;
+  }
+  .filmQB #instruction {
+    min-height: 0;
+  }
+  .filmQB aside {
+    padding-top: 13px;
+  }
+  .filmQB #result {
+    margin-top: 8px;
+  }
+  .filmQB #choices .option {
+    min-height: 46px;
+  }
+  .filmQB .option span {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .filmQB .option small {
+    margin-top: 0;
+  }
+  .filmQB .under {
+    padding: 5px 0;
+  }
+}
+@media (max-width: 540px) {
+  .filmQB .title {
+    margin: 16px 0 12px;
+  }
+  .filmQB .tape {
+    padding: 10px 8px;
+    font-size: 11px;
+  }
+  .filmQB .tape b {
+    font-size: 10px;
+  }
+  .filmQB .under button {
+    font-size: 12px;
+    padding: 0 6px;
+  }
+  .filmQB .filmMeta {
+    font-size: 11px;
+  }
+  .filmQB .court {
+    padding-top: 12px;
+  }
+  .filmQB .tabs {
+    font-size: 14px;
+  }
+  .filmQB h2 {
+    font-size: 26px;
+  }
+  .filmQB #instruction {
+    margin: 4px 0 10px;
+  }
+  .filmQB .option small {
+    font-size: 10px;
+  }
+}
+.filmQB .under button {
+  flex: none;
+}
+.filmQB .under #speed {
+  min-width: 45px;
+}
+
+@media (max-width: 380px) {
+  .filmQB .under {
+    gap: 3px;
+  }
+  .filmQB .under button {
+    padding: 0 4px;
+    font-size: 11px;
+  }
+  .filmQB .under #speed {
+    min-width: 36px;
+  }
+  .filmQB h1 {
+    font-size: clamp(28px, 9.4vw, 35px);
+  }
+}

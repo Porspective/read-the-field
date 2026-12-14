@@ -6,14 +6,16 @@
     <title>Read the QB | Read the Field</title>
     <meta
       name="description"
-      content="Five real passes. Read the coverage a fifth of a second before release. Who does the quarterback target?"
+      content="Five real passes. Read the coverage on NFL film. Who does the quarterback target?"
     />
     <link rel="stylesheet" href="call.css" />
-    <link rel="stylesheet" href="qb.css" />
-    <script src="qb-model.js" defer></script>
-    <script src="qb.js" defer></script>
+    <link rel="stylesheet" href="qb.css?v=2" />
+    <script src="qb-model.js?v=2" defer></script>
+    <script src="field-edges.js" defer></script>
+    <script src="qb-film-data.js" defer></script>
+    <script src="qb-film.js" defer></script>
   </head>
-  <body>
+  <body class="filmQB">
     <header>
       <a class="logo" href="film.html">Read the Field</a>
       <nav>
@@ -23,7 +25,7 @@
     <main>
       <div class="title">
         <div>
-          <p class="kicker">Kansas City at New England · 2017</p>
+          <p class="kicker">Read the QB · 2024 NFL film</p>
           <h1>Who gets the throw?</h1>
         </div>
         <p>
@@ -31,7 +33,11 @@
           before the quarterback lets go.
         </p>
       </div>
-      <p id="load" role="status">Loading the second half…</p>
+      <nav class="tabs" aria-label="Challenge">
+        <a aria-current="page" href="qb.html">Game film</a
+        ><a href="qb-routes.html">Route view</a>
+      </nav>
+      <p id="load" role="status">Loading the film…</p>
       <section id="game" hidden>
         <div class="strip">
           <strong id="progressText"></strong>
@@ -42,21 +48,51 @@
         <div class="court">
           <div>
             <div class="tape">
-              <span id="match"></span><b id="stamp">−0.2 s</b>
+              <span id="match"></span><b id="stamp">Loading</b>
             </div>
             <div id="pitch">
-              <svg id="grid" viewBox="0 0 720 495" aria-hidden="true"></svg>
+              <video
+                muted
+                playsinline
+                preload="auto"
+                id="source"
+                hidden
+              ></video>
+              <canvas
+                id="broadcast"
+                width="1280"
+                height="720"
+                aria-label="NFL game film"
+              ></canvas>
+              <svg id="grid" viewBox="0 0 720 405" aria-hidden="true"></svg>
               <div id="markers"></div>
+              <div id="notice" hidden>
+                <span id="noticeText"></span
+                ><button id="resume">Play film</button>
+              </div>
+            </div>
+            <div id="timeline">
+              <div id="played"></div>
+              <i id="freeze"></i>
             </div>
             <div class="under">
-              <button id="replay">↺ Replay routes</button
-              ><span><i></i> Defense</span><span><i></i> Blockers</span>
+              <button id="replay">↺ Replay</button>
+              <button id="readAgain" hidden>Show picks</button>
+              <button id="bounds" aria-pressed="true">Bounds</button>
+              <button id="speed" aria-label="Half speed" aria-pressed="false">
+                ½×
+              </button>
+            </div>
+            <div class="filmMeta">
+              <span id="edgeState"></span><span id="timeState"></span>
             </div>
           </div>
           <aside>
             <p class="kicker" id="prompt">You're in the pocket</p>
             <h2 id="question" tabindex="-1"></h2>
-            <p id="instruction">Pick a letter on the field or a name below.</p>
+            <p aria-live="polite" id="instruction">
+              Tap a receiver when the film stops.
+            </p>
             <div id="choices"></div>
             <div id="result" aria-live="polite" hidden>
               <b id="verdict"></b>
@@ -67,44 +103,51 @@
         </div>
       </section>
       <details>
-        <summary>How the game and model work</summary>
+        <summary>How film mode works</summary>
         <p>
-          These diagrams use real NFL tracking positions from the 2017 opener.
-          The offense moves up the screen. You see one second of motion ending
-          0.2 seconds before release. Each line across the field represents five
-          yards. The scale changes to keep the players in view. The dashed line
-          shows who was targeted at the freeze, without estimating the ball’s
-          flight.
+          Watch five real broadcasts. The picture stops before release. Choose
+          A, B or C on the field or use your keyboard. Each play offers three
+          visible options, including the actual target. You earn one point for
+          choosing the intended receiver.
         </p>
         <p>
-          You score for picking the intended receiver, including on incomplete
-          throws. The five choices are the offensive backs, wide receivers and
-          tight ends on the field. Some stay in to block. The play description
-          supplies the answer after you pick.
+          The model trains in your browser on 34 first-half passes from Kansas
+          City at New England in 2017. It ranks the three options using
+          separation from visible defenders, the throwing lane, depth and width.
+          I marked the players on each paused image and estimated scale from
+          field markings. Defenders outside the picture are missing. Percentages
+          compare these three choices only.
         </p>
         <p>
-          The browser trains a small ranking model on 34 first-half passes. It
-          compares separation, movement, depth, position and defenders in the
-          throwing lane. It gets the same five choices and the same freeze frame
-          as you. The percentages after each pick are model estimates.
-          <span id="record"></span> This is a one-game experiment.
+          The cyan line follows a visible sideline. Gold marks a possible goal
+          line where the turf meets a colored end zone. Both are estimates and
+          may drop out or briefly pick up other paint. Turn off Bounds for a
+          clean view.
         </p>
         <p>
+          Route view has a separate set of plays with all 22 player paths from
+          the
           <a
             href="https://github.com/nfl-football-ops/Big-Data-Bowl/tree/master/Data"
             >NFL Big Data Bowl sample</a
+          >.
+        </p>
+        <p>
+          <a
+            href="https://github.com/Porspective/read-the-field#broadcast-tracking-check"
+            >Broadcast sources</a
           >
           ·
           <a
-            href="https://github.com/Porspective/read-the-field/blob/main/qb-model.js"
-            >Model code</a
+            href="https://github.com/Porspective/read-the-field/blob/main/qb-film-data.js"
+            >Film annotations</a
           >
         </p>
       </details>
     </main>
     <footer>
       Built by Porter Robertson with AI assistance
-      <a href="data.html">Explore the completions →</a>
+      <a href="duel.html">Try your own film →</a>
     </footer>
   </body>
 </html>

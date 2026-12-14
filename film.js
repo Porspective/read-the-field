@@ -108,12 +108,23 @@ function controls() {
   studioControls();
   Pick.status();
 }
+const fieldEdges = new FieldEdges();
+$("filmEdges").onchange = () => {
+  if (ready) draw();
+};
 function draw() {
   crop = reframe();
   ctx.save();
   ctx.scale(crop.z, crop.z);
   ctx.translate(-crop.x, -crop.y);
   ctx.drawImage(raw, 0, 0);
+  const edges =
+    $("filmEdges").checked && raw.width && raw.height
+      ? fieldEdges.draw(ctx, raw, stamp, 0, 0, raw.width, raw.height)
+      : [];
+  const edgeLabel = !$("filmEdges").checked ? "" : FieldEdges.label(edges);
+  if ($("filmEdgeState").textContent !== edgeLabel)
+    $("filmEdgeState").textContent = edgeLabel;
   FilmRead.field();
   highlight();
   drawInk();
@@ -164,6 +175,7 @@ function pause(message) {
   controls();
 }
 function release() {
+  fieldEdges.reset();
   AutoFilm.stop();
   cycle++;
   session++;

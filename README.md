@@ -6,11 +6,21 @@
 
 ### Who gets the throw?
 
-[**Play Read the QB**](https://porspective.github.io/read-the-field/qb.html). Watch all 22 players move, replay the routes, then choose one of five targets. The model locks its pick before yours. Each round reveals the intended receiver, the outcome and the model’s estimates. Incompletions count. The dashed line connects positions at the freeze frame.
+[**Play Read the QB on NFL film**](https://porspective.github.io/read-the-field/qb.html). Five 2024 broadcasts stop before release. Tap a marked receiver or press A, B or C. After you choose, watch the throw and compare your score with the model. **Show picks** returns to the decision frame. **Full replay** plays from the start. Reduced-motion mode waits for a replay request. Each short, silent 720p edit in `clips/qb` uses the corresponding source in the [broadcast table](#broadcast-tracking-check) with keys la, ari, gb, mia and sea. The supplied permission covers hosting these edits in this game. No license for further distribution is implied.
+
+Each freeze has three hand-marked options, including the target. The model fits on 34 first-half passes from Kansas City at New England in 2017. It uses approximate separation, throwing lane, width and depth. A local estimate of yard-line spacing and camera angle converts the marked feet to approximate offsets from the quarterback. Offscreen defenders are missing. Neither the answer nor the post-throw footage enters the features. The model picked one of the five targets. This curated game is too short to measure generalization. Run `node test-qb-film.cjs` with Chrome, Playwright and the server below for frame timing, picks, replay, mobile layouts, recovery and motion preferences.
+
+[**Route view**](https://porspective.github.io/read-the-field/qb-routes.html) preserves the separate five-option game. Watch all 22 players move, replay the routes, then choose one of five targets. The model locks its pick before yours. Each round reveals the intended receiver, the outcome and the model’s estimates. Incompletions count. The dashed line connects positions at the freeze frame.
 
 These are animated coordinates from the [NFL Big Data Bowl sample](https://github.com/nfl-football-ops/Big-Data-Bowl/tree/master/Data) for Kansas City at New England in 2017. They are independent of the video tracker. Each play shows one second of movement ending 0.2 seconds before release. The browser fits a regularized conditional logistic regression on 34 first-half passes. It picks the intended target on 11 of 33 second-half passes. Uniform random choice has a 20% expected hit rate. This small within-game test cannot establish how it will perform in a different game.
 
 The model uses depth, displacement, position group, receiver separation and defenders in the passing lane. Names, descriptions and results are excluded from the feature calculation. The sample requires a recorded release, complete tracking, five backs or receivers including tight ends, no flagged penalty and an unambiguous target in the play description. Rebuild with `python3 build_qb.py data` after downloading the three files under [Reproduce](#reproduce). Run `node test-qb.cjs` and `node test-qb-ui.cjs` to check the split, label isolation, scoring and touch controls.
+
+### Field boundaries
+
+Use **Bounds** on the QB film and film challenge, or **Field boundaries** in the film room. Cyan follows visible sidelines. Gold follows a possible goal line at the transition to a painted end zone. The overlay samples the current picture, fits lines across strips of turf, rejects short or inconsistent spans and smooths small changes between frames. It shares no inputs with the model. The overlay can disappear or pick up the wrong stripe on a close shot, in snow, on unusual surfaces or during a fast pan. It does not reconstruct offscreen boundaries, measure yardage or decide whether a player stepped out.
+
+With FFmpeg installed, run `node test-boundaries.cjs` for synthetic pans, interior lines, a score bar, the SMU goal line and all five NFL freeze frames.
 
 ### What the film can identify
 

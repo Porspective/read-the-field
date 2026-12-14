@@ -1,7 +1,7 @@
 "use strict";
 const Quarterback = (() => {
   // The classifier has access to geometry and field position only.
-  // Every input path stops two tracking ticks before release.
+  // Sensor paths end two ticks before release. Film supplies one pre-throw frame.
   function inputs({ options, defenders }) {
     return options.map(({ path, role }) => {
       const [x, y] = path.at(-1),
@@ -42,10 +42,17 @@ const Quarterback = (() => {
     const sum = values.reduce((s, v) => s + v, 0);
     return values.map((v) => v / sum);
   }
-  function train(firstHalf) {
+  function train(firstHalf, film = false) {
+    // Film has no verified velocities, earlier positions or position groups.
+    function features(p) {
+      const matrix = inputs(p);
+      return film
+        ? matrix.map((row) => [0, 2, 3, 4, 8].map((j) => row[j]))
+        : matrix;
+    }
     if (!firstHalf.length || firstHalf.some((p) => p.q > 2))
       throw Error("First half only");
-    const rows = firstHalf.map((p) => ({ x: inputs(p), y: p.answer }));
+    const rows = firstHalf.map((p) => ({ x: features(p), y: p.answer }));
     // L2-regularized conditional logistic regression, one choice per pass.
     const w = Array(rows[0].x[0].length).fill(0);
     for (let n = 0; n < 180; n++) {
@@ -59,7 +66,7 @@ const Quarterback = (() => {
       w.forEach((v, j) => (w[j] = v + (0.5 * grad[j]) / rows.length));
     }
     return ({ options, defenders }) => {
-      const probs = probabilities(inputs({ options, defenders }), w);
+      const probs = probabilities(features({ options, defenders }), w);
       return { choice: probs.indexOf(Math.max(...probs)), probs };
     };
   }

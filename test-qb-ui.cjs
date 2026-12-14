@@ -12,7 +12,7 @@ const { chromium } = require("playwright"),
     const errors = [];
     p.on("pageerror", (e) => errors.push(e.message));
     const el = (s) => p.locator(s);
-    await p.goto(base + "qb.html");
+    await p.goto(base + "qb-routes.html");
     await el(".option").first().waitFor();
     const fit = async () =>
       assert(
