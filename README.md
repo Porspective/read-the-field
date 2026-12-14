@@ -248,6 +248,21 @@ The test also reverses the player array and compares the entire output frame by 
 
 With Playwright installed, run `node test-recovery.cjs` to check a 10 fps browser-decoded interruption. This feeds a controlled gap into the live tracking code, then checks the selected receiver against an independent hand mark after the crossing. It does not require camera access.
 
+### Can a tracker check its own work?
+
+[Open UCF vs FAU](https://porspective.github.io/read-the-field/film.html?clip=ucf) and pause at five seconds. Look at the near receiver in black and the defender in white. In a standalone replay the tracker placed their helmets **112 pixels apart**. Hand marks on the same frame put them about **172 pixels apart**. The receiver track had drifted 57 pixels from its reference. Running backward for half a second came within **2 pixels** of its own earlier position.
+
+Run `node audit-gap.cjs` with FFmpeg on PATH to reproduce the gap table. Add `--json` for per-player positions, references, errors and flags or `--10fps` to process every third frame. The test uses the same six starting clicks and three development clips as the sideline checks. It runs offline, without corrections from the browser detector. No new automatic warning has been enabled in the player.
+
+For each half-second endpoint a fresh tracker starts from the forward estimate using the original size hint. It traces the same frames in reverse and compares its return position to the **forward track** at the start of that interval. Both directions estimate camera translation. The check requests review above 18 pixels of return error. Missing or predicted endpoints count separately. The reference test scores the forward endpoint independently against a hand mark within 18 pixels. Later hand marks never guide either pass.
+
+| Frame rate | Within return threshold, hit / miss | Flagged, hit / miss | Check unavailable, hit / miss |
+| --- | ---: | ---: | ---: |
+| 30 fps | 54 / 2 | 4 / 0 | 0 / 0 |
+| 10 fps | 50 / 1 | 5 / 0 | 2 / 2 |
+
+At 30 fps the warning missed both errors and flagged four positions within tolerance. A tracker can retrace a drifting path. There are only ten checks per player and the same receiver accounts for both misses at 30 fps. These results describe this test. They do not measure continuous identity or general accuracy. A common camera translation cancels in the same-frame gap. Zoom, perspective and depth remain uncalibrated. The values describe screen pixels on a 1024 × 530 clip, with no yardage or coverage assignment inferred.
+
 ### Sideline tracking checks
 
 Run `node test-field-track.cjs` with Node and FFmpeg. The test seeds six targets on the Buffalo, UCF and Ridley clips, then checks their positions every half second for five seconds. The same starting locations go to both matchers. Each check requires a measured point within 18 pixels of the hand-marked helmet. Lost and estimated points count as misses. These are development samples, with no periodic detector corrections. They measure individual locations, so a miss followed by recovery can still earn later matches.
