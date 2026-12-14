@@ -545,3 +545,174 @@ summary {
     font-size: clamp(28px, 9.4vw, 35px);
   }
 }
+.filmQB .tabs {
+  gap: clamp(12px, 3vw, 26px);
+}
+#upload {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: none;
+  margin: 0 0 8px auto;
+  padding: 0 14px;
+  min-height: 36px;
+  background: var(--grass);
+  color: var(--ink);
+  border: 0;
+  font-size: 14px;
+}
+#upload:hover {
+  background: white;
+}
+#upload:disabled {
+  opacity: 0.6;
+}
+#tools {
+  margin-top: 16px;
+  border-top: 1px solid var(--rule);
+  padding-top: 14px;
+  color: var(--dim);
+  font-size: 14px;
+}
+.scrub,
+.tuning,
+.tuning label,
+#grade {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#frame {
+  min-width: 0;
+  flex: 1;
+  accent-color: var(--grass);
+  cursor: pointer;
+}
+#at {
+  font: 12px var(--mono);
+  color: white;
+}
+#tools button,
+#tools select,
+#grade button {
+  background: #122c30;
+  flex: none;
+  padding: 0 10px;
+  color: white;
+  border: 1px solid #416367;
+  min-height: 35px;
+  border-radius: 6px;
+  font-weight: 600;
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+#tools button:hover,
+#grade button:hover {
+  color: var(--ink);
+  background: var(--grass);
+}
+#tools button:disabled {
+  opacity: 0.5;
+}
+#tools #rescan {
+  color: var(--ice);
+  border-color: #407b80;
+}
+#tools #rescan:hover {
+  color: var(--ink);
+}
+.tuning {
+  margin-top: 10px;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+#auto {
+  margin-left: auto;
+}
+#grade {
+  flex-wrap: wrap;
+  margin: 10px 0 14px;
+  gap: 7px;
+}
+#grade button {
+  min-width: 38px;
+  min-height: 38px;
+}
+#match {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#notice {
+  text-align: center;
+  padding: 12px;
+}
+#notice button {
+  flex: none;
+  padding: 0 14px;
+}
+#markers button.pending,
+.option.pending b {
+  background: #e4f2f1;
+}
+.filmQB #choices .option.pending {
+  opacity: 1;
+}
+#tools select:focus-visible,
+#frame:focus-visible {
+  outline: 2px solid var(--ice);
+}
+@media (max-width: 600px) {
+  #tools {
+    margin-top: 9px;
+    padding-top: 8px;
+    font-size: 12px;
+  }
+  .tuning {
+    gap: 5px;
+    justify-content: space-between;
+  }
+  .tuning label {
+    gap: 3px;
+    flex-direction: column;
+    align-items: start;
+  }
+  #auto {
+    margin: 0;
+    align-self: end;
+  }
+  #tools select,
+  #tools button {
+    padding: 0 6px;
+    font-size: 13px;
+  }
+  .scrub {
+    gap: 6px;
+  }
+  #upload {
+    font-size: 13px;
+    padding: 0 9px;
+    gap: 5px;
+  }
+}
+@media (max-width: 380px) {
+  #upload svg {
+    display: none;
+  }
+  .filmQB .tabs {
+    gap: 12px;
+  }
+  .filmQB .tabs a {
+    font-size: 12px;
+  }
+}
+.filmQB #intro {
+  max-width: 390px;
+}
+#result #gameLog {
+  color: var(--ice);
+  font-size: 14px;
+  line-height: 1.45;
+}
