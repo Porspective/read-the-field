@@ -103,6 +103,111 @@
   const num = (id) => ($(id).value === "" ? null : Number($(id).value));
   const team = (name) => FilmDuel.identify(name, db.teams);
   const overlay = new DuelOverlay(video, capture, analyze);
+  let catalog,
+    focused,
+    numberBusy = false;
+  function roster() {
+    const digits = $("digits").value;
+    if (!db || !digits || !/^\d{1,2}$/.test(digits)) {
+      text(
+        "candidates",
+        "Pause and enter a jersey number to check both rosters. Automatic reads are experimental.",
+      );
+      return;
+    }
+    if (focused?.number && !focused.manualNumber) {
+      text(
+        "candidates",
+        "Unverified number. Check the jersey and type the number to see roster matches.",
+      );
+      return;
+    }
+    const a = round || (model && context());
+    const year = a?.match?.year || num("year");
+    const clubs = [team($("offense").value), team($("defense").value)]
+      .map((i) => db.teams[i])
+      .filter(Boolean);
+    const options = FilmIdentity.candidates(
+      catalog,
+      year,
+      clubs,
+      Number(digits),
+    );
+    text(
+      "candidates",
+      !catalog
+        ? "Roster unavailable."
+        : ![2024, 2025].includes(year) || !clubs.length
+          ? "Choose the 2024 or 2025 NFL season and teams for roster suggestions."
+          : options.length
+            ? "Possible " + year + " roster matches · " + options.join(" / ")
+            : "No matching number on these rosters.",
+    );
+  }
+  overlay.onFocus = (p) => {
+    if (example || !p || p.sky || p.predicted) {
+      focused = null;
+      show("identity", false);
+      return;
+    }
+    if (focused === p) return;
+    focused = p;
+    show("identity", true);
+    text("selectedTrack", "Track " + p.id);
+    $("digits").value = p.manualNumber ?? p.number ?? "";
+    roster();
+  };
+  $("digits").oninput = () => {
+    if (focused) {
+      focused.manualNumber = $("digits").value || undefined;
+      focused.number = focused.lastDigits = undefined;
+
+      overlay.draw();
+    }
+    roster();
+  };
+  overlay.onNumber = async (p, c, t) => {
+    if (
+      numberBusy ||
+      scanning ||
+      t - (p.checked ?? -1) < 0.24 ||
+      p.manualNumber !== undefined
+    )
+      return;
+    p.checked = t;
+    const crop = FilmIdentity.crop(c, p);
+    if (!crop) return;
+    numberBusy = true;
+    try {
+      const number = await ScoreReader.number(crop);
+      if (
+        !number ||
+        !overlay.tracks.includes(p) ||
+        p.manualNumber !== undefined
+      )
+        return;
+      if (FilmIdentity.vote(p, number, t)) {
+        if (focused === p) {
+          $("digits").value = p.number;
+          roster();
+        }
+      }
+    } catch {
+    } finally {
+      numberBusy = false;
+    }
+  };
+  function participants() {
+    const hit = round?.match;
+    if (!hit || !results || !["review", "done"].includes(phase)) return;
+    const who = FilmIdentity.participants(hit, db, results, catalog);
+    if (!who.length) return;
+    text(
+      "participants",
+      "Possible game log · " + hit.date + " · " + who.join(" → "),
+    );
+    show("participants", true);
+  }
   function fault(s = "") {
     text("fault", s);
     show("fault", !!s);
@@ -345,6 +450,9 @@
       if (!keepTeams || !["offense", "defense", "year"].includes(id))
         $(id).value = id === "gun" ? "-1" : "";
     $("extra").open = false;
+    show("participants", false);
+    show("identity", false);
+    focused = null;
     show("result", false);
     show("setup", true);
     show("demo", !!example);
@@ -452,6 +560,7 @@
   $("inputs").oninput = (e) => {
     const id = e.target.id;
     editing.add(id);
+    if (focused) roster();
     if (id !== "gun") removeInferred();
     if (db && (id === "offense" || id === "defense")) {
       const score = id === "offense" ? "os" : "ds";
@@ -473,6 +582,7 @@
       editing.add(a);
       editing.add(b);
     }
+    if (focused) roster();
     update();
   };
   function capture(v, width = 1152) {
@@ -512,17 +622,35 @@
     }
     const field = Vision.terrain(img, w, h, detailed);
     if (!field) return null;
+    const extra = [];
+    if (detailed && !field.snow && w >= 900 && h > 0.45 * w) {
+      // Offset a second pass at a smaller scale to separate stacked backs.
+      const side = Math.round(w * 0.26);
+      for (const band of [0.08, 0.26])
+        for (let j = 0; j < 7; j++)
+          extra.push([
+            Math.round((j * (w - side)) / 6),
+            Math.round(h * band),
+            side,
+            false,
+          ]);
+    }
     const bitmap = await createImageBitmap(c);
-    const worker = new Worker("detector.js");
+    const worker = new Worker("detector.js?v=4");
     try {
       const boxes = await new Promise((resolve, reject) => {
         worker.onerror = reject;
         worker.onmessage = ({ data }) =>
           data.error ? reject(Error(data.error)) : resolve(data.boxes);
-        worker.postMessage({ frame: bitmap, tiles: field.tiles }, [bitmap]);
+        worker.postMessage({ frame: bitmap, tiles: field.tiles, extra }, [
+          bitmap,
+        ]);
         setTimeout(() => reject(Error("Detector timeout")), 13000);
       });
-      const heads = Vision.heads(Vision.onField(boxes, img, w, h, field), true);
+      const heads = Vision.heads(
+        Vision.onField(boxes, img, w, h, field, true),
+        true,
+      ).map((b) => FilmIdentity.refine(b, img, w, h, field));
       return {
         boxes: heads,
         ...Vision.formation(
@@ -575,6 +703,9 @@
       ]);
       if (token !== generation) return;
       board = Scout.parse(read.value || "", db.teams);
+      const inferredScores = FilmIdentity.resolve(board, db, results);
+      if (inferredScores && !Object.keys(board.teamScores).length)
+        board.teamScores = inferredScores;
       shape = view.value;
       const put = (id, v) => {
         if (!editing.has(id)) $(id).value = v ?? "";
@@ -616,6 +747,7 @@
         put("goal", inferred.goal);
       }
       scanning = false;
+      if (focused) roster();
       const found = [
         shape?.n ? shape.n + " possible players" : "No clear formation",
         shape?.gun === 1 ? "possible shotgun" : "",
@@ -813,6 +945,7 @@
     update();
     if (example) grade(example.actual);
     else {
+      participants();
       const match = round.match;
       text(
         "verify",
@@ -1007,6 +1140,13 @@
     if (!res.ok) throw Error(name);
     return res.json();
   };
+  get("identities")
+    .then((data) => {
+      catalog = data;
+      if (focused) roster();
+      participants();
+    })
+    .catch(() => {});
   get("snaps")
     .then((data) => {
       db = data;
@@ -1023,6 +1163,7 @@
   get("results")
     .then((r) => {
       results = r;
+      if (!example && ready && !scanning && !editing.size) scheduleScan();
       update();
     })
     .catch(() => {});

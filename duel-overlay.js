@@ -124,6 +124,7 @@ class DuelOverlay {
     this.clear();
   }
   clear() {
+    this.onFocus?.(null);
     this.scene = null;
     this.pending = null;
     this.lastFrame = null;
@@ -206,7 +207,7 @@ class DuelOverlay {
       y,
       t,
       b.h,
-      b.upper,
+      sky ? b.upper : true,
       b.strongInk,
     );
     const id = b.id ?? ++this.serial;
@@ -325,6 +326,28 @@ class DuelOverlay {
     if (this.pending && this.pending.buffer.length < 12)
       this.pending.buffer.push({ img, t });
     this.follow(img, t);
+    if (!this.sky && this.onNumber) {
+      const choices = this.tracks.filter(
+        (p) =>
+          !p.predicted &&
+          !p.hidden &&
+          p.size >= 91 &&
+          !p.number &&
+          p.manualNumber === undefined &&
+          t - (p.checked ?? -1) >= 0.24 &&
+          !this.tracks.some(
+            (a) => a !== p && Math.hypot(a.x - p.x, a.y - p.y) < p.size * 0.44,
+          ),
+      );
+      choices.sort((a, b) =>
+        a.id === this.lock
+          ? -1
+          : b.id === this.lock
+            ? 1
+            : (a.checked ?? -1) - (b.checked ?? -1),
+      );
+      if (choices.length) this.onNumber(choices[0], c, t);
+    }
     this.at = t;
     if (this.tracks.length < 8 && t - this.lastScan > 1.15) this.rescan(c, t);
   }
@@ -342,12 +365,13 @@ class DuelOverlay {
     this.tracks = this.tracks.filter((p) => {
       const m = p.model;
       if (!overhead && t <= m.lastSeen + 0.001) return true;
-      const q = overhead ? overhead.get(m) : m.step(img, t, peers, shift);
+      let q = overhead ? overhead.get(m) : m.step(img, t, peers, shift);
       if (q?.lost) return false;
       if (!q) {
         p.hidden = true;
         return true;
       }
+      if (!overhead) q = FilmIdentity.adjust(q, p, img, this.w, this.h);
       p.hidden = false;
       if (!q.predicted) peers.push(m);
       p.x = q.x;
@@ -411,6 +435,7 @@ class DuelOverlay {
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, width, height);
     if (this.mode === "off" || video.readyState < 2 || video.seeking) {
+      this.onFocus?.(null);
       this.badge.hidden = true;
       this.next.disabled = true;
       return;
@@ -428,6 +453,7 @@ class DuelOverlay {
         ? points.find((p) => p.id === this.lock)
         : (active.find((p) => p.id === featured) ?? active[0]);
     this.focus = selected?.id;
+    this.onFocus?.(selected);
     this.next.disabled = !points.length;
     const status =
       this.lock != null && !selected

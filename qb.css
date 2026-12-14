@@ -1,0 +1,329 @@
+body {
+  width: min(1110px, 92%);
+}
+.title {
+  margin: 28px 0;
+}
+h1 {
+  font-size: clamp(37px, 4.35vw, 58px);
+}
+.strip strong,
+#human,
+.tape b,
+#verdict {
+  color: var(--grass);
+}
+#dots {
+  margin-right: auto;
+  display: flex;
+  gap: 5px;
+}
+#dots i {
+  height: 5px;
+  width: 19px;
+  background: #3c5455;
+}
+#dots .hit {
+  background: var(--grass);
+}
+#dots .miss {
+  background: #ffa382;
+}
+.court {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(330px, 1fr);
+  gap: 4%;
+  padding: 24px 0;
+  align-items: center;
+}
+.tape,
+.under,
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.tape {
+  background: #11292c;
+  padding: 12px 14px;
+  font: 700 14px var(--mono);
+  border-radius: 9px 9px 0 0;
+}
+#pitch {
+  position: relative;
+  aspect-ratio: 720/495;
+  overflow: hidden;
+  background: #0a3834;
+  isolation: isolate;
+}
+#grid,
+#markers {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#grid {
+  display: block;
+}
+#markers {
+  pointer-events: none;
+}
+button {
+  font-size: 16px;
+  min-height: 44px;
+}
+#markers button,
+.option b {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  min-height: 0;
+  border: 2px solid #04211e;
+  background: var(--grass);
+  color: #0a201c;
+  font: 800 16px var(--mono);
+  padding: 0;
+}
+#markers button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  box-shadow: 0 0 0 1px #e2ff8177;
+}
+#markers button:before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+}
+#markers button.hot,
+.option.hot b {
+  background: white;
+  box-shadow: 0 0 0 4px var(--ice);
+  z-index: 4;
+}
+#markers button.answer,
+.option.answer b {
+  background: var(--grass);
+  box-shadow: 0 0 0 3px white;
+  z-index: 3;
+}
+#markers button.wrong,
+.option.wrong b {
+  background: #ffa382;
+}
+#markers button.other,
+.option.other b {
+  background: #a1bebc;
+}
+#markers button.modelPick,
+.option.modelPick b {
+  background: var(--ice);
+}
+button:disabled {
+  cursor: default;
+}
+.under {
+  font-size: 13px;
+  gap: 18px;
+  color: var(--dim);
+  padding: 9px 0;
+}
+.under i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ff997d;
+  margin-right: 3px;
+}
+.under span:last-child i {
+  background: #ccd7d1;
+  border-radius: 2px;
+}
+#replay {
+  flex: none;
+  margin-right: auto;
+  padding: 0 8px;
+  font-size: 14px;
+  color: var(--ice);
+  background: none;
+  border: none;
+}
+#replay:hover {
+  color: white;
+}
+h2 {
+  font-size: clamp(28px, 3vw, 36px);
+}
+#instruction,
+#explain {
+  margin: 7px 0 14px;
+  font-size: 15px;
+}
+#choices {
+  display: grid;
+  gap: 7px;
+}
+.option {
+  gap: 12px;
+  text-align: left;
+  padding: 8px 11px;
+  background: #12292c;
+  border: 1px solid var(--rule);
+  color: white;
+  min-height: 54px;
+}
+.option:not(:disabled):hover,
+.option.hot {
+  border-color: var(--ice);
+  background: #193539;
+}
+.option b {
+  width: 28px;
+  height: 28px;
+  font-size: 14px;
+  border: 0;
+  flex: none;
+}
+.option span {
+  flex: 1;
+}
+.option small {
+  display: block;
+  font: 500 12px var(--mono);
+  margin-top: 3px;
+  color: var(--dim);
+}
+.option em {
+  font: 600 13px var(--mono);
+  color: var(--dim);
+}
+.option.answer {
+  border-color: var(--grass);
+}
+.option.answer small {
+  color: var(--grass);
+}
+#result {
+  margin-top: 15px;
+}
+#next {
+  width: 100%;
+}
+#verdict {
+  font-size: 19px;
+}
+details {
+  padding: 18px 0;
+  border-top: 1px solid var(--rule);
+}
+details p {
+  max-width: 750px;
+  margin: 13px 0;
+}
+summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: white;
+}
+@media (max-width: 850px) {
+  .court {
+    grid-template-columns: 1fr;
+    gap: 5px;
+    padding: 16px 0;
+  }
+  .title {
+    margin: 20px 0;
+  }
+  .title > p {
+    display: none;
+  }
+  #choices {
+    grid-template-columns: 1fr 1fr;
+  }
+  .option:last-child {
+    grid-column: 1/-1;
+  }
+  aside .kicker {
+    margin-bottom: 5px;
+  }
+  #markers button {
+    width: 28px;
+    height: 28px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 535px) {
+  #dots i {
+    width: 10px;
+  }
+  #markers button {
+    width: 23px;
+    height: 23px;
+    font-size: 12px;
+    border-width: 1px;
+  }
+  .under {
+    gap: 9px;
+    padding: 0;
+    font-size: 12px;
+  }
+  #replay {
+    padding: 0;
+    font-size: 13px;
+  }
+  .tape {
+    font-size: 12px;
+  }
+  .option {
+    font-size: 14px;
+    gap: 7px;
+    padding: 6px;
+    min-height: 51px;
+  }
+  .option b {
+    width: 22px;
+    height: 22px;
+    font-size: 12px;
+  }
+  .option small {
+    font-size: 11px;
+  }
+  .option em {
+    font-size: 11px;
+  }
+  #instruction {
+    font-size: 14px;
+    margin-bottom: 9px;
+  }
+  header nav {
+    gap: 10px;
+  }
+  .logo:before {
+    display: none;
+  }
+  #result {
+    margin-bottom: 12px;
+  }
+}
+@media (max-width: 360px) {
+  .under {
+    font-size: 11px;
+  }
+  .option {
+    font-size: 12px;
+  }
+  #dots i {
+    width: 7px;
+  }
+  header nav a {
+    font-size: 11px;
+  }
+  .title .kicker {
+    font-size: 10px;
+  }
+}

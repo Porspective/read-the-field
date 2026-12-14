@@ -53,22 +53,22 @@ const ScoreReader = (() => {
       return null;
     const c = document.createElement("canvas");
     c.width = 1280;
-    c.height = 120;
+    c.height = 150;
     const ctx = c.getContext("2d", { willReadFrequently: true });
     ctx.drawImage(
       frame,
       left,
-      top + (ph * 600) / 720,
+      top + (ph * 570) / 720,
       pw,
-      ph / 6,
+      (ph * 150) / 720,
       0,
       0,
       1280,
-      120,
+      150,
     );
-    const rgba = ctx.getImageData(0, 0, 1280, 120).data;
+    const rgba = ctx.getImageData(0, 0, 1280, 150).data;
     const lum = (x, y) => {
-      const i = 4 * ((y - 600) * 1280 + x);
+      const i = 4 * ((y - 570) * 1280 + x);
       return (rgba[i] + rgba[i + 1] * 2 + rgba[i + 2]) / 4;
     };
     function flat(x, y, r = 2) {
@@ -85,39 +85,96 @@ const ScoreReader = (() => {
       flat(924, 616) > 132 &&
       flat(1066, 616) > 132;
     const center =
-      [601, 679, 582, 708].every((x) => flat(x, 644) < 110) &&
+      [601, 679, 582].every((x) => flat(x, 644) < 110) &&
       flat(646, 621) > 86 &&
       flat(659, 657) < 110 &&
       flat(641, 610) < 105 &&
       flat(655, 662) < 110 &&
       flat(598, 632) < 112;
-    if (!ribbon && !center) return null;
-    const cells = ribbon
+    // A stacked layout displays the team logos instead of abbreviations.
+    // Leave both clubs unknown until the two scores and the game situation
+    // can be matched uniquely or the viewer supplies them.
+    const stacked =
+      !ribbon &&
+      !center &&
+      [630, 640, 650].every((x) => flat(x, 628) < 82) &&
+      flat(640, 667) < 85 &&
+      flat(602, 662) < 110 &&
+      [580, 587, 596, 603, 613].some((x) => flat(x, 612) > 128) &&
+      [665, 675, 681, 690, 703].some((x) => flat(x, 610) > 128);
+    const split =
+      !ribbon &&
+      !center &&
+      !stacked &&
+      [604, 656, 716].every((x) => flat(x, 632) > 158) &&
+      flat(601, 668) < 100 &&
+      flat(670, 668) < 100 &&
+      flat(613, 653) > 120 &&
+      flat(716, 653) > 120;
+    const wide =
+      !ribbon &&
+      !center &&
+      !stacked &&
+      !split &&
+      [815, 867, 972, 1058, 1242].every((x) => flat(x, 664) < 100) &&
+      flat(980, 674, 0) > 136 &&
+      flat(235, 678) > 140 &&
+      flat(791, 679) > 140 &&
+      flat(990, 696) < 110;
+    if (!ribbon && !center && !stacked && !split && !wide) return null;
+    const cells = wide
       ? [
-          [295, 620, 366, 648],
-          [418, 619, 468, 655],
-          [528, 620, 600, 648],
-          [648, 619, 700, 655],
-          [715, 625, 733, 646],
-          [772, 625, 850, 647],
-          [944, 624, 1056, 649],
+          [434, 660, 495, 697],
+          [529, 660, 591, 697],
+          [810, 667, 829, 690],
+          [873, 665, 966, 693],
+          [1057, 665, 1245, 693],
         ]
-      : [
-          [449, 634, 515, 660],
-          [532, 628, 584, 669],
-          [777, 634, 841, 660],
-          [695, 628, 753, 669],
-          [612, 659, 626, 677],
-          [610, 635, 674, 655],
-          [736, 674, 832, 696],
-        ];
+      : split
+        ? [
+            [459, 632, 531, 678],
+            [754, 632, 816, 678],
+            [559, 664, 574, 681],
+            [610, 661, 675, 683],
+            [618, 631, 718, 659],
+          ]
+        : stacked
+          ? [
+              [568, 591, 628, 641],
+              [653, 591, 715, 641],
+              [481, 643, 500, 668],
+              [544, 643, 597, 668],
+              [673, 643, 764, 668],
+            ]
+          : ribbon
+            ? [
+                [295, 620, 366, 648],
+                [418, 619, 468, 655],
+                [528, 620, 600, 648],
+                [648, 619, 700, 655],
+                [715, 625, 733, 646],
+                [772, 625, 850, 647],
+                [921, 624, 1084, 649],
+              ]
+            : [
+                [449, 634, 515, 660],
+                [532, 628, 584, 669],
+                [777, 634, 841, 660],
+                [695, 628, 753, 669],
+                [612, 659, 626, 677],
+                [610, 635, 674, 655],
+                [736, 674, 832, 696],
+              ];
     const sheet = document.createElement("canvas");
     sheet.width = 1000;
     sheet.height = 185;
     const out = sheet.getContext("2d");
     out.fillStyle = "white";
     out.fillRect(0, 0, 1000, 185);
-    const positions = [24, 285, 455, 720, 24, 130, 474];
+    const positions =
+      stacked || split || wide
+        ? [26, 230, 24, 142, 455]
+        : [24, 285, 455, 720, 24, 130, 474];
     for (const [i, [x, y, x2, y2]] of cells.entries()) {
       let vals = [];
       for (let a = x; a < x2; a++)
@@ -126,10 +183,13 @@ const ScoreReader = (() => {
       const lo = vals[Math.floor(vals.length * 0.06)],
         hi = vals[Math.floor(vals.length * 0.94)];
       const light =
-        vals[Math.floor(vals.length * 0.49)] > 142 && ribbon && i < 4;
+        vals[Math.floor(vals.length * 0.49)] > 142 &&
+        ((ribbon && i < 4) || (center && i === 2) || (split && i === 4));
       const threshold = (lo + hi) * 0.5;
       if (hi - lo < 28) continue;
-      const width = Math.round(((x2 - x) * 60) / (y2 - y));
+      const width = Math.round(
+        ((x2 - x) * (wide && i < 2 ? 37 : 60)) / (y2 - y),
+      );
       const dst = out.createImageData(width, 60);
       for (let v = 0; v < 60; v++)
         for (let u = 0; u < width; u++) {
@@ -143,7 +203,7 @@ const ScoreReader = (() => {
             (1 - dy) * ((1 - dx) * lum(a, b) + dx * lum(a + 1, b)) +
             dy * ((1 - dx) * lum(a, b + 1) + dx * lum(a + 1, b + 1));
           let z = (l - threshold) * (light ? 1 : -1) * 4 + 128;
-          if (!ribbon && i === 6) {
+          if (center && !ribbon && i === 6) {
             const bg = (1 - dy) * lum(x, b) + dy * lum(x, b + 1);
             z = 255 - (l - bg) * 7;
           }
@@ -151,10 +211,15 @@ const ScoreReader = (() => {
           dst.data[k] = dst.data[k + 1] = dst.data[k + 2] = z;
           dst.data[k + 3] = 255;
         }
-      out.putImageData(dst, positions[i], i < 4 ? 14 : 106);
+      out.putImageData(
+        dst,
+        positions[i],
+        i < (stacked || split || wide ? 2 : 4) ? 14 : 106,
+      );
     }
     sheet.line = true;
-    sheet.layout = ribbon ? "ribbon" : "center";
+    sheet.layout =
+      stacked || split || wide ? "stacked" : ribbon ? "ribbon" : "center";
     return sheet;
   }
   function bands(frame) {
@@ -250,6 +315,15 @@ const ScoreReader = (() => {
       )
         return read(c.backup);
       let text = data.text;
+      if (c.layout === "stacked")
+        text = text
+          .replace(/^\s*([1-4])\s+(\d{1,2})([0-5]\d)\s+/gm, "$1 $2:$3  ")
+          .replace(/^\s*([1-4])\s+:(\d{2})/gm, "$1 0:$2")
+          .replace(
+            /(\d(?:st|nd|rd|th))\s*(?:sa|s|a)\s+(\d{1,2})\b/gi,
+            "$1 & $2",
+          )
+          .replace(/^\s*(\d{1,2})\s+(\d{1,2})\s*$/m, "Scores $1 - $2\n");
       // On the low-contrast center layout an ampersand can merge into
       // the two-digit distance. Accept that repair only with an ordinal.
       if (c.layout === "center")
@@ -257,6 +331,9 @@ const ScoreReader = (() => {
           /\b([1-4])(?:5)?(st|nd|rd|th)\s+2(\d\d)\b/gi,
           "$1$2 & $3",
         );
+      text = text
+        .replace(/([A-Z]{2,3})[,.:](?=\s*\d)/g, "$1")
+        .replace(/3R+([DO])(?=\s*&)/gi, "3RD");
       return text.replace(/^\s*([1-4])\s+(?=\d{1,2}\s*:)/gm, "Q$1 ");
     }
     return data.text;

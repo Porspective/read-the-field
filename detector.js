@@ -78,7 +78,7 @@ function overlap(a, b) {
   if (width <= 0 || height <= 0) return 0;
   return (width * height) / (a.w * a.h + b.w * b.h - width * height);
 }
-self.onmessage = async ({ data: { frame, tiles, id } }) => {
+self.onmessage = async ({ data: { frame, tiles, id, extra = [] } }) => {
   try {
     if (!model) model = await init();
     const start = performance.now(),
@@ -87,6 +87,23 @@ self.onmessage = async ({ data: { frame, tiles, id } }) => {
     const unique = [];
     for (const b of boxes.sort((a, b) => b.score - a.score)) {
       if (!unique.some((a) => overlap(a, b) > 0.4)) unique.push(b);
+    }
+    if (extra.length) {
+      const supplements = [];
+      for (const tile of extra)
+        supplements.push(...(await detect(frame, ...tile)));
+      for (const b of supplements.sort((a, b) => b.score - a.score)) {
+        if (
+          b.score < 0.4 ||
+          unique.some(
+            (a) =>
+              overlap(a, b) > 0.48 ||
+              Math.hypot(a.x - b.x, a.y - b.y) < Math.min(a.h, b.h) * 0.26,
+          )
+        )
+          continue;
+        unique.push(b);
+      }
     }
     postMessage({
       id,

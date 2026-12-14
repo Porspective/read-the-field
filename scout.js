@@ -30,6 +30,7 @@ const Scout = (() => {
       .replace(down?.[0] || "", "")
       .match(/\b(?:Q\s*([1-4])|([1-4])(?:ST|ND|RD|TH|Q))\b/);
     const clock = text.match(/\b(1[0-5]|[0-9])\s*:\s*([0-5][0-9])\b/);
+    const pair = text.match(/SCORES (\d{1,2}) - (\d{1,2})\b/);
     const teamScores = {};
     for (const m of text.matchAll(
       /\b([A-Z]{2,3})\s*(\d{1,2}|O)(?![\d:A-Z-])/g,
@@ -44,9 +45,10 @@ const Scout = (() => {
       q: quarter ? +(quarter[1] || quarter[2]) : 0,
       sec: clock ? +clock[1] * 60 + +clock[2] : null,
       teamScores,
+      ...(pair ? { scores: [+pair[1], +pair[2]] } : {}),
     };
   }
-  function archive(db, results) {
+  function archive(db, results, roster) {
     const { snaps, teams, games } = db;
     const caches = new Map();
     const reference = snaps.filter((s) => games[s[0]][0].slice(0, 4) < "2025");
@@ -156,7 +158,11 @@ const Scout = (() => {
         r = results.plays[idx];
       const people = r
         .slice(2)
-        .map((i) => results.people[i])
+        .map((i) => {
+          const year = games[s[0]][0].slice(0, 4);
+          const entry = roster?.index[year + teams[s[2]] + "-" + i];
+          return entry ? entry[0] + " #" + entry[2] : results.people[i];
+        })
         .filter(Boolean);
       return {
         kind: s[11] ? "Dropback" : "Run",

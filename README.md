@@ -4,6 +4,42 @@
 
 [**Run the prediction benchmark**](https://porspective.github.io/read-the-field/lab.html) · [**Interrupt the video tracker**](https://porspective.github.io/read-the-field/lab.html#tracking)
 
+### Who gets the throw?
+
+[**Play Read the QB**](https://porspective.github.io/read-the-field/qb.html). Watch all 22 players move, replay the routes, then choose one of five targets. The model locks its pick before yours. Each round reveals the intended receiver, the outcome and the model’s estimates. Incompletions count. The dashed line connects positions at the freeze frame.
+
+These are animated coordinates from the [NFL Big Data Bowl sample](https://github.com/nfl-football-ops/Big-Data-Bowl/tree/master/Data) for Kansas City at New England in 2017. They are independent of the video tracker. Each play shows one second of movement ending 0.2 seconds before release. The browser fits a regularized conditional logistic regression on 34 first-half passes. It picks the intended target on 11 of 33 second-half passes. Uniform random choice has a 20% expected hit rate. This small within-game test cannot establish how it will perform in a different game.
+
+The model uses depth, displacement, position group, receiver separation and defenders in the passing lane. Names, descriptions and results are excluded from the feature calculation. The sample requires a recorded release, complete tracking, five backs or receivers including tight ends, no flagged penalty and an unambiguous target in the play description. Rebuild with `python3 build_qb.py data` after downloading the three files under [Reproduce](#reproduce). Run `node test-qb.cjs` and `node test-qb-ui.cjs` to check the split, label isolation, scoring and touch controls.
+
+### What the film can identify
+
+The [film challenge](https://porspective.github.io/read-the-field/duel.html) reads scoreboard regions and checks the NFL archive. When logos replace names, both scores, quarter, clock, down and distance must resolve to a unique record to infer the teams. Review gives the possible recorded passer and target or runner. This does not locate those people on screen. Check the game date before trusting the names. The archive covers a subset of NFL plays and a similar scoreboard could give a false match.
+
+For a visible broadcast track, the app attempts a jersey read on larger, separated players. Three consistent high-confidence OCR readings in 1.8 seconds are required before suggesting a number. The viewer must type a number before any roster names appear. Pause and select a marker to enter a number yourself. Suggestions come from both clubs' season rosters. A recycled number, blurred digit or switched track can mislead. An earlier two-read rule produced one suggestion in seven playback tests and that suggestion was wrong. The stricter check is experimental. No benchmark here establishes visual name accuracy or identity through a camera cut. Run `node test-recognition.cjs /path/to/fixtures` for the seven matched clips to verify after-play names and log any jersey suggestions separately. Rebuild with `python3 build-identities.py data` using the 2024 and 2025 [nflverse rosters](https://github.com/nflverse/nflverse-data/releases/tag/rosters) and [play-by-play](https://github.com/nflverse/nflverse-data/releases/tag/pbp) as `roster_YEAR.csv` and `play_by_play_YEAR.csv.gz`.
+
+### Broadcast tracking check
+
+A correct sample requires the same track ID to land within 18 pixels of a hand-marked helmet at 1152 × 648. Match each player once to the nearest initial automatic detection within 35 pixels. Never reuse a starting ID. Count a missing, hidden or estimated point as a miss. Exclude unmarked moments, including uncertain or offscreen players. This measures proximity on selected players. It can miss identity swaps in a pile and does not penalize extra detections.
+
+The first eight clips became development footage as I adjusted field boundaries, helmet placement and appearance matching. Against commit `eb73683`, the score improved from 170/397 to 274/397. Through four seconds it was 239/317, then 35/80 after four seconds. Before adjusting for painted end zones, the new tracker scored just 1/61 on the Jets clip. Testing the upload flow separately retrieved the correct game and participants on seven of these eight clips. Seattle did not resolve.
+
+I froze the tracking code before the Arizona clip. It scored 21/53 there, up from 20/53. Both versions missed all nine checks after four seconds. The scoreboard reader got the down, distance, clock and quarter but left the teams blank. These short clips from nine games are too small and too selective for a whole-game accuracy claim.
+
+| Local key | Source highlight | Previous | Updated | Updated after 4 s |
+|---|---|---:|---:|---:|
+| gb | [Green Bay vs Philadelphia](https://www.philadelphiaeagles.com/video/highlight-a-j-brown-with-a-67-yard-touchdown-catch-from-jalen-hurts-vs-green-bay-packers) | 19/32 | 24/32 | 9/14 |
+| la | [Buffalo vs Los Angeles](https://www.buffalobills.com/video/can-t-catch-him-khalil-shakir-takes-a-josh-allen-pass-51-yards-for-a-touchdown-bills-at-rams) | 8/25 | 11/25 | — |
+| cin | [Philadelphia vs Cincinnati](https://www.philadelphiaeagles.com/video/highlight-eagles-bengals-jalen-hurts-with-a-45-yard-touchdown-pass-to-devonta-smith) | 20/44 | 34/44 | — |
+| mia | [Buffalo vs Miami](https://www.buffalobills.com/video/cookin-josh-allen-with-a-17-yard-touchdown-pass-to-james-cook-bills-at-dolphins) | 28/42 | 40/42 | — |
+| dal | [Philadelphia vs Dallas](https://www.philadelphiaeagles.com/video/highlight-jalen-hurts-with-a-14-yard-td-pass-to-dallas-goedert-vs-dallas) | 32/73 | 51/73 | 13/25 |
+| sea | [Buffalo vs Seattle](https://www.buffalobills.com/video/dalton-kincaid-catches-a-12-yard-touchdown-pass-from-josh-allen-bills-at-seahawks) | 39/56 | 45/56 | 4/10 |
+| jax | [Jacksonville vs Buffalo](https://www.buffalobills.com/video/dalton-kincaid-s-first-td-catch-of-2024-comes-after-josh-allen-escapes-pocket-bills-vs-jaguars) | 24/64 | 28/64 | 5/17 |
+| nyj | [New York Jets vs Buffalo](https://www.buffalobills.com/video/josh-allen-scores-his-65th-career-rushing-touchdown-bills-vs-jets-week-17) | 0/61 | 41/61 | 4/14 |
+| ari | [Arizona vs Green Bay (held out)](https://www.packers.com/video/touchdown-romeo-doubs-packers-vs-cardinals-2024) | 20/53 | 21/53 | 0/9 |
+
+The code includes annotations only. With Chrome and Playwright installed, serve the directory at `http://127.0.0.1:8411/` and run `node test-unseen.cjs /path/to/fixtures`. Supply your own 1920 × 1080 clips starting at the opening frame of each linked highlight, named with the local key followed by `1080.mp4`. Append keys to select clips. Set `BASE_URL` to a locally served checkout of the previous version to repeat the comparison. The script samples at 10 fps through 6.5 seconds using a separate decoder. It calls the core tracker directly after the first scan. This isolates persistence without manual corrections or later rescans. Half-second checks start at the time in `broadcast-marks.json` for each clip. A dash means there were no marked late samples. Results may vary with the decoder and initial frame.
+
 ### Two experiments you can rerun
 
 **Would you trust a call before the snap?** The [Model Lab](https://porspective.github.io/read-the-field/lab.html) scores every eligible snap in 2024 or 2025 using models trained on earlier seasons. Try raising minimum confidence to 80%. In 2025 that keeps 12,626 of 34,273 snaps (36.8%). The model gets 11,424 of those right (90.5%). The rest receive no call at that threshold. Inspect its most confident mistakes and download individual probabilities with game and play IDs.

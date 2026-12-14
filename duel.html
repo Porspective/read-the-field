@@ -9,20 +9,21 @@
       content="Freeze your football footage before the snap. Call run or dropback against a model trained on NFL plays, then roll the tape and keep score."
     />
     <link rel="stylesheet" href="call.css" />
-    <link rel="stylesheet" href="duel.css?v=2" />
+    <link rel="stylesheet" href="duel.css?v=3" />
     <script defer src="models.js"></script>
     <script defer src="forecast.js"></script>
-    <script defer src="scout.js"></script>
-    <script defer src="read-score.js"></script>
-    <script defer src="vision.js"></script>
+    <script defer src="scout.js?v=3"></script>
+    <script defer src="read-score.js?v=3"></script>
+    <script defer src="vision.js?v=3"></script>
     <script defer src="overhead.js"></script>
     <script defer src="game.js?v=duel"></script>
     <script defer src="duel-model.js"></script>
-    <script defer src="field-track.js"></script>
+    <script defer src="field-track.js?v=3"></script>
     <script defer src="motion.js"></script>
-    <script defer src="duel-overlay.js"></script>
-    <script defer src="duel.js?v=2"></script>
-    <link rel="stylesheet" href="lab-nav.css" />
+    <script defer src="duel-overlay.js?v=3"></script>
+    <script defer src="recognition.js"></script>
+    <script defer src="duel.js?v=3"></script>
+    <link rel="stylesheet" href="lab-nav.css?v=2" />
   </head>
   <body>
     <header>
@@ -129,6 +130,20 @@
             ><button id="replay" hidden>↺ Replay</button>
           </div>
           <p class="note" role="status" id="scan"></p>
+          <div id="identity" hidden>
+            <div class="who">
+              <strong id="selectedTrack"></strong
+              ><label
+                >Jersey #
+                <input
+                  id="digits"
+                  inputmode="numeric"
+                  maxlength="2"
+                  placeholder="—"
+              /></label>
+            </div>
+            <p id="candidates" class="note"></p>
+          </div>
         </div>
         <aside>
           <div id="setup">
@@ -254,6 +269,7 @@
             <p id="direction"></p>
             <p class="note" id="shift"></p>
             <button id="watch" class="lime" hidden>Watch play →</button>
+            <p id="participants" hidden></p>
             <div id="review" hidden>
               <strong id="verify">What happened?</strong>
               <div class="buttons">
@@ -272,6 +288,13 @@
           </div>
         </aside>
       </section>
+      <a class="qb-link" href="qb.html" target="_blank" rel="noopener">
+        <span
+          ><b>Play quarterback</b> · Pick the receiver on five real NFL
+          throws.</span
+        >
+        <strong>Read the QB →</strong>
+      </a>
       <section id="history" hidden>
         <h3>Play log</h3>
         <p id="tendencies"></p>
@@ -303,6 +326,14 @@
           change during a play. Uploaded footage is analyzed on this device and
           uses temporary track numbers. Tracking graphics never change a locked
           pick.
+        </p>
+        <p>
+          During playback, the jersey reader looks for two matching number reads
+          on a clear, isolated player. Check the number or enter it yourself.
+          The roster lists possibilities for both teams in the chosen NFL
+          season. Players can change teams and numbers. A matched game log can
+          name the passer, rusher or intended receiver after playback. It cannot
+          assign those names to moving dots.
         </p>
         <p>
           Upload a recording or drop it here. Pause on a wide shot just before

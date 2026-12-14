@@ -74,8 +74,20 @@ const Vision = (() => {
     }
     return { green, tiles, low, high, snow, edge: snow ? low : (edge ?? low) };
   }
-  function onField(boxes, img, w, h, field) {
-    const { green, low, high, edge } = field;
+  function onField(boxes, img, w, h, field, painted = false) {
+    const { green, low, high } = field;
+    // An angled goal line can put most of the frame on painted turf.
+    // A late first solid-green row should not erase a full formation.
+    const endZone =
+      painted &&
+      !field.snow &&
+      high - low > 0.6 * h &&
+      field.edge - low > 0.32 * h &&
+      boxes.filter(
+        (b) =>
+          b.h > 0.11 * h && b.score > 0.65 && b.y > 0.2 * h && b.y < field.edge,
+      ).length >= 4;
+    const edge = endZone ? low : field.edge;
     // Large bodies and isolated runners are expected on a broadcast zoom.
     // Require strong detector evidence and field coverage around the player.
     const broad = high - low > w * 0.35;
@@ -86,6 +98,7 @@ const Vision = (() => {
       const foot = b.y + 0.5 * b.h;
       if (
         b.score < 0.21 ||
+        (endZone && b.y < Math.max(h * 0.15, low + 0.48 * b.h)) ||
         b.h < Math.max(14, w * 0.015) ||
         b.h > closeLimit ||
         (b.h > Math.min(w * 0.142, h * 0.34) &&
@@ -108,6 +121,43 @@ const Vision = (() => {
       for (const f of [-0.45, -0.16, 0.08])
         for (const i of [-0.9, -0.6, 0.6, 0.9])
           grass += green(b.x + i * b.w, foot + f * b.h);
+      // A midfield logo can fill the entire patch around a legitimate
+      // player. Require a high-confidence box inside the playing area
+      // and green turf farther out on at least two sides.
+      if (
+        endZone &&
+        b.score > 0.64 &&
+        b.h > 0.11 * h &&
+        b.y > low + 0.75 * b.h &&
+        foot < high
+      )
+        grass = Math.max(5, grass);
+      if (
+        painted &&
+        grass < 5 &&
+        broad &&
+        b.score > 0.62 &&
+        b.h > w * 0.04 &&
+        b.y > edge + 1.4 * b.h &&
+        foot < high - 0.15 * b.h &&
+        b.y < h * 0.76
+      ) {
+        let sides = 0,
+          turfSamples = 0;
+        for (const [dx, dy] of [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ]) {
+          let hits = 0;
+          for (const a of [0.9, 1.15, 1.4, 1.65])
+            hits += green(b.x + dx * a * b.h, b.y + dy * a * b.h);
+          turfSamples += hits;
+          if (hits >= 2) sides++;
+        }
+        if (sides >= 2 || (sides && turfSamples >= 5)) grass = 5;
+      }
       if (
         grass < ((broad || sideline) && b.score > 0.68 ? 3 : 5) ||
         (grass < 8 &&
@@ -166,7 +216,7 @@ const Vision = (() => {
             cy = y;
           }
         }
-      viable.push({ ...b, grass, rgb, light, foot, cx, cy });
+      viable.push({ ...b, grass, rgb, light, foot, cx, cy, endZone });
     }
     if (!viable.length) return [];
     const typical = median(viable.map((b) => b.h));

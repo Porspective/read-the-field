@@ -590,3 +590,35 @@ input:focus {
     padding: 0 4px;
   }
 }
+#identity,
+#participants {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border-left: 2px solid var(--ice);
+  background: #10272b;
+  font-size: 14px;
+}
+.who {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+#selectedTrack {
+  color: var(--ice);
+  font: 700 13px var(--mono);
+  text-transform: uppercase;
+}
+.who label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#digits {
+  margin: 0;
+  width: 55px;
+  text-align: center;
+}
+#candidates {
+  margin: 6px 0 0;
+}

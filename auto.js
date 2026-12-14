@@ -66,10 +66,14 @@ const AutoFilm = (() => {
           if (!r.ok) throw Error("No play archive");
           return r.json();
         })(),
+        fetch("identities.json")
+          .then((r) => r.json())
+          .catch(() => null),
       ])
-        .then(([data, scores]) => ({
+        .then(([data, scores, roster]) => ({
           teams: data.teams,
-          model: Scout.archive(data, scores),
+          model: Scout.archive(data, scores, roster),
+          resolve: (board) => FilmIdentity.resolve(board, data, scores),
         }))
         .catch((e) => {
           library = null;
@@ -308,7 +312,11 @@ const AutoFilm = (() => {
           if (s.token === pass) busy = false;
           return;
         }
-        group = Vision.onField(boxes, s.img, s.w, s.h, s.field);
+        group = Vision.onField(boxes, s.img, s.w, s.h, s.field, true);
+        if (!FilmLibrary.paused)
+          group = group.map((b) =>
+            FilmIdentity.refine(b, s.img, s.w, s.h, s.field),
+          );
       }
     } catch (e) {
       failure = true;
@@ -473,6 +481,8 @@ const AutoFilm = (() => {
         : !r && gun === 1 && recent && previous.gun !== 1
           ? previous.context
           : null;
+    if (board?.scores && !Object.keys(board.teamScores).length)
+      board.teamScores = lib.resolve(board) || {};
     if (r) {
       const teams = board ? Object.keys(board.teamScores) : [];
       text(

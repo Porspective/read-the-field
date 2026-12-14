@@ -3,7 +3,8 @@
 // views and the helmet in close shots. Keep the first appearance
 // separate so a temporary overlap cannot teach the model a new identity.
 class FieldTrack {
-  constructor(img, w, h, x, y, t, size) {
+  constructor(img, w, h, x, y, t, size, broadcast = false) {
+    this.broadcast = broadcast;
     this.w = w;
     this.h = h;
     this.x = x;
@@ -34,7 +35,7 @@ class FieldTrack {
     );
 
     const close = this.radius > 12;
-    const offset = close ? 0 : pale ? 0.3 : broad ? 0.6 : 0.87;
+    const offset = broadcast || close ? 0 : pale ? 0.3 : broad ? 0.6 : 0.87;
     const offsets = [],
       weights = [];
     let total = 0;
@@ -48,14 +49,14 @@ class FieldTrack {
     };
     for (let i = -4; i <= 4; i++)
       for (let j = -4; j <= 4; j++) {
-        add(i / 4, j / 4 + offset, close ? 2 : 0.68);
+        add(i / 4, j / 4 + offset, broadcast ? 1.1 : close ? 2 : 0.68);
       }
     for (let i = -4; i <= 4; i++)
       for (let j = -4; j <= 4; j++)
         add(
           i / 4,
           2.25 + offset + j / 4,
-          close ? 0.31 : 1.6 - Math.min(1, (i * i + j * j) / 20),
+          close && !broadcast ? 0.31 : 1.6 - Math.min(1, (i * i + j * j) / 20),
         );
     this.off = new Int32Array(offsets);
     this.weights = Float32Array.from(weights, (v) => v / total);
@@ -63,6 +64,20 @@ class FieldTrack {
     this.ref = this.seed.slice();
     this.prev = this.seed.slice();
     this.strength = this.contrast(this.seed);
+    // Keep a small, immutable sample near the center of the helmet. Large
+    // jersey patches drift as a player turns or crosses a field marking.
+    if (broadcast) {
+      const luma = [30, 31, 32, 39, 40, 41, 48, 49, 50]
+        .map(
+          (j) =>
+            (this.seed[3 * j] +
+              this.seed[3 * j + 1] * 2 +
+              this.seed[3 * j + 2]) *
+            0.25,
+        )
+        .sort((a, b) => a - b);
+      this.cap = luma[4];
+    }
   }
   patch(img, x, y) {
     const data = new Uint8Array(this.off.length * 3);
@@ -114,13 +129,14 @@ class FieldTrack {
       error;
     const speed = Math.hypot(this.vx, this.vy);
     const bias =
-      ((r > 12 && dt > 1.5 ? 0.045 : 0.085) / Math.max(1, dt)) *
+      ((this.broadcast ? 0.056 : r > 12 && dt > 1.5 ? 0.045 : 0.085) /
+        Math.max(1, dt)) *
       Math.min(1, 10 / r);
     const search = (cx, cy, radius, step) => {
       for (let b = cy - radius; b <= cy + radius; b += step)
         for (let a = cx - radius; a <= cx + radius; a += step) {
           if (a < r || b < r || a >= w - r || b >= h - r) continue;
-          if (this.gap && shift && speed > 2.5 && dt <= 10) {
+          if (!this.broadcast && this.gap && shift && speed > 2.5 && dt <= 10) {
             const projection =
               ((a - this.x - dx) * this.vx + (b - this.y - dy) * this.vy) /
               speed;
@@ -136,6 +152,30 @@ class FieldTrack {
           if (spatial >= best) continue;
           let cost = 0;
           const center = (b * w + a) * 4;
+          if (this.broadcast) {
+            let brightness = 0,
+              turf = 0;
+            const spread = Math.max(2, r >> 1) * 4;
+            for (const offset of [
+              0,
+              spread,
+              -spread,
+              spread * w,
+              -spread * w,
+            ]) {
+              const j = center + offset,
+                R = img[j],
+                G = img[j + 1],
+                B = img[j + 2];
+              brightness += (R + 2 * G + B) / 20;
+              if (G > R * 0.94 && G > B + 18 && R > B && G > 62 && G < 177)
+                turf++;
+            }
+            cost += turf * 4.5;
+            if (this.cap > 164) cost += Math.max(0, 154 - brightness) * 0.34;
+            if (this.cap < 83) cost += Math.max(0, brightness - 110) * 0.31;
+            if (cost + spatial >= best) continue;
+          }
           for (let i = 0; i < off.length; i += step === 1 ? 1 : 3) {
             const at = center + off[i],
               j = i * 3;
@@ -163,7 +203,13 @@ class FieldTrack {
     const stride = r >= 13 ? 3 : 2;
     const range =
       stride *
-      Math.ceil(Math.min(56, r * 0.68 + 7 + Math.max(0, dt - 1) * 5) / stride);
+      Math.ceil(
+        Math.min(
+          56,
+          (this.broadcast ? r * 0.9 + 10 : r * 0.68 + 7) +
+            Math.max(0, dt - 1) * 5,
+        ) / stride,
+      );
     search(Math.round(px), Math.round(py), range, stride);
     if (x !== undefined) {
       best = Infinity;
@@ -179,6 +225,7 @@ class FieldTrack {
       ((x - this.x - dx) * this.vx + (y - this.y - dy) * this.vy) /
       Math.max(0.1, speed * dt);
     const blocked =
+      !this.broadcast &&
       shift &&
       speed > 2.5 &&
       dt <= 10 &&
@@ -195,9 +242,11 @@ class FieldTrack {
       blocked ||
       overlap ||
       error >
-        (this.gap && speed > 2.5
+        (!this.broadcast && this.gap && speed > 2.5
           ? Math.min(43, Math.max(31, this.strength * 0.85))
-          : 51) ||
+          : this.broadcast
+            ? 66
+            : 51) ||
       strength < Math.min(18, this.strength * 0.35)
     ) {
       this.gap++;
