@@ -1,6 +1,14 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <script>
+      // Old portfolio links point here. Explicit clip, tracking and data
+      // links keep their original destination, including embedded players.
+      const entry = new URLSearchParams(location.search);
+      if (window.top === window && !location.hash &&
+          !["tracker", "clip", "auto"].some(key => entry.has(key)))
+        location.replace("duel.html" + location.search);
+    </script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta

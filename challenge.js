@@ -253,7 +253,7 @@
   };
   el("share").onclick = async () => {
     const [a, b] = score(),
-      u = new URL("call.html", location.href);
+      u = new URL("redzone.html", location.href);
     if (seed !== 1) u.searchParams.set("set", seed);
     const message =
       "I got " +
@@ -282,6 +282,6 @@
       el("game").hidden = true;
       el("loading").hidden = false;
       el("loading").innerHTML =
-        'Couldn’t load the plays. <a href="">Try again</a> or <a href="film.html">open game film</a>.';
+        'Couldn’t load the plays. <a href="">Try again</a> or <a href="film.html?tracker=1">open game film</a>.';
     });
 })();

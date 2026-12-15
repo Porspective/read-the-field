@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Read the Field | Film and predictions</title>
+    <title>Read the Field | Can you beat the model?</title>
     <meta
       name="description"
       content="Call fourth and one for Buffalo. Track players on real film and compare your read with NFL history."
@@ -13,10 +13,12 @@
       content="https://porspective.github.io/read-the-field/clips/buffalo.jpg"
     />
     <script>
-      location.replace("film.html" + location.search + (location.hash || ""));
+      const params = new URLSearchParams(location.search);
+      const film = location.hash || ["tracker", "clip", "auto"].some(key => params.has(key));
+      location.replace((film ? "film.html" : "duel.html") + location.search + location.hash);
     </script>
   </head>
   <body>
-    <a href="film.html">Open film and predictions</a>
+    <a href="duel.html">Can you beat the model? Play on film</a>
   </body>
 </html>

@@ -1,6 +1,6 @@
 # Read the Field
 
-[Beat the model on film](https://porspective.github.io/read-the-field/duel.html) · [Open the film room](https://porspective.github.io/read-the-field/film.html) · [NFL predictions](https://porspective.github.io/read-the-field/film.html#predict) · [Explore 42 completed passes](https://porspective.github.io/read-the-field/data.html)
+[Beat the model on film](https://porspective.github.io/read-the-field/duel.html) · [Open the film room](https://porspective.github.io/read-the-field/film.html?tracker=1) · [NFL predictions](https://porspective.github.io/read-the-field/film.html#predict) · [Explore 42 completed passes](https://porspective.github.io/read-the-field/data.html)
 
 [**Run the prediction benchmark**](https://porspective.github.io/read-the-field/lab.html) · [**Interrupt the video tracker**](https://porspective.github.io/read-the-field/lab.html#tracking)
 
@@ -73,7 +73,7 @@ The opening clip is Buffalo at Chicago. Choose **Run** or **Dropback** to start 
 
 ### Red zone challenge
 
-[Call five plays against the model](https://porspective.github.io/read-the-field/call.html). Everyone opening the same link faces the same five real 2025 NFL situations. Choose a run or dropback. Each reveal compares the same model with the shotgun input hidden and with it supplied. The latter counts toward the score. The field graphic shows the pre-snap spot and illustrates yardage from the play record. It does not reconstruct the play. Select **Copy score & link** to share the set or **New five** for another one.
+[Call five plays against the model](https://porspective.github.io/read-the-field/redzone.html). Everyone opening the same link faces the same five real 2025 NFL situations. Choose a run or dropback. Each reveal compares the same model with the shotgun input hidden and with it supplied. The latter counts toward the score. The field graphic shows the pre-snap spot and illustrates yardage from the play record. It does not reconstruct the play. Select **Copy score & link** to share the set or **New five** for another one.
 
 The challenge samples from 5,349 plays at or inside the 20. A deterministic seed picks five different games and offenses by down, distance and clock before looking at results. Each set has fourth and one, first down, a second down near the goal line, third down and a close late game. Five picks aren't a benchmark. The [full comparison](#predict-the-next-play) uses all 34,273 eligible snaps, including those outside the red zone. The 2023–24 model made 1,266 more correct calls when given the shotgun flag. The comparison uses structured game data. Film tracking has separate tests.
 
@@ -203,7 +203,7 @@ An independent portfolio project by Porter Robertson, built with AI assistance. 
 
 ## Break down a play in real game film
 
-[Open the film tracker](https://porspective.github.io/read-the-field/film.html). This is a separate experiment. The video does not supply the NFL statistics above.
+[Open the film tracker](https://porspective.github.io/read-the-field/film.html?tracker=1). This is a separate experiment. The video does not supply the NFL statistics above.
 
 1. Choose **SMU vs LOU**, then **Track live** to follow four players on SMU’s touchdown against Louisville. Select **Jabari Mack** and choose **Next estimate** after playback. Watch where the defender disappears behind Romello Brinson. Use **Review** at quarter speed to check how the marker recovers.
 2. Pick **Yamir Knight** and **Solo** to see the scoring route. Choose a ring, box, arrow or spotlight, adjust the trail or dim the field around the selected player. The eye toggles a single overlay. Hidden players still track.
