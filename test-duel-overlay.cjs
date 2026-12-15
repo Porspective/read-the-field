@@ -69,13 +69,8 @@ for (const [i, x, y] of [
     assert(lime > 80 && ice > 15);
     await mode("solo").tap();
     assert.equal(await count(), "SOLO");
-    assert(
-      (await pixels())[1] > 0,
-      "Sideline stays on when isolating a player",
-    );
-    await el("duelEdges").tap();
+    assert.equal(await el("duelEdges").count(), 0);
     assert.equal((await pixels())[1], 0);
-    await el("duelEdges").tap();
     await mode("off").tap();
     assert.deepEqual(await pixels(), [0, 0]);
     await mode("all").tap();

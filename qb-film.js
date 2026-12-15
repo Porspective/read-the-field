@@ -7,7 +7,6 @@
   const video = $("source"),
     canvas = $("broadcast"),
     ctx = canvas.getContext("2d"),
-    edges = new FieldEdges(),
     letters = "ABCDE",
     reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let predict,
@@ -22,8 +21,7 @@
     animation,
     epoch = 0,
     marked = false,
-    slow = false,
-    bounds = true;
+    slow = false;
   const score = () => {
     text("human", String(human));
     text("cpu", String(cpu));
@@ -47,8 +45,6 @@
       y = (canvas.height - h) / 2;
     if (x || y) ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(video, x, y, w, h);
-    const lines = bounds ? edges.draw(ctx, video, t, x, y, w, h) : [];
-    text("edgeState", bounds ? FieldEdges.label(lines) : "Boundaries off");
     $("played").style.width = (100 * t) / video.duration + "%";
     text("timeState", t.toFixed(1) + " / " + video.duration.toFixed(1) + " s");
   }
@@ -293,7 +289,6 @@
     if (setup)
       text("instruction", "Watch the routes. Pick when the film stops.");
     text("replay", setup ? "↺ Replay setup" : "↺ Full replay");
-    edges.reset();
     function tick() {
       if (id !== epoch) return;
       if (video.seeking) {
@@ -338,7 +333,6 @@
   let blob, request;
   function open() {
     stop();
-    edges.reset();
     phase = "loading";
     selection = null;
     round = series[turn];
@@ -352,7 +346,6 @@
     text("instruction", "Watch the routes. Pick when the film stops.");
     text("progressText", "Pass " + (turn + 1) + " / " + series.length);
     text("timeState", "");
-    text("edgeState", "");
     text("replay", "↺ Replay setup");
     markers();
     choices();
@@ -492,7 +485,6 @@
   function blank() {
     stop();
     scanRequest?.abort();
-    edges.reset();
     phase = "loading";
     selection = round = guess = null;
     $("choices").replaceChildren();
@@ -634,7 +626,6 @@
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     $("played").style.width = "0%";
     text("timeState", "");
-    text("edgeState", "");
     text("match", "Local video");
     showMessage("Opening film…", "", null);
     if (blob) URL.revokeObjectURL(blob);
@@ -694,7 +685,6 @@
     const t = +$("frame").value;
     setFrame(t);
     video.onseeked = () => {
-      edges.reset();
       paint(video.currentTime);
     };
     video.currentTime = t;
@@ -830,14 +820,6 @@
     if (reduced.matches) freeze();
     else roll(round.cut + 0.004);
   }
-  $("bounds").onclick = () => {
-    bounds = !bounds;
-    $("bounds").setAttribute("aria-pressed", String(bounds));
-    edges.reset();
-    if (phase === "pick" || phase === "review") paint(round.cut);
-    else if (uploaded && (phase === "preview" || phase === "error"))
-      paint(video.currentTime);
-  };
   $("speed").onclick = () => {
     slow = !slow;
     video.playbackRate = slow ? 0.5 : 1;

@@ -11,14 +11,13 @@
     <link rel="stylesheet" href="call.css" />
     <link rel="stylesheet" href="qb.css?v=3" />
     <script src="qb-model.js?v=2" defer></script>
-    <script src="field-edges.js" defer></script>
     <script src="qb-film-data.js" defer></script>
     <script src="vision.js" defer></script>
     <script src="recognition.js" defer></script>
     <script src="scout.js?v=3" defer></script>
     <script src="read-score.js?v=3" defer></script>
     <script src="qb-scan.js" defer></script>
-    <script src="qb-film.js?v=3" defer></script>
+    <script src="qb-film.js?v=4" defer></script>
   </head>
   <body class="filmQB">
     <header>
@@ -97,13 +96,12 @@
             <div class="under">
               <button id="replay">↺ Replay</button>
               <button id="readAgain" hidden>Show picks</button>
-              <button id="bounds" aria-pressed="true">Bounds</button>
               <button id="speed" aria-label="Half speed" aria-pressed="false">
                 ½×
               </button>
             </div>
             <div class="filmMeta">
-              <span id="edgeState"></span><span id="timeState"></span>
+              <span id="timeState"></span>
             </div>
             <div id="tools" hidden>
               <div class="scrub">
@@ -184,12 +182,6 @@
           For the five featured clips I marked the players on each paused image
           and estimated scale from field markings. Defenders outside the picture
           are missing. Percentages compare these three choices only.
-        </p>
-        <p>
-          The cyan line follows a visible sideline. Gold marks a possible goal
-          line where the turf meets a colored end zone. Both are estimates and
-          may drop out or briefly pick up other paint. Turn off Bounds for a
-          clean view.
         </p>
         <p>
           Route view has a separate set of plays with all 22 player paths from

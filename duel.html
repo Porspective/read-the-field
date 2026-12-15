@@ -20,8 +20,7 @@
     <script defer src="duel-model.js"></script>
     <script defer src="field-track.js?v=3"></script>
     <script defer src="motion.js"></script>
-    <script defer src="field-edges.js"></script>
-    <script defer src="duel-overlay.js?v=4"></script>
+    <script defer src="duel-overlay.js?v=5"></script>
     <script defer src="recognition.js"></script>
     <script defer src="duel.js?v=3"></script>
     <link rel="stylesheet" href="lab-nav.css?v=2" />
@@ -120,13 +119,6 @@
               aria-label="Follow next player"
             >
               Next player ↻
-            </button>
-            <button
-              id="duelEdges"
-              aria-pressed="true"
-              title="Field boundaries • cyan sideline, gold goal line"
-            >
-              Bounds
             </button>
             <button id="slow" aria-label="Half speed" aria-pressed="false">
               ½×
@@ -327,11 +319,6 @@
           mean a short estimate. Tracks can drift, end or restart when players
           cross or the camera cuts. Trails show recent image motion, not
           yardage.
-        </p>
-        <p>
-          Bounds highlights visible sidelines in cyan and possible goal lines in
-          gold. These estimates can miss lines or follow other field markings.
-          Turn Bounds off to hide them without losing the player trails.
         </p>
         <p>
           The three guided replays use video tracks computed from hand-marked

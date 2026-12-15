@@ -8,14 +8,6 @@ class DuelOverlay {
     this.canvas = document.getElementById("overlay");
     this.ctx = this.canvas.getContext("2d");
     this.badge = document.getElementById("trackingCount");
-    this.edges = new FieldEdges();
-    this.boundaries = true;
-    const bounds = document.getElementById("duelEdges");
-    bounds.onclick = () => {
-      this.boundaries = !this.boundaries;
-      bounds.setAttribute("aria-pressed", String(this.boundaries));
-      this.draw();
-    };
     this.trails = true;
     this.mode = "all";
     this.points = [];
@@ -120,7 +112,6 @@ class DuelOverlay {
       b.setAttribute("aria-pressed", String(b.dataset.mode === mode)),
     );
     this.canvas.style.pointerEvents = mode === "off" ? "none" : "auto";
-    document.getElementById("duelEdges").disabled = mode === "off";
     document.getElementById("paths").disabled = mode === "off";
     this.draw();
   }
@@ -133,7 +124,6 @@ class DuelOverlay {
     this.clear();
   }
   clear() {
-    this.edges.reset();
     this.onFocus?.(null);
     this.scene = null;
     this.pending = null;
@@ -449,15 +439,6 @@ class DuelOverlay {
       this.badge.hidden = true;
       this.next.disabled = true;
       return;
-    }
-    if (this.boundaries && video.videoWidth) {
-      const scale = Math.min(
-        width / video.videoWidth,
-        height / video.videoHeight,
-      );
-      const w = video.videoWidth * scale,
-        h = video.videoHeight * scale;
-      this.edges.draw(ctx, video, t, (width - w) / 2, (height - h) / 2, w, h);
     }
     const reel = this.reels?.[this.key];
     if (reel) this.geometry(reel.w, reel.h);

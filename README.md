@@ -23,12 +23,6 @@ These are animated coordinates from the [NFL Big Data Bowl sample](https://githu
 
 The model uses depth, displacement, position group, receiver separation and defenders in the passing lane. Names, descriptions and results are excluded from the feature calculation. The sample requires a recorded release, complete tracking, five backs or receivers including tight ends, no flagged penalty and an unambiguous target in the play description. Rebuild with `python3 build_qb.py data` after downloading the three files under [Reproduce](#reproduce). Run `node test-qb.cjs` and `node test-qb-ui.cjs` to check the split, label isolation, scoring and touch controls.
 
-### Field boundaries
-
-Use **Bounds** on the QB film and film challenge, or **Field boundaries** in the film room. Cyan follows visible sidelines. Gold follows a possible goal line at the transition to a painted end zone. The overlay samples the current picture, fits lines across strips of turf, rejects short or inconsistent spans and smooths small changes between frames. It shares no inputs with the model. The overlay can disappear or pick up the wrong stripe on a close shot, in snow, on unusual surfaces or during a fast pan. It does not reconstruct offscreen boundaries, measure yardage or decide whether a player stepped out.
-
-With FFmpeg installed, run `node test-boundaries.cjs` for synthetic pans, interior lines, a score bar, the SMU goal line and all five NFL freeze frames.
-
 ### What the film can identify
 
 The [film challenge](https://porspective.github.io/read-the-field/duel.html) reads scoreboard regions and checks the NFL archive. When logos replace names, both scores, quarter, clock, down and distance must resolve to a unique record to infer the teams. Review gives the possible recorded passer and target or runner. This does not locate those people on screen. Check the game date before trusting the names. The archive covers a subset of NFL plays and a similar scoreboard could give a false match.

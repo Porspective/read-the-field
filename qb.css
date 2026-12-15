@@ -424,9 +424,6 @@ summary {
   gap: 6px;
   color: var(--dim);
 }
-#edgeState {
-  color: var(--ice);
-}
 #notice {
   position: absolute;
   inset: 0;

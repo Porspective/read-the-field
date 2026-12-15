@@ -47,10 +47,7 @@ const base = process.argv[2] || "http://127.0.0.1:8411/";
       assert.equal(await el(".target").count(), 3);
       assert.equal(await el(".answer").count(), 0);
       if (!i) {
-        assert.match(await el("#edgeState").innerText(), /Sideline/);
-        await el("#bounds").tap();
-        assert.equal(await el("#edgeState").innerText(), "Boundaries off");
-        await el("#bounds").tap();
+        assert.equal(await el("#bounds, #edgeState").count(), 0);
         await el("#speed").tap();
         assert.equal(await el("video").evaluate((v) => v.playbackRate), 0.5);
         await el("#speed").tap();
