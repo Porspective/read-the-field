@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Route Search · Read the Field</title>
+    <meta
+      name="description"
+      content="Draw a route or pick a real path. Find its closest starts in a Chiefs–Patriots game and replay where they split."
+    />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="routes.css" />
+    <script type="module" src="routes.mjs"></script>
+  </head>
+  <body>
+    <header>
+      <a class="logo" href="duel.html">Read the Field</a>
+      <nav>
+        <a href="qb.html">Read the QB</a><a href="lab.html">Model Lab</a>
+      </nav>
+    </header>
+    <main>
+      <div class="heading">
+        <div>
+          <p class="eyebrow">KC at NE &nbsp; / &nbsp; September 7, 2017</p>
+          <h1>Route search</h1>
+        </div>
+        <p>
+          Draw a path or pick a player. See which routes started the same way
+          and where they went next.
+        </p>
+      </div>
+      <p id="loading" role="status">Loading the playbook…</p>
+      <div id="desk" hidden>
+        <section class="board" aria-label="Route comparison">
+          <div class="toolbar">
+            <button id="draw">
+              <svg
+                width="17"
+                height="17"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                aria-hidden="true"
+              >
+                <path d="M3 17l1-5L14 2l4 4L8 16zM12 4l4 4" /></svg
+              ><span>Draw a route</span>
+            </button>
+            <button id="another">
+              Next example <span aria-hidden="true">→</span>
+            </button>
+          </div>
+          <div id="pitch">
+            <svg
+              id="field"
+              role="img"
+              viewBox="0 0 640 480"
+              aria-label="Routes from a common start"
+            ></svg>
+            <p id="prompt" hidden>Drag from anywhere. Up is downfield.</p>
+          </div>
+          <div class="playback">
+            <button id="go">Replay</button
+            ><input
+              id="seek"
+              aria-label="Route progress"
+              type="range"
+              min="0"
+              max="1000"
+              value="0"
+            /><output id="now" for="seek"></output>
+          </div>
+          <p id="chartNote"></p>
+        </section>
+        <section class="controls" aria-label="Find similar paths">
+          <label class="eyebrow" for="choice">Starting route</label>
+          <select id="choice"></select>
+          <div class="modes" role="group" aria-label="Compare the start by">
+            <button id="time" aria-pressed="true">First 1.5 s</button
+            ><button id="shape" aria-pressed="false">First 6 yd</button>
+          </div>
+          <label class="mirror"
+            ><input type="checkbox" id="flip" /> Include mirrored routes</label
+          >
+          <div id="legend">
+            <div class="match base" id="base"></div>
+            <h2 id="matchTitle"></h2>
+            <div id="results"></div>
+          </div>
+          <div id="story" aria-live="polite"></div>
+        </section>
+      </div>
+      <details>
+        <summary>How the search works</summary>
+        <p>
+          These are 310 player paths from 68 pass plays in the NFL’s 2017 Kansas
+          City at New England sample. Each path starts at the snap and stops
+          when the passer releases the ball. Running backs and tight ends may be
+          blocking. The coordinates show movement. They can’t tell us which play
+          the coach called.
+        </p>
+        <p>
+          We put each start at zero, with the offense facing up. The grid
+          measures yards from that spot. The time search compares positions
+          every tenth of a second for 1.5 seconds. The distance search follows
+          the first six yards traveled, even if one player runs faster. A sketch
+          uses its drawn length, up to 25 yards.
+        </p>
+        <p>
+          The smaller the average error, the closer the match. The number shown
+          is the root mean square of the point-to-point distances. Each match
+          comes from a different play. Choose mirrored routes to also compare a
+          left-right reflection. Only the portion before the cutoff affects the
+          ranking.
+        </p>
+        <p>
+          Replay moves the paths together. If one ends early, its marker stops
+          at release. The comparison is between different plays aligned at their
+          starts. It never measures the distance between teammates on the field.
+        </p>
+        <p>
+          <a
+            href="https://github.com/nfl-football-ops/Big-Data-Bowl/tree/master/Data"
+            >NFL Big Data Bowl data ↗</a
+          >
+          &nbsp;
+          <a href="https://github.com/Porspective/read-the-field#route-search"
+            >Code and tests ↗</a
+          >
+        </p>
+      </details>
+    </main>
+    <footer>
+      Porter Robertson <span>Independent project · No NFL affiliation</span>
+    </footer>
+  </body>
+</html>

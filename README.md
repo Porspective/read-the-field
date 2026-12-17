@@ -178,6 +178,25 @@ I included all 42 completions with no penalty flag in the sample game. Two flagg
 
 This is a descriptive baseline. All examples are known completions. Some players may have been blocking. The gap ignores coverage angles, pressure and how long the ball takes to arrive. Five deep completions tell us very little about other games. The first play is a deliberately chosen example of a miss.
 
+## Route search
+
+[Draw a route or replay two similar starts](https://porspective.github.io/read-the-field/routes.html). I used the [NFL Big Data Bowl sample](https://github.com/nfl-football-ops/Big-Data-Bowl/tree/master/Data) from Kansas City at New England on September 7, 2017. The diagram aligns each player's position at the snap and rotates the field so the offense moves up. All distances are in yards.
+
+Of 69 complete or incomplete passes without penalties, 68 supplied at least one qualifying path. The index contains 310 paths by wide receivers, tight ends, running backs and fullbacks. Each has continuous tracking from snap through release, at least 1.5 seconds of play and at least six yards traveled. Some players may have blocked. Tracking alone can't identify the play call.
+
+The search skips the entire starting play and keeps one match per other play. It ranks by root mean square distance between positions at 15 equal time steps through 1.5 seconds or 24 equal distance steps through six yards. Switching to distance lets players run the same shape at different speeds. Drawings use the length of your sketch and stay in the browser. You can also allow left-right reflections.
+
+In the opening example, Demarcus Robinson (Q4, 6:51) has the closest start to Tyreek Hill (Q2, 2:07) by time. The error across the first 15 samples is 0.25 yards. At exactly 1.5 seconds the two aligned points are 0.26 yards apart. The first sample over one yard apart comes at 1.9 seconds. When the quarterback released the ball on Robinson’s play, 3.7 seconds after the snap, the gap is 14.2 yards. This measures how the paths diverged on different plays.
+
+Download the three files under [Reproduce](#reproduce), then run these checks from the repository root. The interface test uses Playwright and locally installed Chrome. Pass it the public demo URL as an argument to check a deployment.
+
+```sh
+python3 build_routes.py data
+python3 test-route-data.py data
+node --test test-routes.mjs
+node test-route-ui.cjs
+```
+
 ## Reproduce
 
 The self-contained data.html works offline. To regenerate it, use Python 3.10 or later with the standard library. Download the three public files directly from the [NFL Big Data Bowl sample](https://github.com/nfl-football-ops/Big-Data-Bowl/tree/master/Data).
