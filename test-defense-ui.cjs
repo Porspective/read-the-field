@@ -61,6 +61,15 @@ const base = process.argv[2] || "http://127.0.0.1:8411/";
       );
       await visible("#trends");
       await visible("#facts");
+      await p.waitForTimeout(100);
+      if (await p.evaluate(() => innerWidth <= 865)) {
+        assert(
+          await el("#screen").evaluate(
+            (s) => s.getBoundingClientRect().top >= -1,
+          ),
+          "Charted stats scrolled the solved board offscreen",
+        );
+      }
       assert.equal(await txt("#pressure"), c.id === "mia" ? "Yes" : "No");
       assert.match(await txt("#duration"), / s$/);
       await fit();

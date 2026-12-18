@@ -917,9 +917,6 @@ select {
     padding: 0 5px;
   }
 }
-#game {
-  overflow-anchor: none;
-}
 #flip {
   display: block;
   font-weight: 620;
