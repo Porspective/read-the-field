@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Read the defense | Read the Field</title>
+    <meta
+      name="description"
+      content="Read five NFL broadcasts, call the coverage and choose where your defender should go. Practice six defensive schemes on a playbook board."
+    />
+    <link rel="stylesheet" href="defense.css" />
+    <script defer src="coverage.js"></script>
+    <script defer src="defense-data.js"></script>
+    <script defer src="defense-board.js"></script>
+    <script defer src="defense.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="logo" href="duel.html">Read the Field</a>
+      <nav>
+        <a href="duel.html">Beat the model</a><a href="qb.html">Read the QB</a
+        ><a href="routes.html">Routes</a>
+      </nav>
+    </header>
+    <main>
+      <div class="mast">
+        <h1>Read the defense<span>.</span></h1>
+        <div class="switch" aria-label="Challenge mode" role="group">
+          <button id="filmMode" aria-pressed="true">NFL film</button>
+          <button id="practiceMode" aria-pressed="false">Playbook</button>
+        </div>
+      </div>
+      <div id="problem" role="alert" hidden>
+        <span id="warning"></span><button id="retry">Try again</button>
+      </div>
+      <section id="game" aria-label="Defense challenge">
+        <div id="filters" hidden>
+          <label for="club">Practice against</label
+          ><select id="club">
+            <option value="">All defenses</option></select
+          ><span id="poolSize"></span>
+        </div>
+        <div class="strip">
+          <strong id="playNum"></strong>
+          <div id="progress" aria-hidden="true"></div>
+          <span id="matchup"></span>
+          <span id="scoreLabel">Score <b id="points"></b></span>
+        </div>
+        <div id="stage">
+          <div class="left">
+            <div id="screen">
+              <video
+                id="film"
+                muted
+                playsinline
+                preload="auto"
+                aria-label="Silent NFL play"
+              ></video>
+              <svg id="ink" viewBox="0 0 720 405" aria-hidden="true"></svg>
+              <div id="diagram" hidden></div>
+              <div id="loading" role="status" hidden>Loading film…</div>
+            </div>
+            <div id="filmBar" class="bar">
+              <button
+                id="play"
+                title="Watch the snap"
+                aria-label="Watch the snap"
+              ></button>
+              <input
+                id="seek"
+                type="range"
+                min="0"
+                max="1"
+                value="0"
+                step=".01"
+                aria-label="Scrub the film"
+              />
+              <button id="slow" aria-pressed="false">½×</button>
+              <button id="marks" aria-pressed="true" title="Toggle highlights">
+                Marks
+              </button>
+            </div>
+            <div id="tools">
+              <div id="frames" class="controls">
+                <button id="before">Pre-snap</button
+                ><button id="after">The read</button
+                ><button id="boardTab">Board</button
+                ><button id="watch" hidden>Full replay ▶</button>
+              </div>
+              <p id="key"></p>
+            </div>
+            <dl id="facts" hidden aria-label="Charted play details">
+              <div>
+                <dt>Primary route</dt>
+                <dd id="route"></dd>
+              </div>
+              <div>
+                <dt>Time to throw</dt>
+                <dd id="duration"></dd>
+              </div>
+              <div>
+                <dt>QB pressure</dt>
+                <dd id="pressure"></dd>
+              </div>
+            </dl>
+            <details id="trends" hidden>
+              <summary id="trendTitle"></summary>
+              <div id="distribution"></div>
+              <p>
+                Earlier charted dropbacks against this defense in this game,
+                through the previous snap. Excludes overtime.
+              </p>
+            </details>
+          </div>
+          <aside>
+            <p id="step" class="micro"></p>
+            <h2 id="question" tabindex="-1"></h2>
+            <p id="cue"></p>
+            <div id="answers"></div>
+            <details id="hint">
+              <summary>Give me a clue</summary>
+              <p id="hintText"></p>
+            </details>
+            <div id="outcome" hidden>
+              <p id="result"></p>
+              <p id="detail"></p>
+              <a id="flip" target="_blank" rel="noopener" hidden
+                >Read the QB on this play →</a
+              ><button id="next" class="primary"></button
+              ><button id="reset" class="minor" hidden>
+                Try the missed plays again
+              </button>
+            </div>
+            <div id="announce" role="status" class="sr"></div>
+          </aside>
+        </div>
+      </section>
+      <section id="study" aria-labelledby="studyHeading">
+        <h2 id="studyHeading">Coverage guide</h2>
+        <p>
+          Count the deep defenders, then watch who follows a receiver across the
+          field. Tap a look to study it.
+        </p>
+        <div id="library"></div>
+        <figure id="lesson" hidden>
+          <div id="example"></div>
+          <figcaption>
+            <p class="micro" id="coverageLabel"></p>
+            <h3 id="type"></h3>
+            <p id="gloss"></p>
+            <p id="compare"></p>
+            <button id="practiceOne" class="primary">Practice this look</button>
+          </figcaption>
+        </figure>
+      </section>
+      <details id="about">
+        <summary>Where the answers come from</summary>
+        <p>
+          The five film rounds use the same broadcasts as Read the QB. Switch
+          between the two marked frames to see the defense move. Cyan rings are
+          hand-marked at those moments. Broadcast crops hide some players, and
+          teams disguise their calls. Use a clue when the picture is incomplete.
+        </p>
+        <p>
+          FTN Data via
+          <a
+            href="https://nflreadr.nflverse.com/reference/load_participation.html"
+            >nflverse</a
+          >
+          supplied the coverage, rush count, primary route, time from snap to
+          release and pressure flag. A dash means the chart has no value. The
+          first point is for matching that chart. The second tests a textbook
+          assignment on the board. These are simplified examples. They don’t
+          claim to know any player’s actual instructions. The board omits the
+          line and pass rush.
+        </p>
+        <p>
+          Playbook draws five real 2024–25 NFL situations at a time. Each round
+          samples different coverages for practice, so its mix won’t match how
+          often teams called them. The game context, coverage and results come
+          from the record. The routes and positions drawn on the board are
+          illustrations. Used on their own, a pre-snap look and a rush count can
+          each be misleading.
+        </p>
+        <p>
+          <a
+            href="https://github.com/Porspective/read-the-field#read-the-defense"
+            >Data, tests &amp; credits</a
+          >
+          · Adapted participation data
+          <a href="https://creativecommons.org/licenses/by-sa/4.0/"
+            >CC BY-SA 4.0</a
+          >
+          · Play-by-play by nflverse contributors
+          <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+          Film rights are separate.
+        </p>
+      </details>
+    </main>
+    <footer>
+      <span>Porter Robertson · Independent project</span
+      ><a href="qb.html">Switch to offense →</a>
+    </footer>
+  </body>
+</html>

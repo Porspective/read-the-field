@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
     <title>Beat the model on film | Read the Field</title>
     <meta
       name="description"
@@ -22,13 +23,16 @@
     <script defer src="motion.js"></script>
     <script defer src="duel-overlay.js?v=5"></script>
     <script defer src="recognition.js"></script>
-    <script defer src="duel.js?v=3"></script>
+    <link rel="stylesheet" href="match-coverage.css" />
+    <script src="coverage.js" defer></script>
+    <script defer src="duel.js?v=defense1"></script>
     <link rel="stylesheet" href="lab-nav.css?v=2" />
   </head>
   <body>
     <header>
       <a class="logo" href="duel.html">Read the Field</a>
       <nav>
+        <a class="defend" href="defense.html">Play defense</a>
         <a href="qb.html">Read the QB</a><a href="film.html?tracker=1">Tracker</a>
         <a href="lab.html" target="_blank" rel="noopener">Model Lab</a>
       </nav>
@@ -281,6 +285,7 @@
             <div id="graded" hidden>
               <strong id="outcome"></strong>
               <p id="breakdown"></p>
+              <div id="coverageReport" class="coverageReport" hidden></div>
               <button class="lime" id="next">Next play →</button
               ><button id="more" class="plain" hidden>Add next clip</button
               ><button id="correct" class="plain">Correct result</button>
@@ -288,6 +293,10 @@
           </div>
         </aside>
       </section>
+      <a class="qb-link" href="defense.html">
+        <span><b>Play defense</b> · Identify the coverage and take a defender’s assignment.</span>
+        <strong>Read the defense →</strong>
+      </a>
       <a class="qb-link" href="qb.html" target="_blank" rel="noopener">
         <span
           ><b>Play quarterback</b> · Pick the receiver on five real NFL
@@ -325,9 +334,9 @@
           yardage.
         </p>
         <p>
-          The three guided replays use video tracks computed from hand-marked
+          The first three guided replays use video tracks computed from hand-marked
           starting points with some manual corrections. The featured player can
-          change during a play. Uploaded footage is analyzed on this device and
+          change during a play. The other three plays use the live tracker, which can lose players. Uploaded footage is analyzed on this device and
           uses temporary track numbers. Tracking graphics never change a locked
           pick.
         </p>
@@ -356,6 +365,13 @@
           History stays in this tab.
         </p>
         <p>
+          After a dropback, a possible NFL match can reveal the charted defense.
+          Confirm the matchup since scoreboard reads can be wrong. Coverage comes from
+          <a href="https://nflreadr.nflverse.com/reference/load_participation.html">FTN Data via nflverse</a>
+          (adapted under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>).
+          The board teaches a typical assignment for that scheme.
+        </p>
+        <p>
           A possible 2024 or 2025 NFL archive match uses the previous seasons
           for prediction. Otherwise the model uses 2023–24 data unless you
           select 2024. Older and non-NFL games are comparisons, not unseen NFL
@@ -372,7 +388,7 @@
       <footer>
         Built by Porter Robertson
         <span
-          >Data from
+          ><a href="lab.html">Model Lab</a> · Data from
           <a href="https://github.com/nflverse/nflverse-data/releases/tag/pbp"
             >nflverse</a
           >

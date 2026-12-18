@@ -335,6 +335,7 @@
     stop();
     phase = "loading";
     selection = null;
+    Coverage.clear($("coverageReport"));
     round = series[turn];
     guess = predict(filmInputs(round));
     $("result").hidden = $("readAgain").hidden = true;
@@ -446,6 +447,7 @@
             top +
             "% chance among these three routes.",
     );
+    Coverage.switchSide($("coverageReport"), round.id);
     text("next", done ? "Play another five ↻" : "Next pass →");
     $("result").hidden = false;
     if (reduced.matches) {
@@ -458,7 +460,11 @@
   }
   function start() {
     series = FilmPlays.slice();
-    if (marked) {
+    if (!marked) {
+      const clip = new URLSearchParams(location.search).get("clip");
+      const at = series.findIndex((play) => play.id === clip);
+      if (at > 0) series.unshift(...series.splice(at, 1));
+    } else {
       for (let i = series.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [series[i], series[j]] = [series[j], series[i]];
@@ -489,6 +495,7 @@
     selection = round = guess = null;
     $("choices").replaceChildren();
     $("grade").replaceChildren();
+    Coverage.clear($("coverageReport"));
     $("gameLog").hidden = true;
     text("gameLog", "");
     $("result").hidden =
@@ -740,6 +747,7 @@
           people.join(" · "),
       );
       $("gameLog").hidden = false;
+      Coverage.report($("coverageReport"), db, index);
     } catch {
       // Scoreboard OCR is optional. The replay and grade stay available.
     }

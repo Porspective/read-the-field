@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
     <title>Read the QB | Read the Field</title>
     <meta
       name="description"
@@ -17,13 +18,15 @@
     <script src="scout.js?v=3" defer></script>
     <script src="read-score.js?v=3" defer></script>
     <script src="qb-scan.js" defer></script>
-    <script src="qb-film.js?v=4" defer></script>
+    <link rel="stylesheet" href="match-coverage.css" />
+    <script src="coverage.js" defer></script>
+    <script src="qb-film.js?v=defense1" defer></script>
   </head>
   <body class="filmQB">
     <header>
       <a class="logo" href="duel.html">Read the Field</a>
       <nav>
-        <a href="duel.html">Film challenge</a><a href="lab.html">Model Lab</a>
+        <a href="duel.html">Film challenge</a><a class="defend" href="defense.html">Play defense</a><a href="lab.html">Model Lab</a>
       </nav>
     </header>
     <main>
@@ -142,6 +145,7 @@
               <b id="verdict"></b>
               <p id="explain"></p>
               <p id="gameLog" hidden></p>
+              <div id="coverageReport" class="coverageReport" hidden></div>
               <div
                 id="grade"
                 role="group"
@@ -184,6 +188,12 @@
           are missing. Percentages compare these three choices only.
         </p>
         <p>
+          Play defense lets you try the same broadcast from the other side.
+          After you choose a target on an upload, a possible 2024 or 2025 NFL scoreboard match can show the charted coverage. The log may be wrong.
+          <a href="https://nflreadr.nflverse.com/reference/load_participation.html">FTN Data via nflverse</a>
+          (adapted under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>).
+        </p>
+        <p>
           Route view has a separate set of plays with all 22 player paths from
           the
           <a
@@ -206,6 +216,7 @@
     </main>
     <footer>
       Built by Porter Robertson with AI assistance
+      <a href="lab.html">Model Lab</a>
       <a href="duel.html">Predict run or pass →</a>
     </footer>
   </body>

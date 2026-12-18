@@ -65,6 +65,68 @@
       detail: "Milton threw to Davis for a touchdown.",
       credit: "College · Flickr 127662106@N04 · CC BY-SA 2.0",
     },
+    {
+      live: true,
+      key: "la",
+      file: "clips/qb/la.mp4",
+      home: "Bills at Rams",
+      title: "3rd & 8",
+      info: "Buffalo trails by 17 near midfield. There’s 4:04 left in the third.",
+      off: "BUF",
+      def: "LA",
+      down: 3,
+      y: 8,
+      goal: 51,
+      q: 3,
+      sec: 244,
+      lead: -17,
+      gun: 1,
+      season: 2024,
+      cut: 0.25,
+      reveal: 10.35,
+      actual: 1,
+      detail: "Josh Allen hit Khalil Shakir for a 51-yard touchdown.",
+      credit: "2024 NFL · Buffalo Bills",
+    },
+    {
+      live: true,
+      key: "aerial",
+      file: "clips/aerial.webm",
+      home: "Overhead practice",
+      title: "Read the backfield",
+      info: "No scoreboard here. Watch the spacing behind the line.",
+      off: "Practice",
+      def: "Defense",
+      gun: -1,
+      cut: 0.5,
+      reveal: 7,
+      actual: 0,
+      detail: "The offense ran inside. No down or distance was available.",
+      credit: "Practice · Jaxon Matthew Willis · Pexels",
+    },
+    {
+      live: true,
+      key: "gb",
+      file: "clips/qb/gb.mp4",
+      home: "Packers vs Eagles",
+      title: "2nd & 7",
+      info: "Philadelphia has the ball on its own 33, down two early in the third.",
+      off: "PHI",
+      def: "GB",
+      down: 2,
+      y: 7,
+      goal: 67,
+      q: 3,
+      sec: 862,
+      lead: -2,
+      gun: 1,
+      season: 2024,
+      cut: 0.25,
+      reveal: 12.9,
+      actual: 1,
+      detail: "Jalen Hurts found A.J. Brown for a 67-yard touchdown.",
+      credit: "2024 NFL · Philadelphia Eagles",
+    },
   ];
   let clip = 0,
     append = false,
@@ -215,7 +277,9 @@
   function score() {
     text(
       "round",
-      "Play " + pad(phase === "done" ? rows.length : rows.length + 1),
+      "Play " +
+        pad(phase === "done" ? rows.length : rows.length + 1) +
+        (example ? " / " + pad(examples.length) : ""),
     );
     text("mine", rows.filter((r) => r.pick === r.actual).length);
     text(
@@ -225,7 +289,7 @@
     $("sequence").replaceChildren(
       ...rows
         .filter((r) => r.pick != null)
-        .slice(-5)
+        .slice(example ? -examples.length : -5)
         .map((r) => {
           const dot = document.createElement("i");
           dot.className = r.pick === r.actual ? "" : "miss";
@@ -293,6 +357,7 @@
         sec,
         lead,
         gun,
+        season: example.season,
         offense: off,
         time: start,
         clip,
@@ -453,6 +518,7 @@
     show("participants", false);
     show("identity", false);
     focused = null;
+    Coverage.clear($("coverageReport"));
     show("result", false);
     show("setup", true);
     show("demo", !!example);
@@ -470,9 +536,11 @@
       text(
         "scan",
         "Tap a marker to follow a player. " +
-          (example === examples[0]
-            ? "The model uses later NFL seasons."
-            : "NFL comparison with limited game context."),
+          (example.season
+            ? "Live tracking · Model trained through 2023."
+            : example === examples[0]
+              ? "The model uses later NFL seasons."
+              : "NFL comparison with limited game context."),
       );
     } else {
       text("source", file.name);
@@ -494,7 +562,7 @@
     }
     file = src;
     example = src ? null : examples[index];
-    overlay.load(example?.key);
+    overlay.load(example?.live ? null : example?.key);
     if (!keep && (index === 0 || src)) {
       rows = [];
       clip = 0;
@@ -505,7 +573,8 @@
     $("seek").value = 0;
     video.playbackRate = 1;
     video.muted = true;
-    if (example) video.poster = "clips/" + example.key + ".jpg";
+    if (example && !example.live)
+      video.poster = "clips/" + example.key + ".jpg";
     video.src = example ? example.file : (url = URL.createObjectURL(src));
     video.load();
   }
@@ -815,6 +884,8 @@
     update();
   };
   video.onseeked = () => {
+    if (example?.live && phase === "setup" && video.readyState >= 2)
+      overlay.rescan(capture(video), video.currentTime);
     scheduleScan();
     update();
   };
@@ -1015,6 +1086,11 @@
           ? "Add next clip"
           : "Next snap →",
     );
+    if (example?.season) {
+      Coverage.switchSide($("coverageReport"), example.key);
+    } else if (!example && actual === 1 && round.match) {
+      Coverage.report($("coverageReport"), db, round.match.index);
+    }
     show("correct", !example);
     text("stamp", "Result");
     update();
@@ -1026,6 +1102,7 @@
       rows.pop();
       score();
       phase = "review";
+      Coverage.clear($("coverageReport"));
       show("graded", false);
       show("review", true);
       update();

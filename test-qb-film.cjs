@@ -46,6 +46,7 @@ const base = process.argv[2] || "http://127.0.0.1:8411/";
       assert(state[1] && Math.abs(state[0] - p.cut) < 0.025);
       assert.equal(await el(".target").count(), 3);
       assert.equal(await el(".answer").count(), 0);
+      assert(await el("#coverageReport").isHidden());
       if (!i) {
         assert.equal(await el("#bounds, #edgeState").count(), 0);
         await el("#speed").tap();
@@ -65,6 +66,10 @@ const base = process.argv[2] || "http://127.0.0.1:8411/";
       else await el(".target").nth(p.answer).tap();
       await el("#result").waitFor();
       assert.equal(await el("#question").innerText(), p.target);
+      assert.equal(
+        await el("#coverageReport a").getAttribute("href"),
+        "defense.html?clip=" + p.id,
+      );
       score += +(p.answer === guess.choice);
       await page.keyboard.press("c");
       await fit();

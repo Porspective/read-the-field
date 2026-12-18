@@ -76,6 +76,7 @@ if (!fixtures.length)
       assert.equal(n, await el(".option").count());
       assert.equal(await el(".answer").count(), 0);
       assert(await el("#gameLog").isHidden());
+      assert(await el("#coverageReport").isHidden());
       assert.equal(await el("#gameLog").textContent(), "");
       const expected = {
         "clips/qb/la.mp4": "Light offense →",
@@ -113,6 +114,19 @@ if (!fixtures.length)
       await el("#gameLog")
         .waitFor({ timeout: 2800 })
         .catch(() => {});
+      const chart = {
+        "clips/qb/la.mp4": ["Cover 3", "2024_14_BUF_LA:2706"],
+        "clips/qb/gb.mp4": ["Cover 1", "2024_01_GB_PHI:2381"],
+        "clips/qb/mia.mp4": ["Cover 0", "2024_02_BUF_MIA:315"],
+      }[file];
+      if (chart && (await el("#gameLog").isVisible())) {
+        await el("#coverageReport a").waitFor({ timeout: 8000 });
+        assert((await el("#coverageReport").innerText()).includes(chart[0]));
+        assert.equal(
+          await el("#coverageReport a").getAttribute("href"),
+          "defense.html?play=" + encodeURIComponent(chart[1]),
+        );
+      }
       console.log(
         file,
         await el("#match").innerText(),

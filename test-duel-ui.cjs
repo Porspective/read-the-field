@@ -44,16 +44,30 @@ const { chromium } = require("playwright"),
       await shot(name + width);
     };
     await p.goto(base + "call.html");
-    await tap(".playfilm");
+    await p.waitForURL("**/duel.html");
     await wait("#rush:enabled");
     for (const w of [1280, 881, 820, 390, 320]) await layout(w, "film");
-    for (const [i, pick] of ["#rush", "#pass", "#pass"].entries()) {
+    for (const [i, pick] of [
+      "#rush",
+      "#pass",
+      "#pass",
+      "#pass",
+      "#rush",
+      "#pass",
+    ].entries()) {
       await wait("#rush:enabled");
       assert(await p.locator("#prediction").isHidden());
       await fast();
       await tap(pick);
       await wait("#graded");
       assert.equal(await txt("#mine"), String(i + 1));
+      if (i === 3 || i === 5) {
+        assert.match(await txt("#reason"), /through 2023/);
+        assert.equal(
+          await p.locator("#coverageReport a").getAttribute("href"),
+          "defense.html?clip=" + (i === 3 ? "la" : "gb"),
+        );
+      } else assert(await p.locator("#coverageReport").isHidden());
       await shot("scored" + i);
       await tap("#next");
     }
@@ -118,6 +132,43 @@ const { chromium } = require("playwright"),
     assert.equal(await v("#offense"), "Ardmore");
     assert.equal(await txt("#mine"), "1");
     await layout(900, "log");
+    // Exercise a charted NFL broadcast through the upload path. Verify that
+    // confirming a different outcome revokes the link to the defensive chart.
+    await p.setInputFiles("#local", file("clips/qb/gb.mp4"));
+    await scan();
+    if (!(await p.locator("#goal").isVisible())) await tap("#extra summary");
+    for (const [id, value] of Object.entries({
+      offense: "PHI",
+      defense: "GB",
+      down: "2",
+      yards: "7",
+      goal: "67",
+      quarter: "3",
+      clock: "14:22",
+      os: "17",
+      ds: "19",
+      year: "2024",
+      gun: "1",
+    })) {
+      const selector = "#" + id;
+      if (["quarter", "year", "down", "gun"].includes(id))
+        await p.selectOption(selector, value);
+      else await p.fill(selector, value);
+    }
+    await fast();
+    await tap("#pass");
+    await wait("#review");
+    assert(await p.locator("#coverageReport").isHidden());
+    await tap("#actualPass");
+    await wait("#coverageReport a");
+    assert.match(await txt("#coverageReport"), /GB · Cover 1 · 4 rushers/);
+    assert.equal(
+      await p.locator("#coverageReport a").getAttribute("href"),
+      "defense.html?play=2024_01_GB_PHI%3A2381",
+    );
+    await tap("#correct");
+    await tap("#actualRun");
+    assert(await p.locator("#coverageReport").isHidden());
     if (process.argv[3]) {
       for (const [i, f] of process.argv.slice(3).entries()) {
         await p.setInputFiles("#local", path.resolve(f));
@@ -142,7 +193,7 @@ const { chromium } = require("playwright"),
         await shot("broadcast" + i);
       }
     }
-    await p.goto(base + "film.html");
+    await p.goto(base + "film.html?tracker=1");
     await p.waitForFunction(() => ready);
     await p.setInputFiles("#file", file("clips/wide.webm"));
     await p.waitForFunction(() => ready && !!challengeFile);
